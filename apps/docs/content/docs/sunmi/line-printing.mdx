@@ -1,0 +1,118 @@
+---
+title: Line printing
+description: SunmiPrinter's line-mode API for ordinary ESC/POS-style thermal receipts — text, barcodes, QR codes, and images.
+---
+
+Line mode is Sunmi's built-in equivalent of ESC/POS line-by-line receipt printing: text, columns, barcodes, QR
+codes, and images, printed top-to-bottom in the order you call them. All of the methods below are **instance**
+methods on a `SunmiPrinter` obtained from [`SunmiPrinterDiscovery.start(...)`](/docs/sunmi/discovery) — there is
+no static `SunmiPrinter` API.
+
+```ts
+class SunmiPrinter {
+  initLine(style: SunmiLineStyle): Promise<void>;
+
+  addText(text: string, style?: SunmiTextStyle): Promise<void>;
+  printText(text: string, style?: SunmiTextStyle): Promise<void>;
+
+  printColumns(text: string[], colsWidthRatio: number[], styles?: SunmiColumnTextStyle[]): Promise<void>;
+
+  printBarcode(code: string, style?: SunmiBarcodeStyle): Promise<void>;
+  printQrCode(code: string, style?: SunmiQrStyle): Promise<void>;
+  printImage(imageUri: string, style?: SunmiBitmapStyle): Promise<void>;
+
+  printDividingLine(style: SunmiDividingLineStyle, offsetPx?: number): Promise<void>;
+  feedAndCut(): Promise<void>;
+
+  transaction(body: () => Promise<void>): Promise<void>;
+}
+```
+
+## `initLine(style)`
+
+Resets the printer into line mode and clears any pending line-mode state. Call this once before the first print
+of a session, or after switching away from canvas mode — see [Canvas & labels](/docs/sunmi/canvas-and-labels).
+
+`style` is a required parameter (unlike almost every other style argument on this page), but every one of its
+fields — `width`, `height`, `align`, `renderColor`, `posX`, `rotate` — is itself optional, so pass `{}` if you
+just want the printer's defaults.
+
+## Text: `addText` vs. `printText`
+
+`addText(text, style?)` buffers text without printing — the *last* call in a sequence of `addText` calls must
+end with a line break to flush what's been buffered. `printText(text, style?)` prints a line directly. Both
+accept an optional `SunmiTextStyle` (size, bold/underline/strikethrough/italics, custom font, and more).
+
+## `printColumns(text, colsWidthRatio, styles?)`
+
+Prints a single row of columnar text — `text[i]` is laid out in a slot sized by `colsWidthRatio[i]`, the common
+receipt layout for "item name / qty / price" rows. `styles[i]` is an optional `SunmiColumnTextStyle` per column,
+but only its `align` field is honored (and only on print service &gt;= 6.5.0).
+
+`text` and `colsWidthRatio` must be the same length — a mismatch throws a `RangeError` synchronously, before any
+native call is made:
+
+```ts
+printer.printColumns(['Coffee', '$8.00'], [12, 4, 8]); // throws RangeError: length mismatch
+```
+
+## Barcodes, QR codes, and images
+
+- **`printBarcode(code, style?)`** — prints a 1D barcode encoding `code`. `style` (`SunmiBarcodeStyle`) controls
+  dot width, bar height, human-readable text placement, and the symbology (`'code128'` by default, among many
+  others).
+- **`printQrCode(code, style?)`** — prints a QR code encoding `code`. `style` (`SunmiQrStyle`) controls dot size
+  and error-correction level (`'l'`/`'m'`/`'q'`/`'h'`, default `'l'`).
+- **`printImage(imageUri, style?)`** — prints a raster image. `imageUri` is a `file://` path, Android
+  `content://` URI, or `http(s)://` URL — see [Working with images](/docs/sunmi#working-with-images) on the
+  overview page. It needs an opaque background, since a transparent one prints as black. `style`
+  (`SunmiBitmapStyle`) can request binarization or dithering.
+
+## `printDividingLine(style, offsetPx?)`
+
+Prints a horizontal rule, commonly used to separate a receipt's header from its line items. `style` is a
+required `SunmiDividingLineStyle` — `{ kind: 'empty' | 'solid' | 'dotted' }`. `offsetPx` defaults to `0`.
+
+## `feedAndCut()`
+
+Feeds the paper forward to exit and auto-cuts if the printer has a cutter. Takes **no arguments** — there's no
+way to specify a feed distance.
+
+## `transaction(body)`
+
+Runs `body` with every line-mode call inside it buffered, then flushes the whole thing to the printer as a
+single print job — fewer round trips across the native bridge than calling line-mode methods one at a time, and
+the receipt either prints as a whole or not at all.
+
+## Usage: a simple receipt
+
+```ts
+import { SunmiPrinterDiscovery, type SunmiPrinter } from '@super-printer/sunmi';
+
+async function printReceipt(printer: SunmiPrinter) {
+  await printer.transaction(async () => {
+    await printer.initLine({ align: 'center' });
+    await printer.printText('MY STORE', { bold: true, textSize: 32 });
+    await printer.printText('123 Main St.');
+    await printer.printDividingLine({ kind: 'solid' });
+    await printer.printColumns(['Coffee', '2', '$8.00'], [12, 4, 8]);
+    await printer.printBarcode('0123456789');
+    await printer.feedAndCut();
+  });
+}
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: printReceipt,
+});
+```
+
+<Callout title="Prefer transaction() for anything but a one-liner" type="info">
+  Calling line-mode methods outside a `transaction()` still works — each call becomes its own native round
+  trip. Wrap multi-line print jobs in `transaction()` so the receipt is assembled once and sent as a single job.
+</Callout>
+
+<Callout title="Validation errors are plain RangeError, not PrinterError" type="info">
+  `printColumns`'s length check is client-side argument validation that runs before any native call, so it
+  throws a plain JS `RangeError` synchronously rather than one of the `Sunmi*Error` classes documented in
+  [Errors](/docs/sunmi/errors) — those only cover failures reported back from the native side.
+</Callout>

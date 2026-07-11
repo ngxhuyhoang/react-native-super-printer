@@ -1,0 +1,75 @@
+---
+title: LCD
+description: Driving the customer-facing LCD display on supported Sunmi hardware — text, images, and large digits.
+---
+
+Some Sunmi devices have a second, customer-facing display separate from the main screen (typically showing the
+running total during checkout). These are **instance** methods on a `SunmiPrinter` from
+[`SunmiPrinterDiscovery`](/docs/sunmi/discovery), and drive two physically different displays depending on the
+method:
+
+```ts
+class SunmiPrinter {
+  lcdWakeAndInit(): Promise<void>;
+
+  lcdConfig(command: SunmiLcdCommand): Promise<void>;
+
+  lcdShowText(text: string, size?: number, fill?: boolean): Promise<void>;
+  lcdShowTexts(text: string[], align: number[]): Promise<void>;
+  lcdShowImage(imageUri: string): Promise<void>;
+  lcdShowDigital(digital: string): Promise<void>;
+}
+```
+
+## `lcdWakeAndInit()`
+
+Wakes the customer display and initializes it — internally, this sequences `lcdConfig('wake')` followed by
+`lcdConfig('init')`, since Sunmi's own docs call for "wake, then init" before any other `lcd*` call. Calling
+another `lcd*` method first is undefined behavior on the display, not just a no-op.
+
+## `lcdConfig(command)`
+
+Sends a raw configuration command: `'init'`, `'wake'`, `'sleep'`, or `'clear'` (`SunmiLcdCommand`).
+
+## The 128x40-dot screen: text and images
+
+These target the dot-matrix customer display on **T1 MINI** and **T2 MINI**:
+
+- **`lcdShowText(text, size?, fill?)`** — shows a single line of text. `size` is the font size in px, `6`–`40`,
+  default `32`; the maximum text length is `128 / size` characters. `fill` defaults to `false`.
+- **`lcdShowTexts(text, align)`** — shows multiple lines at once. `align[i]` supplies a per-line spacing-ratio
+  value for `text[i]`; the two arrays must line up index-for-index.
+- **`lcdShowImage(imageUri)`** — shows a raster image. `imageUri` is a `file://` path, Android `content://`
+  URI, or `http(s)://` URL (see [Working with images](/docs/sunmi#working-with-images) on the overview page);
+  the image must be **exactly 128x40px**.
+
+## The segment screen: `lcdShowDigital(digital)`
+
+Shows large digits — the typical "amount due" display shown to a customer during checkout. This targets a
+**different**, segment-style screen found only on **D3 MINI/PRO**, not the 128x40-dot screen above. `digital`
+accepts `0`–`9`, `A`–`Z`, and `.`, up to **7 characters**; passing a longer string throws a `RangeError`
+synchronously:
+
+```ts
+await printer.lcdShowDigital('12345678'); // throws RangeError: digital must be <= 7 characters
+```
+
+## Usage
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.lcdWakeAndInit();
+    await printer.lcdShowDigital('12.50');
+  },
+});
+```
+
+<Callout title="Specific hardware only" type="warn">
+  The LCD API only works on Sunmi hardware with a customer-facing display — **T1 MINI** and **T2 MINI** for the
+  dot-matrix screen, and **D3 MINI/PRO** specifically for the segment screen used by
+  `lcdShowDigital`. On any other device, `lcd*` calls reject with `SunmiCapabilityError` — see
+  [Errors](/docs/sunmi/errors).
+</Callout>

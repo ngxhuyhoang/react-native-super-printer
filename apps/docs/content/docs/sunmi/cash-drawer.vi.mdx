@@ -1,0 +1,36 @@
+---
+title: Ngăn kéo tiền (Cash drawer)
+description: Mở và truy vấn ngăn kéo tiền kết nối với máy in Sunmi.
+---
+
+```ts
+class SunmiPrinter {
+  openCashDrawer(): Promise<void>;
+  isCashDrawerOpen(): Promise<boolean>;
+}
+```
+
+Cả hai đều là method **instance** trên một `SunmiPrinter` lấy từ
+[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery). `openCashDrawer()` gửi xung điện mở ngăn kéo tiền được đấu
+vào cổng kick ngăn kéo của máy in. `isCashDrawerOpen()` đọc cảm biến của ngăn kéo để báo xem nó đang mở hay
+đóng.
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.openCashDrawer();
+
+    if (await printer.isCashDrawerOpen()) {
+      // nhắc thu ngân đóng ngăn kéo trước khi bán tiếp
+    }
+  },
+});
+```
+
+<Callout title="Yêu cầu phần cứng kick ngăn kéo" type="info">
+  Cả hai method đều yêu cầu một ngăn kéo tiền được đấu nối vật lý với máy in. Trên phần cứng không có cổng kick
+  ngăn kéo hoặc không có ngăn kéo nào được nối, các lệnh gọi này sẽ thất bại với một `Sunmi*Error` — xem
+  [Lỗi](/vi/docs/sunmi/errors).
+</Callout>

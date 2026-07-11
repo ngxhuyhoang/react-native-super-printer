@@ -1,0 +1,87 @@
+---
+title: Trạng thái & lỗi (Status & errors)
+description: Truy vấn trạng thái máy in và thông tin thiết bị, và theo dõi thay đổi trạng thái theo thời gian.
+---
+
+Tất cả các method dưới đây đều là method **instance** trên một `SunmiPrinter` lấy từ
+[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery).
+
+```ts
+type SunmiPrinterStatus =
+  | 'ready' | 'offline' | 'commError' | 'unknown'
+  | 'errPaperOut' | 'errPaperJam' | 'errPaperMismatch'
+  | 'errPrinterHot' | 'errMotorHot' | 'errCover' | 'errCoverIncomplete' | 'errCutter'
+  | 'errCartridgeLoss' | 'errCartridgeMismatch' | 'errCartridgeEmpty' // chỉ máy laser
+  | 'errDuplexLoss' | 'errCartonLoss' | 'errCartonMismatch' | 'errCartonEmpty' // chỉ máy laser
+  | 'errDrumLoss' | 'errDrumMismatch' | 'errDrumEmpty' | 'errStep' // chỉ máy laser
+  | 'warnThermalPaper'
+  | 'warnStandardPaper' | 'warnSpecialPaper' | 'warnCartridge' // chỉ máy laser
+  | 'warnPickPaper'; // nhãn chưa được lấy ra, chỉ thiết bị có cảm biến
+
+type SunmiPrinterInfoKey =
+  | 'id' | 'name' | 'version' | 'distance' | 'cutter' | 'hot' | 'density' | 'type' | 'paper' | 'gray';
+
+type SunmiAccessoryInfoKey = 'id' | 'name' | 'version';
+
+class SunmiPrinter {
+  getStatus(): Promise<SunmiPrinterStatus>;
+  getInfo(key: SunmiPrinterInfoKey): Promise<string | null>;
+  getAccessoryInfo(key: SunmiAccessoryInfoKey): Promise<string | null>;
+
+  watchStatus(intervalMs: number, onChange: (status: SunmiPrinterStatus) => void): Unsubscribe;
+}
+```
+
+## `getStatus()`
+
+Trả về một trong các giá trị chuỗi `SunmiPrinterStatus` ở trên — **không phải** một object dạng cặp
+`code`/`message`. `'ready'` nghĩa là hoạt động bình thường; phần còn lại bao gồm lỗi liên lạc, sự cố phần cứng
+giấy/nắp/dao cắt, và các cảnh báo. Một số giá trị (đã chú thích ở trên) chỉ xảy ra trên các model máy in dùng
+công nghệ laser của Sunmi, và `'warnPickPaper'` chỉ xảy ra trên thiết bị có cảm biến khi một nhãn đã in chưa
+được lấy ra.
+
+## `getInfo(key)` / `getAccessoryInfo(key)`
+
+`getInfo(key)` đọc một trường thông tin máy in đơn lẻ — `'id'`, `'name'`, `'version'`, `'distance'`, `'cutter'`,
+`'hot'`, `'density'`, `'type'`, `'paper'`, hoặc `'gray'`. `getAccessoryInfo(key)` đọc cùng loại trường
+(`'id'` / `'name'` / `'version'`) nhưng từ một phụ kiện đang gắn kèm thay vì từ chính máy in. Cả hai đều trả về
+`string | null` — `null` khi trường đó không khả dụng.
+
+```ts
+const name = await printer.getInfo('name');
+```
+
+Mỗi lệnh gọi ở đây đều đi qua một lời gọi liên tiến trình (binder) của Android vào service PrinterX, nên cần
+tính đến việc nó chậm hơn một chút so với lệnh gọi method thông thường trong cùng tiến trình nếu bạn gọi trong
+một vòng lặp dày đặc.
+
+## `watchStatus(intervalMs, onChange)`
+
+Polling `getStatus()` theo chu kỳ và chỉ gọi `onChange` khi trạng thái thực sự thay đổi, trả về một hàm huỷ
+đăng ký để dừng interval. Ưu tiên dùng cách này thay vì tự poll `getStatus()` trong vòng lặp:
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: (printer) => {
+    const stop = printer.watchStatus(2000, (status) => {
+      console.log('trạng thái máy in:', status);
+    });
+
+    // sau này
+    // stop();
+  },
+});
+```
+
+<Callout title="Dựa trên polling, chưa phải push, ở v1" type="info">
+  `watchStatus` polling ở bên dưới — chưa có listener sự kiện broadcast native nào được nối vào, nên thay đổi
+  trạng thái chỉ được nhận thấy ở lần poll tiếp theo, không phải ngay lúc nó xảy ra. Xem
+  [Giới hạn](/vi/docs/sunmi/limitations).
+</Callout>
+
+## Lỗi
+
+`getStatus`, `getInfo`, và `getAccessoryInfo` đều có thể ném ra các loại lỗi riêng của package — xem
+[Lỗi](/vi/docs/sunmi/errors) để biết đầy đủ hệ thống phân cấp.

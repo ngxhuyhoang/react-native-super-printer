@@ -1,0 +1,8 @@
+{
+  "title": "@super-printer/sunmi",
+  "pages": [
+    "---Guide---", "index", "printer-connection", "discovery",
+    "---API Reference---", "line-printing", "canvas-and-labels", "file-printing",
+    "status-and-errors", "cash-drawer", "lcd", "errors", "limitations"
+  ]
+}

@@ -1,0 +1,85 @@
+---
+title: Status & errors
+description: Querying printer status and device info, and watching status changes over time.
+---
+
+All of the methods below are **instance** methods on a `SunmiPrinter` from
+[`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+
+```ts
+type SunmiPrinterStatus =
+  | 'ready' | 'offline' | 'commError' | 'unknown'
+  | 'errPaperOut' | 'errPaperJam' | 'errPaperMismatch'
+  | 'errPrinterHot' | 'errMotorHot' | 'errCover' | 'errCoverIncomplete' | 'errCutter'
+  | 'errCartridgeLoss' | 'errCartridgeMismatch' | 'errCartridgeEmpty' // laser only
+  | 'errDuplexLoss' | 'errCartonLoss' | 'errCartonMismatch' | 'errCartonEmpty' // laser only
+  | 'errDrumLoss' | 'errDrumMismatch' | 'errDrumEmpty' | 'errStep' // laser only
+  | 'warnThermalPaper'
+  | 'warnStandardPaper' | 'warnSpecialPaper' | 'warnCartridge' // laser only
+  | 'warnPickPaper'; // label not removed, sensor-equipped devices only
+
+type SunmiPrinterInfoKey =
+  | 'id' | 'name' | 'version' | 'distance' | 'cutter' | 'hot' | 'density' | 'type' | 'paper' | 'gray';
+
+type SunmiAccessoryInfoKey = 'id' | 'name' | 'version';
+
+class SunmiPrinter {
+  getStatus(): Promise<SunmiPrinterStatus>;
+  getInfo(key: SunmiPrinterInfoKey): Promise<string | null>;
+  getAccessoryInfo(key: SunmiAccessoryInfoKey): Promise<string | null>;
+
+  watchStatus(intervalMs: number, onChange: (status: SunmiPrinterStatus) => void): Unsubscribe;
+}
+```
+
+## `getStatus()`
+
+Returns one of the `SunmiPrinterStatus` string values above — **not** an object with a `code`/`message` pair.
+`'ready'` means normal operation; the rest cover communication failures, paper/cover/cutter hardware problems,
+and warnings. Several values (annotated above) only ever occur on Sunmi's laser-engine models, and
+`'warnPickPaper'` only on sensor-equipped devices where a printed label hasn't been removed.
+
+## `getInfo(key)` / `getAccessoryInfo(key)`
+
+`getInfo(key)` reads a single printer info field — `'id'`, `'name'`, `'version'`, `'distance'`, `'cutter'`,
+`'hot'`, `'density'`, `'type'`, `'paper'`, or `'gray'`. `getAccessoryInfo(key)` reads the same kind of field
+(`'id'` / `'name'` / `'version'`) from an attached accessory instead of the printer itself. Both resolve to
+`string | null` — `null` when the field isn't available.
+
+```ts
+const name = await printer.getInfo('name');
+```
+
+Every call here crosses an Android inter-process (binder) call into the PrinterX service, so budget for it
+being slower than a plain in-process method call if you're calling it from a tight loop.
+
+## `watchStatus(intervalMs, onChange)`
+
+Polls `getStatus()` on an interval and calls `onChange` only when the status actually changes, returning an
+unsubscribe function that clears the interval. Prefer this over polling `getStatus()` yourself in a loop:
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: (printer) => {
+    const stop = printer.watchStatus(2000, (status) => {
+      console.log('printer status:', status);
+    });
+
+    // later
+    // stop();
+  },
+});
+```
+
+<Callout title="Poll-based, not push-based, in v1" type="info">
+  `watchStatus` polls under the hood — there is no native broadcast-event listener wired up yet, so status
+  changes are only observed on the next poll tick, not the instant they happen. See
+  [Limitations](/docs/sunmi/limitations).
+</Callout>
+
+## Errors
+
+`getStatus`, `getInfo`, and `getAccessoryInfo` can all throw the package's own error types — see
+[Errors](/docs/sunmi/errors) for the full hierarchy.

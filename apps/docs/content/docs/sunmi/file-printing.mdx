@@ -1,0 +1,68 @@
+---
+title: File printing
+description: Printing PDF/JPEG files directly to specific supported external printer models.
+---
+
+`printer.printFile` submits a file directly to the print service, as opposed to sending line/canvas commands —
+the closest thing this package has to a job-based print API like `@super-printer/system-print`. It's an
+**instance** method on a `SunmiPrinter` from [`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+
+```ts
+interface SunmiFileStyle {
+  /** Default 1. */
+  copies?: number;
+  duplex?: SunmiFileDuplex;
+  /** Default 'rotate0'. */
+  rotate?: SunmiCanvasRotate;
+  /** PDF multi-copy: print one full copy at a time instead of collating by page. */
+  collate?: boolean;
+  /** 0 = first page. */
+  startPage?: number;
+  /** 0 = last page. */
+  endPage?: number;
+}
+
+class SunmiPrinter {
+  printFile(path: string, style?: SunmiFileStyle): Promise<void>;
+}
+```
+
+## `path`
+
+Accepts three forms:
+
+- a local absolute file path (`/storage/emulated/0/Download/invoice.pdf`)
+- a network URL (`https://example.com/invoice.pdf`)
+- a local content URI (`content://...`)
+
+## `style`
+
+- **`copies`** — number of copies to print. Default `1`.
+- **`duplex`** — a `SunmiFileDuplex`: `'single'`, `'doubleShort'`, or `'doubleLong'` (short-edge vs. long-edge
+  double-sided printing). Not a boolean.
+- **`rotate`** — a `SunmiCanvasRotate`: `'rotate0'`, `'rotate90'`, `'rotate180'`, or `'rotate270'`. Default
+  `'rotate0'`.
+- **`collate`** — for multi-copy PDF jobs, print one full copy at a time instead of collating by page.
+- **`startPage`** / **`endPage`** — page range, `0`-indexed; `0` means the first/last page respectively.
+
+## Usage
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
+      copies: 2,
+      duplex: 'doubleLong',
+    });
+  },
+});
+```
+
+<Callout title="Supported printer models only" type="warn">
+  `printFile` only works with a specific set of external PDF/JPEG printer models connected to the device:
+  **PANTUM P3017D**, **PANTUM CP1100**, **PANTUM BP5126DN**, and **HPRT U100**. Sunmi's own built-in thermal
+  printer does not support file printing — use [line printing](/docs/sunmi/line-printing) or
+  [canvas printing](/docs/sunmi/canvas-and-labels) for that.
+</Callout>

@@ -1,0 +1,74 @@
+---
+title: LCD
+description: Điều khiển màn hình LCD hướng khách hàng trên phần cứng Sunmi được hỗ trợ — text, hình ảnh, và số lớn.
+---
+
+Một số thiết bị Sunmi có một màn hình thứ hai hướng về phía khách hàng (thường hiển thị tổng tiền trong lúc
+thanh toán), tách biệt với màn hình chính. Đây là các method **instance** trên một `SunmiPrinter` lấy từ
+[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery), và điều khiển hai màn hình vật lý khác nhau tuỳ theo
+method:
+
+```ts
+class SunmiPrinter {
+  lcdWakeAndInit(): Promise<void>;
+
+  lcdConfig(command: SunmiLcdCommand): Promise<void>;
+
+  lcdShowText(text: string, size?: number, fill?: boolean): Promise<void>;
+  lcdShowTexts(text: string[], align: number[]): Promise<void>;
+  lcdShowImage(imageUri: string): Promise<void>;
+  lcdShowDigital(digital: string): Promise<void>;
+}
+```
+
+## `lcdWakeAndInit()`
+
+Đánh thức và khởi tạo màn hình khách hàng — bên trong, hàm này gọi tuần tự `lcdConfig('wake')` rồi
+`lcdConfig('init')`, vì tài liệu của chính Sunmi yêu cầu "wake, rồi init" trước bất kỳ lệnh gọi `lcd*` nào khác.
+Gọi một method `lcd*` khác trước là hành vi không xác định trên màn hình, không đơn thuần là no-op.
+
+## `lcdConfig(command)`
+
+Gửi một lệnh cấu hình thô: `'init'`, `'wake'`, `'sleep'`, hoặc `'clear'` (`SunmiLcdCommand`).
+
+## Màn hình chấm 128x40: text và hình ảnh
+
+Các hàm này điều khiển màn hình khách hàng dạng ma trận chấm trên **T1 MINI** và **T2 MINI**:
+
+- **`lcdShowText(text, size?, fill?)`** — hiển thị một dòng text. `size` là cỡ chữ tính bằng px, từ `6` đến
+  `40`, mặc định `32`; độ dài text tối đa là `128 / size` ký tự. `fill` mặc định là `false`.
+- **`lcdShowTexts(text, align)`** — hiển thị nhiều dòng cùng lúc. `align[i]` cung cấp tỷ lệ giãn cách cho từng
+  dòng `text[i]`; hai mảng phải khớp nhau theo từng chỉ số.
+- **`lcdShowImage(imageUri)`** — hiển thị một hình ảnh raster. `imageUri` là một đường dẫn `file://`, URI
+  `content://` của Android, hoặc URL `http(s)://` (xem [Làm việc với ảnh](/vi/docs/sunmi#làm-việc-với-ảnh) ở
+  trang tổng quan); ảnh phải có kích thước **chính xác 128x40px**.
+
+## Màn hình đoạn (segment): `lcdShowDigital(digital)`
+
+Hiển thị chữ số cỡ lớn — kiểu hiển thị "số tiền cần thanh toán" thường thấy cho khách hàng lúc thanh toán. Hàm
+này điều khiển một màn hình **khác**, kiểu đoạn (segment), chỉ có trên **D3 MINI/PRO**, không phải màn hình
+chấm 128x40 ở trên. `digital` nhận `0`–`9`, `A`–`Z`, và `.`, tối đa **7 ký tự**; truyền chuỗi dài hơn sẽ ném
+`RangeError` ngay lập tức:
+
+```ts
+await printer.lcdShowDigital('12345678'); // ném RangeError: digital phải <= 7 ký tự
+```
+
+## Cách dùng
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.lcdWakeAndInit();
+    await printer.lcdShowDigital('12.50');
+  },
+});
+```
+
+<Callout title="Chỉ một số phần cứng cụ thể" type="warn">
+  API LCD chỉ hoạt động trên phần cứng Sunmi có màn hình hướng khách hàng — **T1 MINI** và **T2 MINI** cho màn
+  hình chấm, và riêng **D3 MINI/PRO** cho màn hình đoạn dùng bởi `lcdShowDigital`. Trên mọi thiết
+  bị khác, các lệnh gọi `lcd*` đều bị reject với `SunmiCapabilityError` — xem [Lỗi](/vi/docs/sunmi/errors).
+</Callout>

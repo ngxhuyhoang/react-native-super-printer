@@ -1,0 +1,68 @@
+---
+title: In file (File printing)
+description: In trực tiếp file PDF/JPEG trên một số model máy in ngoài được hỗ trợ cụ thể.
+---
+
+`printer.printFile` gửi thẳng một file tới print service, khác với việc gửi lệnh line/canvas — đây là thứ gần
+nhất mà package này có với một API in dạng job như `@super-printer/system-print`. Đây là method **instance**
+trên một `SunmiPrinter` lấy từ [`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery).
+
+```ts
+interface SunmiFileStyle {
+  /** Mặc định 1. */
+  copies?: number;
+  duplex?: SunmiFileDuplex;
+  /** Mặc định 'rotate0'. */
+  rotate?: SunmiCanvasRotate;
+  /** In nhiều bản PDF: in trọn một bản mỗi lần thay vì gộp theo trang. */
+  collate?: boolean;
+  /** 0 = trang đầu tiên. */
+  startPage?: number;
+  /** 0 = trang cuối cùng. */
+  endPage?: number;
+}
+
+class SunmiPrinter {
+  printFile(path: string, style?: SunmiFileStyle): Promise<void>;
+}
+```
+
+## `path`
+
+Nhận 3 dạng:
+
+- đường dẫn file tuyệt đối cục bộ (`/storage/emulated/0/Download/invoice.pdf`)
+- URL mạng (`https://example.com/invoice.pdf`)
+- content URI cục bộ (`content://...`)
+
+## `style`
+
+- **`copies`** — số bản in. Mặc định `1`.
+- **`duplex`** — một `SunmiFileDuplex`: `'single'`, `'doubleShort'`, hoặc `'doubleLong'` (in hai mặt lật theo
+  cạnh ngắn hay cạnh dài). Không phải boolean.
+- **`rotate`** — một `SunmiCanvasRotate`: `'rotate0'`, `'rotate90'`, `'rotate180'`, hoặc `'rotate270'`. Mặc định
+  `'rotate0'`.
+- **`collate`** — với job PDF nhiều bản, in trọn một bản mỗi lần thay vì gộp theo trang.
+- **`startPage`** / **`endPage`** — phạm vi trang, đánh số từ `0`; `0` nghĩa là trang đầu/cuối tương ứng.
+
+## Cách dùng
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
+      copies: 2,
+      duplex: 'doubleLong',
+    });
+  },
+});
+```
+
+<Callout title="Chỉ các model máy in được hỗ trợ" type="warn">
+  `printFile` chỉ hoạt động với một tập model máy in PDF/JPEG ngoài cụ thể được kết nối với thiết bị: **PANTUM
+  P3017D**, **PANTUM CP1100**, **PANTUM BP5126DN**, và **HPRT U100**. Máy in nhiệt tích hợp sẵn của Sunmi không
+  hỗ trợ in file — dùng [in theo dòng](/vi/docs/sunmi/line-printing) hoặc
+  [in canvas](/vi/docs/sunmi/canvas-and-labels) thay thế.
+</Callout>

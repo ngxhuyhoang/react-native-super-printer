@@ -1,0 +1,35 @@
+---
+title: Cash drawer
+description: Opening and querying a cash drawer connected to a Sunmi printer.
+---
+
+```ts
+class SunmiPrinter {
+  openCashDrawer(): Promise<void>;
+  isCashDrawerOpen(): Promise<boolean>;
+}
+```
+
+Both are **instance** methods on a `SunmiPrinter` from [`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+`openCashDrawer()` sends the pulse that opens a cash drawer wired to the printer's drawer-kick port.
+`isCashDrawerOpen()` reads the drawer's own sensor to report whether it's currently open or closed.
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.openCashDrawer();
+
+    if (await printer.isCashDrawerOpen()) {
+      // remind the cashier to close it before the next sale
+    }
+  },
+});
+```
+
+<Callout title="Requires drawer-kick hardware" type="info">
+  Both methods require a cash drawer physically wired to the printer. On hardware without a drawer-kick port or
+  without a drawer connected, expect these calls to fail with a `Sunmi*Error` — see
+  [Errors](/docs/sunmi/errors).
+</Callout>

@@ -1,0 +1,63 @@
+---
+title: Tổng quan
+description: Wrapper đầy đủ cho PrinterX SDK của Sunmi trên máy in Android Sunmi, kèm một adapter PrinterConnection cho phần còn lại của hệ sinh thái.
+---
+
+`@super-printer/sunmi` bọc quanh **PrinterX** SDK Android của Sunmi (`com.sunmi:printerx`), dùng cho dòng thiết
+bị Android của Sunmi có máy in tích hợp sẵn, ví dụ Sunmi V2S.
+
+```package-install
+@super-printer/sunmi @super-printer/core
+```
+
+## Hai cách sử dụng package này
+
+**`SunmiConnection`** — một adapter [`PrinterConnection`](/vi/docs/core/printer-connection). Tạo nội dung in
+bằng `@super-printer/escpos` hoặc `@super-printer/tspl` rồi gửi qua facade `Printer` của
+[`core`](/vi/docs/core) hệt như khi dùng `@super-printer/tcp` hay `@super-printer/bluetooth-classic` — chỉ cần
+đổi connection, phần còn lại của code in ấn giữ nguyên. Xem [`SunmiConnection`](/vi/docs/sunmi/printer-connection).
+
+**`SunmiPrinter`** / **`SunmiPrinterDiscovery`** — một facade native đầy đủ, phơi bày mọi khả năng đặc thù của
+Sunmi mà PrinterX SDK cung cấp: in hoá đơn theo dòng (text, barcode, QR code, **ảnh**), in canvas/nhãn (cũng
+những loại nội dung đó, đặt ở vị trí cố định trên nhãn), in file, truy vấn trạng thái, ngăn kéo tiền, và màn
+hình LCD hướng khách hàng (cũng có thể hiển thị ảnh). Dùng cách này khi bạn muốn truy cập trực tiếp API riêng
+của Sunmi thay vì tự dựng byte. `SunmiPrinter` là một class **instance** — bạn không bao giờ tự khởi tạo nó
+trực tiếp; các instance được trao cho callback của bạn bởi
+[`SunmiPrinterDiscovery.start(...)`](/vi/docs/sunmi/discovery):
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+const unsubscribe = SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.printText('Xin chào từ Sunmi');
+  },
+});
+```
+
+## Làm việc với ảnh
+
+`printImage` ([In theo dòng](/vi/docs/sunmi/line-printing)), `renderImage` ([Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels)),
+và `lcdShowImage` ([LCD](/vi/docs/sunmi/lcd)) chỉ nhận một **chuỗi URI** — đường dẫn `file://` (ví dụ ảnh chụp từ
+camera hoặc chọn từ thư viện), URI `content://` của Android, hoặc URL `http(s)://`:
+
+```ts
+await printer.printImage('file:///data/user/0/.../cache/photo.jpg');
+await printer.printImage('https://example.com/logo.png');
+```
+
+Bạn không cần tự xử lý bytes gì cả — bên trong, facade tự `fetch` URI đó và giải mã dữ liệu PNG/JPEG trả về
+thành thứ mà tầng native cần. Nếu URI không fetch được (path sai, thiếu quyền, ...), lỗi đó sẽ được ném nguyên
+văn — không bọc lại thành một trong các error class riêng của package, vì đây là vấn đề input/IO chứ không
+phải lỗi thao tác in ấn.
+
+<Callout title="Chỉ hỗ trợ Android" type="warn">
+  PrinterX SDK của Sunmi không có phiên bản iOS tương ứng — Sunmi không sản xuất phần cứng iOS. Trên iOS, chỉ
+  những điểm vào lấy native module làm hành động đồng bộ đầu tiên mới ném `PlatformNotSupportedError`:
+  `SunmiConnection.connect()`, và mọi static method của `SunmiPrinterDiscovery` (`start`, `setLogging`,
+  `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`, `setAlert`, `setBootAlert`) — cùng cách mà stub
+  iOS của `@super-printer/bluetooth-classic` sử dụng. Các method còn lại của `SunmiConnection` không ném lỗi
+  này chút nào, vì kết nối trên iOS không bao giờ thành công được: `isConnected()` chỉ trả về `false`,
+  `disconnect()` và `onDisconnect()` là no-op (không có handle hay tiến trình discovery nào để dọn dẹp), và
+  `write()` reject bất đồng bộ với `ConnectionError` thay vì `PlatformNotSupportedError`.
+</Callout>

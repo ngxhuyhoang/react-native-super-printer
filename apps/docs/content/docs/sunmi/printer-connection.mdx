@@ -1,0 +1,81 @@
+---
+title: SunmiConnection
+description: A PrinterConnection adapter over Sunmi's PrinterX SDK, for pairing with the escpos/tspl builders and core's Printer facade.
+---
+
+`SunmiConnection` implements [`core`](/docs/core)'s [`PrinterConnection`](/docs/core/printer-connection) on top
+of Sunmi's PrinterX SDK, so you can build print content with `@super-printer/escpos` or `@super-printer/tspl`
+and print it exactly like you would over `@super-printer/tcp` or `@super-printer/bluetooth-classic`.
+
+```ts
+type SunmiConnectionMode = 'escpos' | 'tspl' | 'zpl';
+
+interface SunmiConnectionOptions {
+  mode: SunmiConnectionMode;
+  /** Default 10_000. How long connect() waits for the first discovered printer before rejecting with TimeoutError. */
+  connectTimeoutMs?: number;
+}
+
+class SunmiConnection implements PrinterConnection {
+  constructor(options: SunmiConnectionOptions);
+
+  readonly type: 'sunmi';
+
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  isConnected(): boolean;
+  write(data: Uint8Array): Promise<void>;
+  onDisconnect(handler: (reason?: string) => void): Unsubscribe;
+}
+```
+
+`mode` selects which raw native command sender `write()`'s bytes get piped to: `'escpos'` (`sendEscCommand`,
+what most ESC/POS-style receipt content generates), `'tspl'` (`sendTsplCommand`, TSPL label commands), or
+`'zpl'` (`sendZplCommand`, ZPL label commands). It doesn't select a wire protocol — all three modes talk to the
+same underlying Sunmi printer, just interpreting the bytes you `write()` differently.
+
+There is no `onData` — `SunmiConnection` only satisfies the send side of `PrinterConnection`; Sunmi's command API
+is send-only, with no printer-to-app byte stream in this SDK surface.
+
+## Lifecycle: discovery, not a socket
+
+Sunmi's PrinterX SDK has no persistent socket to open or close — `connect()` / `disconnect()` map onto its
+bind/discover/destroy lifecycle instead:
+
+- **`connect()`** starts printer discovery and resolves on the first result — either the SDK's default printer or
+  the first entry of the full printer list, whichever callback fires first. Not when a socket handshake
+  completes, because there isn't one. If no printer is found within `connectTimeoutMs` (default 10 seconds), it
+  rejects with `TimeoutError`.
+- **`disconnect()`** stops discovery, tearing the binding down.
+- **`onDisconnect(handler)`** only ever fires after an explicit `disconnect()` call. There is no documented
+  unsolicited "connection lost" signal in this SDK the way there is for a real socket transport
+  (`@super-printer/tcp`) or a radio link (`@super-printer/ble`) — if the app never calls `disconnect()`, the
+  handler never fires. If the underlying Android binder connection dies mid-write instead, that surfaces as a
+  `WriteError` from the next `write()` call, not through `onDisconnect`.
+
+## Usage
+
+```ts
+import { Printer } from '@super-printer/core';
+import { SunmiConnection } from '@super-printer/sunmi';
+
+declare const bytes: Uint8Array; // from @super-printer/escpos or @super-printer/tspl
+
+const printer = new Printer(new SunmiConnection({ mode: 'escpos' }));
+
+await printer.connect();
+await printer.write(bytes);
+await printer.disconnect();
+```
+
+<Callout title="Pairing with escpos/tspl" type="info">
+  `SunmiConnection` only moves bytes — same as every other `PrinterConnection`. Pair it with
+  `@super-printer/escpos` when `mode: 'escpos'`, or `@super-printer/tspl` when `mode: 'tspl'`, to build the
+  `Uint8Array` you pass to `write()`.
+</Callout>
+
+<Callout title="Not the same thing as SunmiPrinter" type="info">
+  `SunmiConnection` is a narrow raw-bytes adapter for `core.Printer`. For Sunmi's own line/canvas/status/cash
+  drawer/LCD APIs, use [`SunmiPrinterDiscovery`](/docs/sunmi/discovery) to obtain a `SunmiPrinter` instance
+  instead — the two are independent ways to talk to the same hardware, not layered on top of each other.
+</Callout>

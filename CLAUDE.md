@@ -14,10 +14,11 @@ builders, and one native package per transport — so an app that only prints ov
 native code or carries its runtime permissions. Native modules use **Nitro Modules**
 (`react-native-nitro-modules` + `nitrogen`), not classic TurboModules.
 
-**Current build status**: `packages/core`, the internal `packages/config` tooling package, the `apps/docs`
-documentation site (Fumadocs), and the shared `example` RN app exist. Everything else described below
-(`escpos`, `tspl`, `tcp`, `ble`, `bluetooth-classic`, `system-print`) is the target architecture, not yet
-implemented — check `packages/`, `apps/`, `example/`, and `pnpm-workspace.yaml` before assuming a package exists.
+**Current build status**: `packages/core`, `packages/sunmi` (see below), the internal `packages/config` tooling
+package, the `apps/docs` documentation site (Fumadocs), and the shared `example` RN app exist. Everything else
+described below (`escpos`, `tspl`, `tcp`, `ble`, `bluetooth-classic`, `system-print`) is the target
+architecture, not yet implemented — check `packages/`, `apps/`, `example/`, and `pnpm-workspace.yaml` before
+assuming a package exists.
 
 ## Commands
 
@@ -70,6 +71,7 @@ unapproved build scripts by default. Run `pnpm approve-builds --all` once; the a
 | `@super-printer/ble` | yes | yes | both | Bluetooth LE transport (CoreBluetooth / BluetoothGatt). |
 | `@super-printer/bluetooth-classic` | yes | yes | **Android only** | Bluetooth Classic SPP/RFCOMM. iOS has no SPP API for non-MFi accessories — the iOS side is a stub that throws `PlatformNotSupportedError`, never native code. |
 | `@super-printer/system-print` | yes | yes | both | AirPrint (`UIPrintInteractionController`) / Android `PrintManager`. Job-based (`printPdf`/`printImage`/`printHtml`), not a byte stream — does **not** implement `PrinterConnection`. |
+| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. Two surfaces: `SunmiConnection` implements `PrinterConnection` (backed by `commandApi().sendEscCommand/sendTsplCommand/sendZplCommand`) so `escpos`/`tspl` can target it like any other transport; `SunmiPrinter`/`SunmiPrinterDiscovery` expose the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) that doesn't fit `PrinterConnection`'s raw-bytes contract. Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 7 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
 | `@super-printer/config` | no | no | — | Private, unpublished. Shared `tsconfig.base.json`, shared `eslint.config.js`, and the `check-nitro-uniqueness` script. |
 
 Dependency rules, and why:
@@ -98,6 +100,15 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
   implements `core`'s `PrinterConnection` by converting `ArrayBuffer <-> Uint8Array`.
 - Run `pnpm check:nitro` after adding or renaming any `nitro.json` or `*.nitro.ts` spec — it scans every
   package for exactly these collisions.
+- **HybridObject composition is supported and the preferred shape for a package with several related native
+  objects** (confirmed by actually running `nitrogen` against experimental specs while building
+  `@super-printer/sunmi`, not assumed): a HybridObject method/property typed as another `HybridObject`-extending
+  interface generates a strongly-typed reference in Kotlin/C++, not the type-erased `AnyHybridObject` fallback.
+  Only the object(s) actually constructed via `NitroModules.createHybridObject(name)` need a `nitro.json`
+  `autolinking` entry — composed sub-objects (constructed in native code by wrapping an already-bound object)
+  must **not** be autolinked; registering them anyway is both unnecessary and the wrong shape. `@super-printer/sunmi`
+  is the reference example: one autolinked `SunmiPrinterModule` (discovery/session/global settings) plus a
+  composed `SunmiPrinterHandle` (one bound printer) whose 7 sub-API properties are themselves HybridObjects.
 
 ### Nitro package conventions (harvested from `create-react-native-library --type nitro-module`, not guessed)
 
@@ -122,10 +133,12 @@ Real React Native app (Android + iOS native projects), scaffolded with `@react-n
 see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Changesets' ignore list).
 
 - `metro.config.js` uses `react-native-monorepo-config`'s `withMetroConfig({root, dirname, conditions})` —
-  `conditions` must list **every** installed package's `<slug>-source` export condition (currently just
-  `super-printer-core-source`); add the new one whenever a package is wired in here.
-- No `react-native.config.js` yet — only needed once a package with actual native iOS/Android code
-  (`@super-printer/tcp`, etc.) is added; pure-TS `@super-printer/core` doesn't need autolinking registration.
+  `conditions` must list **every** installed package's `<slug>-source` export condition (currently
+  `super-printer-core-source` and `super-printer-sunmi-source`); add the new one whenever a package is wired in
+  here.
+- `react-native.config.js` exists (added once `@super-printer/sunmi`, the first package with actual native
+  Android code, was wired in) — declares `platforms: { ios: null }` for `@super-printer/sunmi` since it ships
+  zero iOS native code and has no podspec, keeping CocoaPods autolinking from looking for one.
 - **pnpm hoisting can silently create two different `react` instances** (confirmed the hard way): `example`
   originally pinned `"react": "19.2.3"` exactly (the RN CLI template default) while `apps/docs` wants
   `"react": "^19.2.7"` — since these don't overlap enough for pnpm to hoist one shared copy, `example` got its
@@ -138,8 +151,10 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   just the CLI template's default) so they share the one hoisted copy. If a "hook called outside a component" /
   null-hook error shows up in a package's tests after adding a dependency, suspect this before anything else —
   check `ls <pkg>/node_modules/react` and root `node_modules/*/node_modules/react` for duplicates.
-- `App.tsx` currently only smoke-tests `@super-printer/core`'s `Printer` facade against an in-memory fake
-  `PrinterConnection` (no real transport exists yet) — replace/extend this as real transport packages land.
+- `App.tsx` smoke-tests `@super-printer/core`'s `Printer` facade against an in-memory fake `PrinterConnection`,
+  plus a second, Android-gated button exercising `@super-printer/sunmi`'s `SunmiConnection` against the real
+  native module (`connect`/`isConnected`/`disconnect`) — on iOS this surfaces the expected
+  `PlatformNotSupportedError` instead of being hidden. Extend this pattern as further transport packages land.
 
 ### Platform constraint
 

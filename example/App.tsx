@@ -5,10 +5,11 @@
  */
 
 import { useState } from 'react';
-import { Button, ScrollView, StatusBar, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Button, Platform, ScrollView, StatusBar, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Printer } from '@super-printer/core';
 import type { PrinterConnection } from '@super-printer/core';
+import { SunmiConnection } from '@super-printer/sunmi';
 
 /**
  * No real transport is wired up yet (see @super-printer/tcp, /ble, ...).
@@ -59,6 +60,25 @@ function App() {
     setLog(entries);
   };
 
+  const runSunmiSmokeTest = async () => {
+    const entries: string[] = [];
+    entries.push(`platform: ${Platform.OS}`);
+    try {
+      const connection = new SunmiConnection({ mode: 'escpos' });
+      const printer = new Printer(connection);
+      entries.push(`connected: ${printer.isConnected()}`);
+      await printer.connect();
+      entries.push(`connected: ${printer.isConnected()}`);
+      await printer.disconnect();
+      entries.push(`connected: ${printer.isConnected()}`);
+    } catch (error) {
+      // Expected on iOS: PlatformNotSupportedError, thrown synchronously —
+      // @super-printer/sunmi wraps Sunmi's Android-only PrinterX SDK.
+      entries.push(`error (expected on iOS): ${(error as Error).name}: ${(error as Error).message}`);
+    }
+    setLog(entries);
+  };
+
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
@@ -68,6 +88,7 @@ function App() {
           Smoke-tests @super-printer/core's Printer facade against an in-memory fake connection.
         </Text>
         <Button title="Run @super-printer/core smoke test" onPress={() => void runSmokeTest()} />
+        <Button title="Run @super-printer/sunmi smoke test" onPress={() => void runSunmiSmokeTest()} />
         <ScrollView style={styles.log}>
           {log.map((entry, i) => (
             <Text key={i} style={styles.logEntry}>

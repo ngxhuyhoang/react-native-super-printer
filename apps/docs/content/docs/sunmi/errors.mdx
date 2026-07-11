@@ -1,0 +1,74 @@
+---
+title: Errors
+description: The Sunmi-specific error hierarchy, all extending core's PrinterError.
+---
+
+`@super-printer/sunmi` throws three of its own error types, on top of the base hierarchy documented in
+[`@super-printer/core`'s Errors page](/docs/core/errors). All three extend `PrinterError`, so
+`error instanceof PrinterError` works the same way it does for every other `@super-printer/*` package:
+
+```ts
+import { PrinterError } from '@super-printer/core';
+
+class SunmiCapabilityError extends PrinterError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiPrintJobError extends PrinterError {
+  constructor(message: string, resultCode?: number, cause?: unknown);
+  readonly resultCode?: number;
+}
+
+class SunmiNativeError extends PrinterError {
+  constructor(message: string, cause?: unknown);
+}
+```
+
+Native (Kotlin) exceptions cross into JS with only their message preserved, so this package classifies which
+error to throw by inspecting that message rather than by catching a native exception subtype — which of the
+three below you get depends on what actually failed, not on which method you called.
+
+## `SunmiCapabilityError`
+
+The capability you called isn't supported by the current printer or hardware — for example, calling
+[`SunmiPrinterDiscovery.setSpeed`](/docs/sunmi/discovery) outside financial devices, any `lcd*` method (see
+[LCD](/docs/sunmi/lcd)) on a device without the right customer-facing display, or a device setting that
+requires a newer print service than the device has.
+
+## `SunmiPrintJobError`
+
+A print job — `transaction()`'s flush, `printCanvas`, `printFile`, or `openCashDrawer` — completed with the
+native side reporting a result code less than `0`. The numeric code is available as `error.resultCode` (it may
+be `undefined` if the native failure couldn't be parsed for a code) for callers that need to branch on the
+specific native failure.
+
+```ts
+import { SunmiPrintJobError } from '@super-printer/sunmi';
+
+try {
+  await printer.printCanvas();
+} catch (error) {
+  if (error instanceof SunmiPrintJobError) {
+    console.log('print job failed with code', error.resultCode);
+  }
+}
+```
+
+## `SunmiNativeError`
+
+Catch-all for native failures that don't map to a more specific error above — an unclassified exception
+surfaced from the PrinterX SDK.
+
+<Callout title="SunmiConnection can also throw core's own errors" type="info">
+  [`SunmiConnection`](/docs/sunmi/printer-connection) is a `PrinterConnection`, so `Printer` can also surface
+  `ConnectionError`, `WriteError`, `TimeoutError`, and `PlatformNotSupportedError` from
+  [`@super-printer/core`](/docs/core/errors) — those aren't Sunmi-specific, they're the same errors every
+  transport can raise. A failed `write()` on `SunmiConnection` specifically falls back to `WriteError` (not
+  `SunmiNativeError`) when the native failure isn't one of the classified cases above.
+</Callout>
+
+<Callout title="Not every thrown error is a PrinterError" type="info">
+  Some methods validate their arguments client-side before making any native call, and throw a plain JS
+  `RangeError` synchronously instead — see [`printColumns`](/docs/sunmi/line-printing),
+  [`printCanvas`](/docs/sunmi/canvas-and-labels), and [`lcdShowDigital`](/docs/sunmi/lcd).
+</Callout>

@@ -1,0 +1,87 @@
+---
+title: SunmiPrinterDiscovery
+description: Finding available Sunmi printers and configuring device-wide printer settings.
+---
+
+`SunmiPrinterDiscovery` is a static facade — there's no instance to construct. It surfaces PrinterX's printer
+list (the built-in printer, plus any LAN/Bluetooth/USB printer the user has added under the device's
+**Settings > SunmiPrinter**) as [`SunmiPrinter`](/docs/sunmi/line-printing) instances, and a handful of
+device-wide printer settings that live outside any single connection.
+
+```ts
+interface SunmiDiscoveryHandlers {
+  onDefaultPrinter?: (printer: SunmiPrinter) => void;
+  onPrinters?: (printers: SunmiPrinter[]) => void;
+}
+
+class SunmiPrinterDiscovery {
+  static start(handlers: SunmiDiscoveryHandlers): Unsubscribe;
+
+  static setLogging(enabled: boolean, tag?: string): void;
+  static openSystemSettings(item: SunmiSettingItem): Promise<boolean>;
+  static setDensity(density: SunmiDensity): Promise<void>;
+  static setFontType(fontType: SunmiFontType): Promise<void>;
+  static setSpeed(speed: SunmiSpeed): Promise<void>;
+  static setAlert(enabled: boolean): Promise<void>;
+  static setBootAlert(enabled: boolean): Promise<void>;
+}
+```
+
+<Callout title="This is the only way to get a SunmiPrinter" type="info">
+  `SunmiPrinter` is an instance class with no public constructor exported from this package — the sole way to
+  obtain one is from `onDefaultPrinter` / `onPrinters` here. See [Line printing](/docs/sunmi/line-printing) and
+  the other API reference pages for what you can do with the instance once you have it.
+</Callout>
+
+## `start(handlers)`
+
+Begins watching the device's printer list and returns an unsubscribe function.
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+const stop = SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    console.log('default printer id:', printer.id);
+    console.log('default printer name:', await printer.getInfo('name'));
+  },
+  onPrinters: (printers) => {
+    console.log('available printer ids:', printers.map((p) => p.id));
+  },
+});
+
+// later
+stop();
+```
+
+Both callbacks may fire more than once, at any time — the device's printer list changes live as the user adds
+or removes LAN/Bluetooth/USB printers from system settings, independent of anything your app does.
+
+`printer.id` is a stable identifier for that printer *on this device only* (it's not portable across devices);
+for a human-readable label, read it with [`printer.getInfo('name')`](/docs/sunmi/status-and-errors) — `SunmiPrinter`
+itself has no `name` property.
+
+## Device settings
+
+The remaining static methods configure the printer at the device level, not per-connection — they affect every
+app on the device that prints through PrinterX, not just yours.
+
+- **`setLogging(enabled, tag?)`** — toggle PrinterX's own debug logging. `tag` defaults to `'[PrinterX]'`.
+- **`openSystemSettings(item)`** — jump straight to a specific screen in the system printer settings UI instead
+  of asking the user to navigate there manually. `item` is one of `'type'` (switch between line/label/black-mark
+  mode), `'density'`, `'paper'`, `'font'`, or `'all'`. Resolves to a boolean indicating whether the settings
+  screen was opened. Requires the device's print service to be version 6.6.32 or later.
+- **`setDensity(density)`** — print darkness, one of the 13 steps `'p70'` through `'p130'` in increments of 5
+  (70%–130%).
+- **`setFontType(fontType)`** — the built-in font used for line-mode text: `'default'`, `'sunmiFont1'`,
+  `'sunmiFont2'`, or `'sunmiFont3'`.
+- **`setSpeed(speed)`** — print speed, one of `'low'`, `'medium'`, `'high'`. Financial Sunmi devices only —
+  rejects with `SunmiCapabilityError` on other hardware.
+- **`setAlert(enabled)`** — audible alert on events like paper-out.
+- **`setBootAlert(enabled)`** — audible alert on device boot.
+
+<Callout title="Print service version" type="warn">
+  `setDensity`, `setFontType`, `setSpeed`, `setAlert`, and `setBootAlert` require the device's print service to
+  be version 6.11.23 or later. Calling them against an older print service rejects — see
+  [Errors](/docs/sunmi/errors) if you need to branch on device capability at runtime.
+</Callout>

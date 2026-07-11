@@ -46,11 +46,11 @@ async function main() {
     androidCxxLibNames.push({ value: config.android?.androidCxxLibName, source: pkgDir });
   }
 
-  const specPaths = await fg('packages/*/src/specs/**/*.nitro.ts', { cwd: repoRoot, absolute: true });
+  const specPaths = await fg('packages/*/src/**/*.nitro.ts', { cwd: repoRoot, absolute: true });
   const hybridObjectNames = [];
   const hybridObjectPattern = /interface\s+(\w+)\s+extends\s+HybridObject\b/g;
   for (const specPath of specPaths) {
-    const pkgDir = path.relative(repoRoot, path.dirname(path.dirname(path.dirname(specPath))));
+    const pkgDir = path.relative(repoRoot, path.dirname(path.dirname(specPath)));
     const contents = fs.readFileSync(specPath, 'utf8');
     for (const match of contents.matchAll(hybridObjectPattern)) {
       hybridObjectNames.push({ value: match[1], source: `${pkgDir} (${path.basename(specPath)})` });

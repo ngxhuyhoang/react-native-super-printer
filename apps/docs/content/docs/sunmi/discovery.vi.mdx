@@ -1,0 +1,90 @@
+---
+title: SunmiPrinterDiscovery
+description: Tìm máy in Sunmi khả dụng và cấu hình các thiết lập máy in ở cấp thiết bị.
+---
+
+`SunmiPrinterDiscovery` là một facade tĩnh (static) — không có instance nào để khởi tạo. Nó phơi bày danh sách
+máy in của PrinterX (máy in tích hợp sẵn, cộng với bất kỳ máy in LAN/Bluetooth/USB nào người dùng đã thêm trong
+**Cài đặt > SunmiPrinter** của thiết bị) dưới dạng các instance
+[`SunmiPrinter`](/vi/docs/sunmi/line-printing), cùng một số thiết lập máy in ở cấp thiết bị, nằm ngoài phạm vi
+của bất kỳ connection riêng lẻ nào.
+
+```ts
+interface SunmiDiscoveryHandlers {
+  onDefaultPrinter?: (printer: SunmiPrinter) => void;
+  onPrinters?: (printers: SunmiPrinter[]) => void;
+}
+
+class SunmiPrinterDiscovery {
+  static start(handlers: SunmiDiscoveryHandlers): Unsubscribe;
+
+  static setLogging(enabled: boolean, tag?: string): void;
+  static openSystemSettings(item: SunmiSettingItem): Promise<boolean>;
+  static setDensity(density: SunmiDensity): Promise<void>;
+  static setFontType(fontType: SunmiFontType): Promise<void>;
+  static setSpeed(speed: SunmiSpeed): Promise<void>;
+  static setAlert(enabled: boolean): Promise<void>;
+  static setBootAlert(enabled: boolean): Promise<void>;
+}
+```
+
+<Callout title="Đây là cách duy nhất để có một SunmiPrinter" type="info">
+  `SunmiPrinter` là một class instance không có constructor công khai được export từ package này — cách duy
+  nhất để có một instance là qua `onDefaultPrinter` / `onPrinters` ở đây. Xem
+  [In theo dòng](/vi/docs/sunmi/line-printing) và các trang tham chiếu API khác để biết bạn có thể làm gì với
+  instance đó khi đã có nó.
+</Callout>
+
+## `start(handlers)`
+
+Bắt đầu theo dõi danh sách máy in của thiết bị và trả về một hàm huỷ đăng ký.
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+const stop = SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    console.log('id máy in mặc định:', printer.id);
+    console.log('tên máy in mặc định:', await printer.getInfo('name'));
+  },
+  onPrinters: (printers) => {
+    console.log('id các máy in khả dụng:', printers.map((p) => p.id));
+  },
+});
+
+// sau này
+stop();
+```
+
+Cả hai callback đều có thể được gọi nhiều lần, vào bất kỳ lúc nào — danh sách máy in của thiết bị thay đổi theo
+thời gian thực khi người dùng thêm hoặc xoá máy in LAN/Bluetooth/USB từ cài đặt hệ thống, độc lập với mọi thao
+tác của app bạn.
+
+`printer.id` là một định danh ổn định cho máy in đó *chỉ trên thiết bị này* (không mang được sang thiết bị
+khác); để lấy tên dễ đọc, hãy đọc bằng [`printer.getInfo('name')`](/vi/docs/sunmi/status-and-errors) — bản thân
+`SunmiPrinter` không có thuộc tính `name`.
+
+## Cài đặt thiết bị
+
+Các static method còn lại cấu hình máy in ở cấp thiết bị, không phải theo từng connection — chúng ảnh hưởng đến
+mọi app trên thiết bị in qua PrinterX, không chỉ app của bạn.
+
+- **`setLogging(enabled, tag?)`** — bật/tắt log debug riêng của PrinterX. `tag` mặc định là `'[PrinterX]'`.
+- **`openSystemSettings(item)`** — nhảy thẳng đến một màn hình cụ thể trong giao diện cài đặt máy in hệ thống
+  thay vì bắt người dùng tự vào tìm. `item` là một trong `'type'` (chuyển giữa chế độ line/label/black-mark),
+  `'density'`, `'paper'`, `'font'`, hoặc `'all'`. Resolve về một boolean cho biết màn hình cài đặt có được mở hay
+  không. Yêu cầu print service của thiết bị từ phiên bản 6.6.32 trở lên.
+- **`setDensity(density)`** — độ đậm bản in, một trong 13 mức từ `'p70'` đến `'p130'`, mỗi bước cách nhau 5
+  (70%–130%).
+- **`setFontType(fontType)`** — font chữ tích hợp dùng cho text ở chế độ line-mode: `'default'`, `'sunmiFont1'`,
+  `'sunmiFont2'`, hoặc `'sunmiFont3'`.
+- **`setSpeed(speed)`** — tốc độ in, một trong `'low'`, `'medium'`, `'high'`. Chỉ dành cho thiết bị Sunmi tài
+  chính — reject với `SunmiCapabilityError` trên phần cứng khác.
+- **`setAlert(enabled)`** — cảnh báo âm thanh cho các sự kiện như hết giấy.
+- **`setBootAlert(enabled)`** — cảnh báo âm thanh khi thiết bị khởi động.
+
+<Callout title="Phiên bản print service" type="warn">
+  `setDensity`, `setFontType`, `setSpeed`, `setAlert`, và `setBootAlert` yêu cầu print service của thiết bị từ
+  phiên bản 6.11.23 trở lên. Gọi các hàm này trên print service cũ hơn sẽ bị reject — xem
+  [Lỗi](/vi/docs/sunmi/errors) nếu bạn cần rẽ nhánh theo khả năng của thiết bị lúc runtime.
+</Callout>

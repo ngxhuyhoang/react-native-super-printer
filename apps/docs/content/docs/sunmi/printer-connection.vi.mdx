@@ -1,0 +1,83 @@
+---
+title: SunmiConnection
+description: Một adapter PrinterConnection trên nền PrinterX SDK của Sunmi, để dùng cùng escpos/tspl builder và facade Printer của core.
+---
+
+`SunmiConnection` implement [`PrinterConnection`](/vi/docs/core/printer-connection) của
+[`core`](/vi/docs/core) trên nền PrinterX SDK của Sunmi, nhờ đó bạn có thể tạo nội dung in bằng
+`@super-printer/escpos` hoặc `@super-printer/tspl` và in hệt như khi dùng `@super-printer/tcp` hay
+`@super-printer/bluetooth-classic`.
+
+```ts
+type SunmiConnectionMode = 'escpos' | 'tspl' | 'zpl';
+
+interface SunmiConnectionOptions {
+  mode: SunmiConnectionMode;
+  /** Mặc định 10_000. connect() chờ tối đa bao lâu để tìm thấy máy in đầu tiên trước khi reject với TimeoutError. */
+  connectTimeoutMs?: number;
+}
+
+class SunmiConnection implements PrinterConnection {
+  constructor(options: SunmiConnectionOptions);
+
+  readonly type: 'sunmi';
+
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  isConnected(): boolean;
+  write(data: Uint8Array): Promise<void>;
+  onDisconnect(handler: (reason?: string) => void): Unsubscribe;
+}
+```
+
+`mode` chọn hàm gửi lệnh native thô mà byte của `write()` sẽ đi qua: `'escpos'` (`sendEscCommand`, phần lớn nội
+dung hoá đơn kiểu ESC/POS tạo ra), `'tspl'` (`sendTsplCommand`, lệnh TSPL cho tem/nhãn), hoặc `'zpl'`
+(`sendZplCommand`, lệnh ZPL cho tem/nhãn). Đây không phải là chọn giao thức truyền — cả ba mode đều nói chuyện
+với cùng một máy in Sunmi bên dưới, chỉ khác cách diễn giải byte bạn `write()`.
+
+Không có `onData` — `SunmiConnection` chỉ đáp ứng chiều gửi của `PrinterConnection`; command API của Sunmi chỉ
+gửi một chiều, không có luồng byte từ máy in về app trong bề mặt SDK này.
+
+## Vòng đời: khám phá (discovery), không phải socket
+
+PrinterX SDK của Sunmi không có socket thường trực để mở/đóng — `connect()` / `disconnect()` ánh xạ sang vòng
+đời bind/discover/destroy của SDK:
+
+- **`connect()`** bắt đầu khám phá (discovery) máy in và resolve ngay khi có kết quả đầu tiên — hoặc là máy in
+  mặc định của SDK, hoặc là mục đầu tiên trong danh sách máy in đầy đủ, tuỳ callback nào chạy trước. Không phải
+  khi bắt tay socket hoàn tất, vì không hề có bắt tay socket nào ở đây. Nếu không tìm thấy máy in nào trong
+  `connectTimeoutMs` (mặc định 10 giây), nó sẽ reject với `TimeoutError`.
+- **`disconnect()`** dừng discovery, huỷ bỏ binding.
+- **`onDisconnect(handler)`** chỉ bao giờ được gọi sau một lệnh `disconnect()` tường minh. SDK này không có tín
+  hiệu "mất kết nối" ngoài ý muốn được tài liệu hoá như ở transport socket thực sự (`@super-printer/tcp`) hay kết
+  nối sóng vô tuyến (`@super-printer/ble`) — nếu app không bao giờ gọi `disconnect()`, handler sẽ không bao giờ
+  chạy. Nếu kết nối binder Android bên dưới bị đứt giữa lúc ghi thay vào đó, điều đó sẽ hiện ra dưới dạng
+  `WriteError` ở lần gọi `write()` tiếp theo, chứ không qua `onDisconnect`.
+
+## Cách dùng
+
+```ts
+import { Printer } from '@super-printer/core';
+import { SunmiConnection } from '@super-printer/sunmi';
+
+declare const bytes: Uint8Array; // từ @super-printer/escpos hoặc @super-printer/tspl
+
+const printer = new Printer(new SunmiConnection({ mode: 'escpos' }));
+
+await printer.connect();
+await printer.write(bytes);
+await printer.disconnect();
+```
+
+<Callout title="Kết hợp với escpos/tspl" type="info">
+  `SunmiConnection` chỉ di chuyển byte — giống mọi `PrinterConnection` khác. Kết hợp với `@super-printer/escpos`
+  khi `mode: 'escpos'`, hoặc `@super-printer/tspl` khi `mode: 'tspl'`, để tạo ra `Uint8Array` truyền vào
+  `write()`.
+</Callout>
+
+<Callout title="Khác với SunmiPrinter" type="info">
+  `SunmiConnection` là một adapter raw-bytes hẹp cho `core.Printer`. Để dùng các API line/canvas/status/ngăn kéo
+  tiền/LCD riêng của Sunmi, hãy dùng [`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery) để lấy một instance
+  `SunmiPrinter` thay vào đó — đây là hai cách độc lập để giao tiếp với cùng phần cứng, không cái nào xây trên
+  cái kia.
+</Callout>

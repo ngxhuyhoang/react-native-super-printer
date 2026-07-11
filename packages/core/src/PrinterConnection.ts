@@ -1,4 +1,4 @@
-export type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le';
+export type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le' | 'sunmi';
 
 export type Unsubscribe = () => void;
 

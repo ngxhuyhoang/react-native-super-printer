@@ -1,0 +1,84 @@
+---
+title: Canvas & labels
+description: SunmiPrinter's canvas API for label and black-mark printing — positioned text, barcodes, QR codes, images, and shapes.
+---
+
+The canvas API is a positioned drawing surface, not a top-to-bottom stream like [line
+printing](/docs/sunmi/line-printing) — you place text, barcodes, QR codes, images, and filled areas at explicit
+coordinates carried on each item's own style object, then flush the whole thing as one print job. This is how
+label/tem printing works: fixed-position fields on a fixed-size label, rather than scrolling receipt content.
+As with line printing, these are all **instance** methods on a `SunmiPrinter` from
+[`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+
+```ts
+class SunmiPrinter {
+  initCanvas(style: SunmiCanvasStyle): Promise<void>;
+
+  renderText(text: string, style: SunmiTextStyle): Promise<void>;
+  renderBarcode(code: string, style?: SunmiBarcodeStyle): Promise<void>;
+  renderQrCode(text: string, style?: SunmiQrStyle): Promise<void>;
+  renderImage(imageUri: string, style?: SunmiBitmapStyle): Promise<void>;
+  renderArea(style: SunmiAreaStyle): Promise<void>;
+
+  printCanvas(copies?: number): Promise<void>;
+}
+```
+
+## `initCanvas(style)`
+
+Starts a new canvas, discarding anything rendered onto a previous canvas that hasn't been flushed with
+`printCanvas`. `style` (`SunmiCanvasStyle`) carries the canvas's `width`/`height` (in printer dots) alongside
+`align`, `renderColor`, `posX`, `posY`, `reverse`, `mirror`, `back`, and `tear` — there's no separate
+`(width, height)` parameter pair.
+
+## `render*` methods
+
+`renderText`, `renderBarcode`, `renderQrCode`, `renderImage`, and `renderArea` each place one piece of content
+on the current canvas — none of them hit the printer immediately, they only mutate the in-memory canvas.
+Position isn't a separate `(x, y)` argument: each style type carries its own optional canvas-mode `posX`/`posY`
+fields (`renderImage`'s `SunmiBitmapStyle` and `renderArea`'s `SunmiAreaStyle` have no `rotate`; `SunmiTextStyle`,
+`SunmiBarcodeStyle`, and `SunmiQrStyle` also accept a canvas `rotate`).
+
+- **`renderText(text, style)`** — `style` (`SunmiTextStyle`) is **required** here and for `renderArea`, unlike
+  `renderBarcode`/`renderQrCode`/`renderImage`, whose `style` is optional.
+- **`renderBarcode(code, style?)`** / **`renderQrCode(text, style?)`** — same `SunmiBarcodeStyle` /
+  `SunmiQrStyle` types used by line printing; their `posX`/`posY`/`rotate` fields only apply in canvas mode.
+- **`renderImage(imageUri, style?)`** — `imageUri` is a `file://` path, Android `content://` URI, or
+  `http(s)://` URL, same as line printing's `printImage` — see [Working with
+  images](/docs/sunmi#working-with-images) on the overview page.
+- **`renderArea(style)`** — draws a filled or bordered shape instead of content: `style` (`SunmiAreaStyle`) is
+  **required** and its `shape` field (`'rectFill' | 'rectWhite' | 'rectReverse' | 'box' | 'circle' | 'oval' |
+  'path'`) is required too. `width`/`height`/`posX`/`posY` position and size it; `endX`/`endY` only apply to the
+  `'path'` shape (the line segment's end point); `thick` is the stroke width (default `1`).
+
+## `printCanvas(copies?)`
+
+Flushes the current canvas to the printer as a single job, printed `copies` times (default `1`). `copies` must
+be `>= 1` — passing `0` or a negative number throws a `RangeError` synchronously, before any native call:
+
+```ts
+await printer.printCanvas(0); // throws RangeError: copies must be >= 1
+```
+
+## Usage
+
+```ts
+import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+
+SunmiPrinterDiscovery.start({
+  onDefaultPrinter: async (printer) => {
+    await printer.initCanvas({ width: 400, height: 240 });
+    await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
+    await printer.renderBarcode('10245', { posX: 16, posY: 48 });
+    await printer.renderArea({ shape: 'box', posX: 8, posY: 8, width: 384, height: 96 });
+    await printer.printCanvas(3); // print 3 copies of this label
+  },
+});
+```
+
+<Callout title="Requires label/black-mark mode" type="warn">
+  The canvas API prints correctly only once the printer itself has been switched into label (black-mark) mode —
+  this package does not flip that mode for you. Switch it via the device's system settings, or programmatically
+  with [`SunmiPrinterDiscovery.openSystemSettings('type')`](/docs/sunmi/discovery). Printing a canvas while the
+  printer is still in line mode produces unusable output.
+</Callout>
