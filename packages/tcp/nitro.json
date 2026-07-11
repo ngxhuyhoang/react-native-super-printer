@@ -1,0 +1,22 @@
+{
+  "cxxNamespace": ["tcp"],
+  "ios": {
+    "iosModuleName": "SuperPrinterTcp"
+  },
+  "android": {
+    "androidNamespace": ["tcp"],
+    "androidCxxLibName": "SuperPrinterTcp"
+  },
+  "autolinking": {
+    "TcpConnection": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "TcpConnectionImpl"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "TcpConnectionImpl"
+      }
+    }
+  }
+}
