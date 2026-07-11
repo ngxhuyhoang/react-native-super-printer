@@ -1,0 +1,43 @@
+---
+title: Lỗi (Errors)
+description: Hệ thống PrinterError dùng chung cho mọi package @super-printer.
+---
+
+Mọi lỗi mà các package `@super-printer/*` ném ra đều kế thừa từ `PrinterError`, nên bạn có thể bắt lỗi rộng
+hoặc hẹp tuỳ ý:
+
+```ts
+import { PrinterError } from '@super-printer/core';
+
+try {
+  await printer.write(bytes);
+} catch (error) {
+  if (error instanceof PrinterError) {
+    // bất kỳ lỗi nào từ @super-printer
+  }
+}
+```
+
+## `PrinterError`
+
+Class gốc. `new PrinterError(message: string, cause?: unknown)`. Mọi class con dùng cùng cấu trúc này và tự
+đặt `name` riêng.
+
+## `ConnectionError`
+
+Lỗi khi kết nối tới transport, hoặc mất kết nối đang có — socket bị từ chối, thiết bị ra khỏi tầm phủ sóng,
+v.v. Được `Printer.write()` ném ra khi gọi lúc chưa kết nối.
+
+## `PlatformNotSupportedError`
+
+Một tính năng được gọi trên nền tảng không hỗ trợ nó — ví dụ Bluetooth Classic SPP trên iOS, vốn không có API
+socket RFCOMM cho thiết bị chưa chứng nhận MFi. Được ném ra đồng bộ ngay từ lớp wrapper JS *trước khi* gọi vào
+native, nên lỗi xuất hiện ngay lập tức và không phụ thuộc vào hành vi của stub native.
+
+## `WriteError`
+
+Ghi byte vào một kết nối đang mở bị lỗi — socket đóng giữa chừng lúc ghi, GATT từ chối lệnh ghi, v.v.
+
+## `TimeoutError`
+
+Một thao tác (`connect`, `write`) không hoàn thành trong thời gian cho phép.

@@ -1,0 +1,35 @@
+---
+title: Overview
+description: The mandatory PrinterConnection interface and Printer facade every other @super-printer package builds on.
+---
+
+`@super-printer/core` is the only mandatory package in `react-native-super-printer`. It is pure TypeScript —
+no native code, no dependency on `react` or `react-native` — so it can be unit tested with plain Jest.
+
+```package-install
+@super-printer/core
+```
+
+It has no printers of its own to talk to. Instead it defines the shared contract every transport package
+(`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`) implements, and a small
+`Printer` facade that orchestrates any of them:
+
+```ts
+import { Printer } from '@super-printer/core';
+import type { PrinterConnection } from '@super-printer/core';
+
+declare const connection: PrinterConnection; // e.g. from @super-printer/tcp
+
+const printer = new Printer(connection);
+
+await printer.connect();
+await printer.write(new Uint8Array([0x1b, 0x40])); // ESC @ — printer init
+await printer.disconnect();
+```
+
+<Callout title="Not for ESC/POS or TSPL commands">
+  `Printer` only moves raw bytes — it has no `printText`/`printBarcode`/`cutPaper`-style methods. Those live in
+  the protocol packages (`@super-printer/escpos`, `@super-printer/tspl`), which build a `Uint8Array` for you to
+  pass to `write()`. Keeping `core` free of protocol knowledge is what lets a WiFi-only app install `core` +
+  `escpos` + `tcp` and never compile Bluetooth code.
+</Callout>

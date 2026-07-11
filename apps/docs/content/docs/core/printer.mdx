@@ -1,0 +1,50 @@
+---
+title: Printer
+description: Connection lifecycle plus a serialized write queue over any PrinterConnection.
+---
+
+`Printer` wraps a [`PrinterConnection`](/docs/core/printer-connection) and adds exactly one thing beyond
+passthrough: a write queue, so concurrent `write()` calls don't interleave bytes on the wire.
+
+```ts
+class Printer {
+  constructor(connection: PrinterConnection);
+
+  readonly type: PrinterConnectionType;
+
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  isConnected(): boolean;
+
+  onDisconnect(handler: (reason?: string) => void): Unsubscribe;
+  onData(handler: (data: Uint8Array) => void): Unsubscribe;
+
+  write(data: Uint8Array): Promise<void>;
+}
+```
+
+## Usage
+
+```ts
+import { Printer } from '@super-printer/core';
+
+const printer = new Printer(connection);
+await printer.connect();
+
+// Two calls in flight at once still hit the wire in order, one at a time.
+await Promise.all([printer.write(receiptBytes), printer.write(cutCommandBytes)]);
+
+await printer.disconnect();
+```
+
+`write()` rejects with a [`ConnectionError`](/docs/core/errors) if called while disconnected, without touching
+the underlying transport. If a queued write fails, the queue keeps going — one bad write does not permanently
+wedge every write after it.
+
+`onData()` always returns an unsubscribe function, even for transports whose `PrinterConnection.onData` is
+unset (it's a no-op in that case) — you never need to null-check before calling it.
+
+<Callout title="No ESC/POS or TSPL methods here" type="warn">
+  `Printer` deliberately has no `printText`, `printBarcode`, or `cutPaper` methods — see the
+  [Overview](/docs/core) for why.
+</Callout>

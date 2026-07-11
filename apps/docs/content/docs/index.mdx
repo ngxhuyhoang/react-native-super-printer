@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: A React Native printing library for thermal, POS, label, and office printers.
+---
+
+**react-native-super-printer** is a React Native library (Android + iOS) for printing to multiple kinds of
+printers over multiple connections: thermal receipt and POS printers (ESC/POS), label printers (TSPL), and
+regular office printers (AirPrint / Android `PrintManager`), over Bluetooth Classic, Bluetooth LE, or TCP/WiFi.
+
+## Why many packages instead of one library
+
+Instead of one monolithic package, `react-native-super-printer` is a set of small packages under the
+`@super-printer/*` scope, the same way [`@react-navigation/*`](https://reactnavigation.org) and
+[`@react-native-firebase/*`](https://rnfirebase.io) are split. Each transport (Bluetooth, TCP) carries its own
+native code and runtime permissions, so an app that only prints over WiFi never compiles Bluetooth code or
+requests Bluetooth permissions.
+
+<Cards>
+  <Card title="@super-printer/core" href="/docs/core" description="Mandatory. The PrinterConnection interface and Printer facade every other package builds on." />
+</Cards>
+
+## Architecture
+
+- **`@super-printer/core`** — the only mandatory package. A transport-agnostic `PrinterConnection` interface
+  and a `Printer` facade (connection lifecycle + a serialized write queue). Pure TypeScript, no native code.
+- **Protocol builders** (`@super-printer/escpos`, `@super-printer/tspl`) — pure-TypeScript byte encoders for
+  ESC/POS (thermal/POS) and TSPL (labels). No native code, peer-depend on `core` only.
+- **Transports** (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
+  `@super-printer/system-print`) — native [Nitro Modules](https://nitro.margelo.com) packages, one per
+  connection type. `bluetooth-classic` is Android-only: iOS has no Bluetooth Classic SPP/RFCOMM API for
+  non-MFi-certified accessories.
+
+Every package peer-depends `@super-printer/core`, and `core` never imports a protocol or transport package —
+that's what makes installing only `core` + `escpos` + `tcp` for a WiFi-only receipt printer app ship zero
+Bluetooth code.
+
+## Project status
+
+This library is under active development. `@super-printer/core` is implemented; the protocol builders and
+native transports are still being built out. Check the [GitHub repository](https://github.com/super-printer/react-native-super-printer)
+for current progress.

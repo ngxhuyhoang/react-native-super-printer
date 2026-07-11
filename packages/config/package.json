@@ -1,0 +1,28 @@
+{
+  "name": "@super-printer/config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "tsconfig.base.json",
+    "eslint.config.js",
+    "prettier.config.js",
+    "scripts"
+  ],
+  "bin": {
+    "check-nitro-uniqueness": "./scripts/check-nitro-uniqueness.js"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "echo 'no sources to typecheck in @super-printer/config'"
+  },
+  "dependencies": {
+    "fast-glob": "^3.3.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "prettier": "^3.6.2",
+    "typescript-eslint": "^8.46.4"
+  }
+}

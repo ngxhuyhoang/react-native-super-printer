@@ -1,0 +1,42 @@
+---
+title: Giới thiệu
+description: Thư viện in cho React Native hỗ trợ máy in nhiệt, POS, tem nhãn và máy in văn phòng.
+---
+
+**react-native-super-printer** là thư viện React Native (Android + iOS) để in ra nhiều loại máy in qua nhiều
+kiểu kết nối: máy in nhiệt và POS (ESC/POS), máy in tem nhãn (TSPL), và máy in văn phòng thông thường (AirPrint /
+`PrintManager` của Android), qua Bluetooth Classic, Bluetooth LE, hoặc TCP/WiFi.
+
+## Vì sao lại nhiều package thay vì một thư viện duy nhất
+
+Thay vì một package duy nhất, `react-native-super-printer` là một tập hợp các package nhỏ dưới scope
+`@super-printer/*`, giống cách [`@react-navigation/*`](https://reactnavigation.org) và
+[`@react-native-firebase/*`](https://rnfirebase.io) được tách ra. Mỗi loại kết nối (Bluetooth, TCP) mang theo mã
+native và quyền truy cập riêng, nên app chỉ in qua WiFi sẽ không bao giờ phải build code Bluetooth hay xin quyền
+Bluetooth.
+
+<Cards>
+  <Card title="@super-printer/core" href="/vi/docs/core" description="Bắt buộc. Interface PrinterConnection và facade Printer mà mọi package khác đều dựa vào." />
+</Cards>
+
+## Kiến trúc
+
+- **`@super-printer/core`** — package bắt buộc duy nhất. Interface `PrinterConnection` không phụ thuộc
+  transport cụ thể, và facade `Printer` (chỉ lo vòng đời kết nối + hàng đợi ghi). TypeScript thuần, không có mã
+  native.
+- **Protocol builder** (`@super-printer/escpos`, `@super-printer/tspl`) — bộ mã hoá byte TypeScript thuần cho
+  ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native, chỉ peer-depend `core`.
+- **Transport** (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
+  `@super-printer/system-print`) — package native [Nitro Modules](https://nitro.margelo.com), mỗi loại kết nối
+  một package riêng. `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM cho thiết bị Bluetooth
+  Classic chưa chứng nhận MFi.
+
+Mọi package đều peer-depend `@super-printer/core`, và `core` không bao giờ import ngược lại protocol hay
+transport nào — đó là điều khiến việc chỉ cài `core` + `escpos` + `tcp` cho app in qua WiFi không kéo theo bất
+kỳ dòng code Bluetooth nào.
+
+## Tình trạng dự án
+
+Thư viện đang được phát triển tích cực. `@super-printer/core` đã hoàn thành; các protocol builder và transport
+native vẫn đang được xây dựng. Xem tiến độ mới nhất tại
+[kho GitHub](https://github.com/super-printer/react-native-super-printer).

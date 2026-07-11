@@ -1,0 +1,36 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "specs": {
+      "inputs": ["src/**/*.nitro.ts", "nitro.json"],
+      "outputs": ["nitrogen/generated/**"]
+    },
+    "build": {
+      "dependsOn": ["^build", "specs"],
+      "inputs": ["src/**", "package.json", "tsconfig.json"],
+      "outputs": ["lib/**"]
+    },
+    "@super-printer/docs#build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "typecheck": {
+      "dependsOn": ["^build", "specs"],
+      "outputs": []
+    },
+    "lint": {
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "react-native-super-printer",
+  "version": "1.0.0",
+  "author": "Huy Hoang Nguyen",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "specs": "turbo run specs",
+    "check:nitro": "check-nitro-uniqueness",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "changeset": "changeset",
+    "release": "turbo run build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.7",
+    "@super-printer/config": "workspace:*",
+    "nitrogen": "^0.36.1",
+    "turbo": "^2.5.8",
+    "typescript": ">=5.4.0 <6.1.0"
+  },
+  "packageManager": "pnpm@11.11.0+sha512.4463f65fd80ed80d69bc1d4bf163ee94f605c7380fc318bb5b2ebe15f8cd12d49c51a4d59e951b401e764d3b6ca751cbf51bc50ed7001a6bcb4935e684c34882"
+}
