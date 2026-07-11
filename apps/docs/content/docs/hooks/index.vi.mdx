@@ -1,0 +1,25 @@
+---
+title: Giới thiệu
+description: React hook trên PrinterConnection không phụ thuộc transport của @super-printer/core — vòng đời connect/disconnect và trạng thái dưới dạng React state.
+---
+
+`@super-printer/hooks` bọc bất kỳ [`PrinterConnection`](/vi/docs/core/printer-connection) nào —
+`TcpPrinterConnection` của `@super-printer/tcp`, `SunmiConnection` của `@super-printer/sunmi`, hay bất kỳ
+transport nào trong tương lai — thành một hook duy nhất: `usePrinter`. Thay vì tự tay dựng
+`useState`/`useEffect` quanh `connect()`/`disconnect()`, bạn có sẵn status, error, và hàm connect/disconnect
+để gắn thẳng vào component.
+
+```package-install
+@super-printer/hooks @super-printer/core
+```
+
+Xem [Sử dụng](/vi/docs/hooks/usage) để biết đầy đủ state machine và một ví dụ chạy được.
+
+<Callout title="Sunmi và system-print có hook riêng" type="info">
+  `@super-printer/sunmi` và `@super-printer/system-print` có API riêng của Sunmi/system-print không khớp
+  với hình dạng `PrinterConnection` — hook của chúng (`useSunmiPrinterDiscovery`, `useSunmiStatus`,
+  `useSystemPrint`) nằm ngay trong chính package đó, dưới subpath `/hooks`
+  (`@super-printer/sunmi/hooks`, `@super-printer/system-print/hooks`), không nằm ở đây — nên cài
+  `@super-printer/hooks` không bao giờ kéo theo hai package đó như một dependency. Xem
+  [Máy in Sunmi → Hooks](/vi/docs/sunmi/hooks) và [Máy in văn phòng → Hooks](/vi/docs/system-print/hooks).
+</Callout>

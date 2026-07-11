@@ -7,6 +7,8 @@ description: Thư viện in cho React Native hỗ trợ máy in nhiệt, POS, te
 kiểu kết nối: máy in nhiệt và POS (ESC/POS), máy in tem nhãn (TSPL), và máy in văn phòng thông thường (AirPrint /
 `PrintManager` của Android), qua Bluetooth Classic, Bluetooth LE, hoặc TCP/WiFi.
 
+Mới bắt đầu? Xem [Bắt đầu](/vi/docs/getting-started) để biết cần cài package nào và một ví dụ chạy được ngay.
+
 ## Vì sao lại nhiều package thay vì một thư viện duy nhất
 
 Thay vì một package duy nhất, `react-native-super-printer` là một tập hợp các package nhỏ dưới scope
@@ -17,6 +19,11 @@ Bluetooth.
 
 <Cards>
   <Card title="@super-printer/core" href="/vi/docs/core" description="Bắt buộc. Interface PrinterConnection và facade Printer mà mọi package khác đều dựa vào." />
+  <Card title="@super-printer/escpos" href="/vi/docs/escpos" description="Bộ dựng byte ESC/POS TypeScript thuần cho hoá đơn nhiệt/POS — chữ, barcode, QR code, ảnh." />
+  <Card title="@super-printer/tspl" href="/vi/docs/tspl" description="Bộ dựng byte TSPL TypeScript thuần cho máy in tem nhãn — chữ, barcode, QR code, ảnh." />
+  <Card title="@super-printer/tcp" href="/vi/docs/tcp" description="Kết nối tới máy in WiFi/mạng qua socket TCP thô." />
+  <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi, kèm adapter PrinterConnection." />
+  <Card title="@super-printer/system-print" href="/vi/docs/system-print" description="In PDF, ảnh, hoặc HTML qua hộp thoại in của hệ điều hành (AirPrint / PrintManager)." />
 </Cards>
 
 ## Kiến trúc

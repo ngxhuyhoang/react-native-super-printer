@@ -11,12 +11,12 @@ new TsplBuilder().bitmap(x, y, { width, height, data }); // data = pixel RGBA, w
 
 ## `width`/`height`/`data` lấy từ đâu?
 
-Giống [`@super-printer/escpos`](/docs/escpos/image): package này không tự giải mã file ảnh — bạn tự giải mã
+Giống [`@super-printer/escpos`](/vi/docs/escpos/image): package này không tự giải mã file ảnh — bạn tự giải mã
 ảnh (bằng thư viện ảnh app bạn đang dùng sẵn) thành pixel RGBA thô, rồi truyền vào đây.
 
 ## Tại sao logo in ra bị lốm đốm/hạt?
 
-Đó là dithering — xem [giải thích của escpos](/docs/escpos/image#tại-sao-logo-in-ra-bị-lốm-đốmhạt), áp dụng
+Đó là dithering — xem [giải thích của escpos](/vi/docs/escpos/image#tại-sao-logo-in-ra-bị-lốm-đốmhạt), áp dụng
 y hệt ở đây (cả 2 package dùng chung cách dithering). Tắt nó cho logo phẳng/nét đơn giản y như vậy:
 
 ```ts

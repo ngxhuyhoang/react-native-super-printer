@@ -1,0 +1,65 @@
+---
+title: Sử dụng
+description: Dựng một hóa đơn, định dạng chữ, cắt giấy, mở ngăn kéo tiền, và gửi tới máy in.
+---
+
+## Một hóa đơn cơ bản
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const bytes = new EscPosBuilder()
+  .init() // luôn gọi cái này đầu tiên — reset máy in về mặc định
+  .align('center')
+  .bold(true)
+  .line('CỬA HÀNG CỦA TÔI')
+  .bold(false)
+  .align('left')
+  .line('1x Cà phê .................. 35.000đ')
+  .line('1x Bánh croissant ........... 20.000đ')
+  .feed(2)
+  .cut()
+  .build();
+```
+
+## Gửi tới máy in
+
+`bytes` là một `Uint8Array` — đưa nó vào `write()` của một `Printer` đã kết nối:
+
+```ts
+import { Printer } from '@super-printer/core';
+
+declare const printer: Printer; // xem /vi/docs/tcp hoặc /vi/docs/sunmi để lấy một printer đã kết nối
+
+await printer.write(bytes);
+```
+
+## Định dạng chữ
+
+```ts
+new EscPosBuilder()
+  .align('center')   // 'left' | 'center' | 'right'
+  .bold(true)          // true | false
+  .underline('single')  // 'none' | 'single' | 'double'
+  .textSize(2, 2)         // gấp đôi chiều rộng, gấp đôi chiều cao (1-8 mỗi chiều)
+  .line('Chữ to, giữa, in đậm');
+```
+
+## Cắt giấy và mở ngăn kéo tiền
+
+```ts
+new EscPosBuilder().cut(); // cắt hết (mặc định)
+new EscPosBuilder().cut('partial'); // cắt một phần
+
+new EscPosBuilder().openCashDrawer(); // chân 2 (mặc định)
+new EscPosBuilder().openCashDrawer(1); // chân 5
+```
+
+## Chữ tiếng Việt và các chữ không phải ASCII
+
+`text()`/`line()` gửi chữ dưới dạng UTF-8, mà hầu hết firmware XPrinter/máy nhái hiện đại chấp nhận trực tiếp
+— chữ tiếng Việt kiểu `"Cà phê sữa đá"` in được ngay. Máy in cũ/rẻ chỉ hiểu được một bảng mã (codepage) cố
+định — đây là giới hạn đã biết, xem [Limitations](/vi/docs/escpos/limitations).
+
+Barcode, QR code, và ảnh mỗi thứ có trang riêng: [Barcode & QR](/vi/docs/escpos/barcode-and-qr),
+[Ảnh](/vi/docs/escpos/image).

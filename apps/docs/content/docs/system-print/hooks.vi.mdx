@@ -1,0 +1,33 @@
+---
+title: Hooks
+description: useSystemPrint — React hook bọc các method static của SystemPrinter kèm trạng thái loading/error.
+---
+
+`@super-printer/system-print` có hook React riêng dưới một subpath `/hooks` tách biệt, nên import package
+chính không bao giờ kéo React vào module graph của bạn — chỉ khi import
+`@super-printer/system-print/hooks` mới vậy.
+
+```package-install
+@super-printer/system-print
+```
+
+## useSystemPrint
+
+```ts
+import { useSystemPrint } from '@super-printer/system-print/hooks';
+
+function PrintInvoiceButton({ uri }: { uri: string }) {
+  const { status, error, printPdf } = useSystemPrint();
+
+  return (
+    <>
+      <Button title="In" onPress={() => printPdf(uri, { jobName: 'Hóa đơn' })} disabled={status === 'printing'} />
+      {error && <Text>Lỗi: {error.message}</Text>}
+    </>
+  );
+}
+```
+
+`printPdf`/`printImage`/`printHtml` đều dùng chung một cặp `status`/`error`, vì
+[`SystemPrinter`](/vi/docs/system-print/usage) không giữ state riêng cho từng method — hãy gọi thẳng
+`SystemPrinter` nếu bạn cần theo dõi độc lập từng lần gọi.

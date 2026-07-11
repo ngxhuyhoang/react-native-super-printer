@@ -79,3 +79,23 @@ await printer.disconnect();
   drawer/LCD APIs, use [`SunmiPrinterDiscovery`](/docs/sunmi/discovery) to obtain a `SunmiPrinter` instance
   instead — the two are independent ways to talk to the same hardware, not layered on top of each other.
 </Callout>
+
+## Calling the raw senders directly (escape hatch)
+
+The same three methods `SunmiConnection.write()` dispatches to are also public instance methods on
+`SunmiPrinter` (from [`SunmiPrinterDiscovery`](/docs/sunmi/discovery)), for cases where you want to send a
+pre-built ESC/POS, TSPL, or ZPL buffer without going through `core`'s `Printer`/write queue:
+
+```ts
+class SunmiPrinter {
+  sendEscCommand(data: ArrayBuffer): Promise<void>;
+  sendTsplCommand(data: ArrayBuffer): Promise<void>;
+  sendZplCommand(data: ArrayBuffer): Promise<void>;
+}
+```
+
+<Callout title="Prefer SunmiConnection when you can" type="warn">
+  These are a raw passthrough/escape hatch. Prefer `@super-printer/escpos` or `/tspl` through `SunmiConnection`
+  (see above) — it gives you `core`'s `Printer` facade with a serialized write queue. Use these directly only
+  when you already have a raw buffer and don't need that.
+</Callout>

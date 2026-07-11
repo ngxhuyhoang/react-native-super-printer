@@ -55,17 +55,25 @@ export class SunmiPrinter {
   /**
    * Pure-TS polling helper — this package's v1 substitute for a native status-broadcast event
    * stream (see the "Limitations" docs page). Calls `onChange` only when the status actually
-   * changes since the last poll. Returns an unsubscribe that clears the interval.
+   * changes since the last poll. A failed poll (e.g. a dead binder) is reported to `onError`
+   * instead of becoming an unhandled rejection; polling continues regardless. Returns an
+   * unsubscribe that clears the interval.
    */
-  watchStatus(intervalMs: number, onChange: (status: SunmiPrinterStatus) => void): Unsubscribe {
+  watchStatus(
+    intervalMs: number,
+    onChange: (status: SunmiPrinterStatus) => void,
+    onError?: (error: unknown) => void,
+  ): Unsubscribe {
     let last: SunmiPrinterStatus | undefined;
     const id = setInterval(() => {
-      void this.getStatus().then((status) => {
-        if (status !== last) {
-          last = status;
-          onChange(status);
-        }
-      });
+      this.getStatus()
+        .then((status) => {
+          if (status !== last) {
+            last = status;
+            onChange(status);
+          }
+        })
+        .catch((error: unknown) => onError?.(error));
     }, intervalMs);
     return () => clearInterval(id);
   }

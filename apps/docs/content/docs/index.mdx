@@ -7,6 +7,9 @@ description: A React Native printing library for thermal, POS, label, and office
 printers over multiple connections: thermal receipt and POS printers (ESC/POS), label printers (TSPL), and
 regular office printers (AirPrint / Android `PrintManager`), over Bluetooth Classic, Bluetooth LE, or TCP/WiFi.
 
+New here? Start with [Getting Started](/docs/getting-started) for which packages to install and a working
+example.
+
 ## Why many packages instead of one library
 
 Instead of one monolithic package, `react-native-super-printer` is a set of small packages under the
@@ -17,6 +20,11 @@ requests Bluetooth permissions.
 
 <Cards>
   <Card title="@super-printer/core" href="/docs/core" description="Mandatory. The PrinterConnection interface and Printer facade every other package builds on." />
+  <Card title="@super-printer/escpos" href="/docs/escpos" description="Pure-TS ESC/POS builder for thermal/POS receipts — text, barcodes, QR codes, images." />
+  <Card title="@super-printer/tspl" href="/docs/tspl" description="Pure-TS TSPL builder for label printers — text, barcodes, QR codes, images." />
+  <Card title="@super-printer/tcp" href="/docs/tcp" description="Connect to a WiFi/network printer over a raw TCP socket." />
+  <Card title="@super-printer/sunmi" href="/docs/sunmi" description="Full wrapper for Sunmi's built-in Android printers, plus a PrinterConnection adapter." />
+  <Card title="@super-printer/system-print" href="/docs/system-print" description="Print a PDF, image, or HTML through the OS print dialog (AirPrint / PrintManager)." />
 </Cards>
 
 ## Architecture

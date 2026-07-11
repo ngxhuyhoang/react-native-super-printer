@@ -1,0 +1,76 @@
+---
+title: Bắt đầu
+description: Cài đúng package cho trường hợp sử dụng của bạn và gửi lệnh in đầu tiên.
+---
+
+Mới dùng `react-native-super-printer`? Trang này đưa bạn từ con số 0 tới một bản in hoàn chỉnh: cần cài package
+nào cho loại máy in của bạn, và một ví dụ chạy được ngay.
+
+## Yêu cầu trước khi bắt đầu
+
+- **Bare React Native hay Expo.** Các package TypeScript thuần (`@super-printer/core`, `@super-printer/escpos`,
+  `@super-printer/tspl`) chạy tốt trong Expo Go — vì không có mã native. Bất kỳ package nào có mã native
+  (`@super-printer/tcp`, `@super-printer/system-print`, `@super-printer/sunmi`, và sau này là
+  `@super-printer/ble` / `@super-printer/bluetooth-classic`) đều đóng gói một native module
+  [Nitro Modules](https://nitro.margelo.com), nên cần một
+  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) (hoặc app RN bare) — sẽ
+  không chạy được trong Expo Go thông thường.
+- **`react-native-nitro-modules`.** Mọi package native của `@super-printer/*` đều peer-depend package này. Cài
+  một lần, cùng với (các) package native bạn chọn bên dưới.
+- **Phiên bản.** Thư viện này được phát triển và kiểm thử trên React Native `0.86.0` và
+  `react-native-nitro-modules ^0.36.1`. Khoảng peer dependency của chính thư viện để mở (`"*"`); iOS deployment
+  target theo template React Native của app bạn, và `minSdkVersion` của Android cũng vậy — chỉ rơi về mặc định
+  `24` nếu app bạn chưa tự đặt.
+
+## Bạn cần cài package nào?
+
+| Trường hợp sử dụng | Cần cài | Ghi chú |
+|---|---|---|
+| Máy in nhiệt hoá đơn qua WiFi/mạng (ESC/POS) | `core` + `escpos` + `tcp` | Ví dụ bên dưới — hầu hết máy in nhiệt kiểu XPrinter. |
+| Máy in tem/nhãn qua WiFi/mạng (TSPL) | `core` + `tspl` + `tcp` | Cùng transport ở trên, khác ngôn ngữ lệnh. |
+| Máy in tích hợp Sunmi, qua API `Printer` dùng chung | `core` + `sunmi` | `SunmiConnection` + `escpos`/`tspl`, để code in của bạn không phụ thuộc transport cụ thể. |
+| Máy in tích hợp Sunmi, dùng toàn bộ tính năng native | chỉ `sunmi` | `SunmiPrinter` — canvas/tem nhãn, trạng thái, ngăn kéo tiền, LCD. Xem [Sunmi](/vi/docs/sunmi). |
+| In PDF / ảnh / HTML văn phòng (AirPrint / `PrintManager` của Android) | `core` + `system-print` | Mở hộp thoại in của hệ điều hành — không phải luồng byte thô. |
+| Máy in hoá đơn Bluetooth Classic (chỉ Android) | `core` + `escpos` + `bluetooth-classic` | **Đang lên kế hoạch, chưa phát hành.** |
+| Máy in hoá đơn/tem Bluetooth LE | `core` + `escpos`/`tspl` + `ble` | **Đang lên kế hoạch, chưa phát hành.** |
+
+`@super-printer/core` là package duy nhất mọi trường hợp trên đều cần — xem [vì sao](/vi/docs) thư viện lại chia
+thành nhiều package như vậy.
+
+## Cài đặt
+
+Thiết lập phổ biến nhất — máy in nhiệt hoá đơn qua WiFi:
+
+```package-install
+@super-printer/core @super-printer/escpos @super-printer/tcp
+```
+
+`@super-printer/tcp` (giống mọi package native khác của `@super-printer/*`) peer-depend
+`react-native-nitro-modules` — cài thêm package này nếu dự án của bạn chưa có.
+
+## Lệnh in đầu tiên
+
+```ts
+import { Printer } from '@super-printer/core';
+import { TcpPrinterConnection } from '@super-printer/tcp';
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const connection = new TcpPrinterConnection({ host: '192.168.1.50' }); // IP của máy in
+const printer = new Printer(connection);
+
+await printer.connect();
+await printer.write(new EscPosBuilder().init().line('Xin chào!').cut().build());
+await printer.disconnect();
+```
+
+Tìm địa chỉ IP của máy in trên trang tự kiểm tra (self-test) hoặc trong menu cài đặt riêng của máy — xem
+[`@super-printer/tcp`](/vi/docs/tcp) để biết cách xử lý mất kết nối, đổi port, và timeout.
+
+## Bước tiếp theo
+
+- [`@super-printer/core`](/vi/docs/core) — interface `PrinterConnection` và facade `Printer` mà mọi package khác đều dựa vào.
+- [`@super-printer/escpos`](/vi/docs/escpos) — dựng byte hoá đơn: chữ, barcode, QR code, ảnh.
+- [`@super-printer/tspl`](/vi/docs/tspl) — dựng byte tem nhãn: cùng loại nội dung, đặt vị trí trên tem.
+- [`@super-printer/tcp`](/vi/docs/tcp) — kết nối tới máy in WiFi/mạng.
+- [`@super-printer/sunmi`](/vi/docs/sunmi) — máy in tích hợp Sunmi, cả qua `Printer` lẫn qua SDK native đầy đủ.
+- [`@super-printer/system-print`](/vi/docs/system-print) — in PDF, ảnh, hoặc HTML qua hộp thoại in hệ điều hành.

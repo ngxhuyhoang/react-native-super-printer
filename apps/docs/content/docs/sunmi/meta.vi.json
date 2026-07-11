@@ -1,0 +1,8 @@
+{
+  "title": "Máy in Sunmi",
+  "pages": [
+    "---Hướng dẫn---", "index", "printer-connection", "discovery", "hooks",
+    "---Tài liệu API---", "line-printing", "canvas-and-labels", "file-printing",
+    "status-and-errors", "cash-drawer", "lcd", "errors", "limitations"
+  ]
+}

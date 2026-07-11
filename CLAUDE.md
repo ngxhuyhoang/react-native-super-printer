@@ -85,6 +85,7 @@ field is read from the root `package.json` only, never a workspace member's). Th
 | Package | Native? | Nitro? | Platforms | Role |
 |---|---|---|---|---|
 | `@super-printer/core` | no | no | both | `PrinterConnection` interface, `Printer` facade (connect/disconnect/write queue only), shared error hierarchy. **Mandatory** for every package with a connection/native surface — see the `escpos`/`tspl` exception below. |
+| `@super-printer/hooks` | no | no | both | React hook (`usePrinter`) over `core`'s transport-agnostic `PrinterConnection` — connect/disconnect lifecycle and status as React state. Peer-deps only `core` + `react`/`react-native` — the first package in the repo peer-depping React for actual hook usage rather than Nitro-linking boilerplate. Sunmi/system-print ship their own hooks (`useSunmiPrinterDiscovery`, `useSunmiStatus`, `useSystemPrint`) directly in their own package under a `/hooks` subpath instead of a central hooks package — see the dependency-rules note below. |
 | `@super-printer/escpos` | no | no | both | Pure-TS ESC/POS command builder → `Uint8Array` (thermal + POS receipts: text formatting, cut, cash drawer, 9 barcode symbologies, QR code, raster image via Floyd–Steinberg dithering). **Zero dependency on `core`** — no `peerDependencies` at all, not even `core` — it has no connection/I/O concept, only `options → Uint8Array`; validation failures throw plain `RangeError` (same precedent as `sunmi`'s client-side argument validation), not a `PrinterError` subclass. |
 | `@super-printer/tspl` | no | no | both | Pure-TS TSPL command builder → `Uint8Array` (label/"tem" printing: size/gap/black-mark setup, text formatting, 9 barcode symbologies, QR code, raster bitmap via the same Floyd–Steinberg dithering as `escpos`). **Zero dependency on `core`**, same reasoning as `escpos`. TSPL commands are ASCII text lines terminated by CRLF, not binary opcodes — `ByteWriter` gained a `pushLine()` primitive `escpos`'s never needed. **Gotcha**: TSPL's `BITMAP` bit polarity is the OPPOSITE of ESC/POS's raster command (`0`=black vs `1`=black) — confirmed against independent real-world TSPL implementations, not the (unparseable) official manual PDF; handled internally via an auto-flip (`invert: true` to skip it), flagged loudly in `TsplBitmap.ts` and the docs. |
 | `@super-printer/tcp` | yes | yes | both | Raw TCP socket transport (default port 9100 — the de facto standard for raw ESC/POS-over-network thermal/POS printers). Zero *runtime* permissions (Android's `INTERNET` is install-time only, declared in the package's own manifest). `TcpPrinterConnection` is deliberately **not** built on a cached module-level singleton like `sunmi`'s/`system-print`'s — `native/createTcpConnection.*` is a factory, since a TCP connection is a stateful per-instance resource (two simultaneous connections to two different printers is a legitimate use case). iOS: `Network.framework`'s `NWConnection`, which reports connection-refused/host-unreachable as `.waiting(NWError)`, not `.failed` — a real gotcha, see `ios/TcpConnectionImpl.swift`'s doc comment. |
@@ -111,6 +112,16 @@ Dependency rules, and why:
   and that package's own byte builder), not in core.
 - `@super-printer/system-print` does not implement `PrinterConnection` and is not built on `core.Printer` — it
   has its own job-submission facade because it has no connect/write/raw-bytes concept at all.
+- **React hooks are distributed, not centralized in `@super-printer/hooks`.** `hooks` holds only `usePrinter`,
+  the one hook generic enough to depend on nothing but `core`. Sunmi- and system-print-exclusive hooks
+  (`useSunmiPrinterDiscovery`, `useSunmiStatus`, `useSystemPrint`) live directly inside `@super-printer/sunmi`
+  and `@super-printer/system-print` themselves, under a `./hooks` export subpath (e.g.
+  `@super-printer/sunmi/hooks`) rather than folded into each package's main entry point — both packages
+  already peer-dep `react`/`react-native` for Nitro Modules autolinking, so this costs zero new dependency
+  edges, and keeping hooks behind a separate subpath means importing the main package never pulls React into
+  a consumer's module graph. `@super-printer/hooks` deliberately does **not** peer-dep `sunmi`/`system-print`
+  to re-export their hooks centrally — that would reintroduce exactly the forced-coupling problem this
+  multi-package split exists to avoid.
 
 ### The Nitro cross-package constraint (verify before adding a second native package)
 

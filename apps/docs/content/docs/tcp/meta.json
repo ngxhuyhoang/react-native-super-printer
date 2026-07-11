@@ -1,4 +1,4 @@
 {
-  "title": "@super-printer/tcp",
-  "pages": ["---Guide---", "index", "---Reference---", "errors", "limitations"]
+  "title": "WiFi / Network Connection (TCP)",
+  "pages": ["---Guide---", "index", "usage", "---API Reference---", "errors", "limitations"]
 }

@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: Getting Started
 description: Connect to a WiFi/network thermal printer and send it bytes.
 ---
 
@@ -8,45 +8,7 @@ plain TCP socket — no special protocol, no pairing, no app on the printer's si
 bytes, and the printer prints them. `@super-printer/tcp` is that connection.
 
 ```package-install
-@super-printer/tcp
+@super-printer/tcp @super-printer/core
 ```
 
-## Connect and print
-
-Find your printer's IP address first (most printers show it on a self-test page, or in their own settings
-menu). Combine this with [`@super-printer/escpos`](/docs/escpos) to build the bytes to send:
-
-```ts
-import { Printer } from '@super-printer/core';
-import { TcpPrinterConnection } from '@super-printer/tcp';
-import { EscPosBuilder } from '@super-printer/escpos';
-
-const connection = new TcpPrinterConnection({ host: '192.168.1.50' }); // port defaults to 9100
-const printer = new Printer(connection);
-
-await printer.connect();
-await printer.write(new EscPosBuilder().init().line('Hello!').cut().build());
-await printer.disconnect();
-```
-
-## Finding out if the connection dropped
-
-Most printers stay connected until you disconnect, but a WiFi hiccup or the printer going to sleep can drop
-the connection on its own. Listen for that:
-
-```ts
-const unsubscribe = printer.onDisconnect((reason) => {
-  console.log('Printer disconnected:', reason);
-  // e.g. show a "reconnecting..." indicator, then call printer.connect() again
-});
-```
-
-## Custom port or a slower network
-
-```ts
-new TcpPrinterConnection({
-  host: '192.168.1.50',
-  port: 9100,             // default — most printers use this; check yours if printing fails
-  connectTimeoutMs: 10000, // default 10s — raise this on a slow/congested network
-});
-```
+See [Usage](/docs/tcp/usage) for connecting, printing, and handling a dropped connection.

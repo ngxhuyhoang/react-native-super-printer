@@ -11,9 +11,11 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
 
 - `metro.config.js` uses `react-native-monorepo-config`'s `withMetroConfig({root, dirname, conditions})` —
   `conditions` must list **every** installed package's `<slug>-source` export condition (currently
-  `super-printer-core-source`, `super-printer-escpos-source`, `super-printer-sunmi-source`,
-  `super-printer-system-print-source`, `super-printer-tcp-source`, and `super-printer-tspl-source`); add the
-  new one whenever a package is wired in here.
+  `super-printer-core-source`, `super-printer-escpos-source`, `super-printer-hooks-source`,
+  `super-printer-sunmi-source`, `super-printer-system-print-source`, `super-printer-tcp-source`, and
+  `super-printer-tspl-source`); add the new one whenever a package is wired in here. Note a package's `/hooks`
+  subpath (e.g. `@super-printer/sunmi/hooks`) reuses that package's own `-source` condition — it does not need
+  a separate entry.
 - `react-native.config.js` exists (added once `@super-printer/sunmi`, the first package with actual native
   Android code, was wired in) — declares `platforms: { ios: null }` for `@super-printer/sunmi` since it ships
   zero iOS native code and has no podspec, keeping CocoaPods autolinking from looking for one.
@@ -63,3 +65,14 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   user preference, this button is verified by real Gradle/Xcode compilation and `yarn typecheck` only — do not
   boot an emulator/simulator or launch the app to actually tap it unless explicitly asked. Extend this pattern
   as further packages land.
+- Below the four smoke-test buttons, two components demonstrate `@super-printer/hooks`/`@super-printer/*/hooks`
+  — the first hook usage in this app beyond `useState`, and the first case where a `<Button onPress>` handler
+  isn't enough: React hooks must be called at component top level, so these are separate child components
+  (`UsePrinterHooksDemo`, `SunmiDiscoveryHooksDemo`), not more inline handlers on `App` itself.
+  `UsePrinterHooksDemo` memoizes one `TcpPrinterConnection` and drives it via `usePrinter()`'s `status`/
+  `connect`/`disconnect`, with Connect/Write/Disconnect buttons enabled/disabled by that status.
+  `SunmiDiscoveryHooksDemo` calls `useSunmiPrinterDiscovery()` with **no button at all** — discovery starts on
+  mount and is always-on reactive state, unlike every button-driven demo above it, which is itself the point
+  being demonstrated. Both still push into the same shared `log` panel (via a `useEffect` keyed on their
+  hook's state, calling an `appendLog` callback passed down from `App`) so it stays the audit trail for every
+  demo in this file, even though the hooks' own live state is now also rendered inline.

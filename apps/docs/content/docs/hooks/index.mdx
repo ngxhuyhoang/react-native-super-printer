@@ -1,0 +1,25 @@
+---
+title: Getting Started
+description: React hook over @super-printer/core's transport-agnostic PrinterConnection — connect/disconnect lifecycle and status as React state.
+---
+
+`@super-printer/hooks` wraps any [`PrinterConnection`](/docs/core/printer-connection) —
+`@super-printer/tcp`'s `TcpPrinterConnection`, `@super-printer/sunmi`'s `SunmiConnection`, or any future
+transport — in one hook: `usePrinter`. Instead of hand-rolling `useState`/`useEffect` around `connect()`/
+`disconnect()` yourself, you get status, error, and connect/disconnect functions ready to wire into a
+component.
+
+```package-install
+@super-printer/hooks @super-printer/core
+```
+
+See [Usage](/docs/hooks/usage) for the full state machine and a runnable example.
+
+<Callout title="Sunmi and system-print ship their own hooks" type="info">
+  `@super-printer/sunmi` and `@super-printer/system-print` have Sunmi/system-print-exclusive APIs that
+  don't fit `PrinterConnection`'s shape — their hooks (`useSunmiPrinterDiscovery`, `useSunmiStatus`,
+  `useSystemPrint`) live directly in those packages, under a `/hooks` subpath
+  (`@super-printer/sunmi/hooks`, `@super-printer/system-print/hooks`), not here — so installing
+  `@super-printer/hooks` never pulls either package in as a dependency. See
+  [Sunmi Printers → Hooks](/docs/sunmi/hooks) and [Office Printers → Hooks](/docs/system-print/hooks).
+</Callout>

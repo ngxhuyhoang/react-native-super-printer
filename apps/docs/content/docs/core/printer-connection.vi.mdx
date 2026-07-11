@@ -4,11 +4,12 @@ description: Hợp đồng không phụ thuộc transport mà mọi transport d�
 ---
 
 `PrinterConnection` là một interface TypeScript thuần — không phải class, không phải native binding. Mỗi
-package transport (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`) tự implement
-interface này, bọc quanh một `HybridObject` native của [Nitro Modules](https://nitro.margelo.com).
+package transport (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
+`@super-printer/sunmi`) tự implement interface này, bọc quanh một `HybridObject` native của
+[Nitro Modules](https://nitro.margelo.com).
 
 ```ts
-type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le';
+type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le' | 'sunmi';
 
 type Unsubscribe = () => void;
 

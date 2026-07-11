@@ -1,0 +1,75 @@
+---
+title: Getting Started
+description: Install the right packages for your use case and send your first print job.
+---
+
+New to `react-native-super-printer`? This page gets you from zero to a printed receipt: which packages to
+install for your printer, and a complete working example.
+
+## Prerequisites
+
+- **Bare React Native vs. Expo.** The pure-TypeScript packages (`@super-printer/core`, `@super-printer/escpos`,
+  `@super-printer/tspl`) work fine in Expo Go — they have no native code. Any package with native code
+  (`@super-printer/tcp`, `@super-printer/system-print`, `@super-printer/sunmi`, and eventually
+  `@super-printer/ble` / `@super-printer/bluetooth-classic`) ships a [Nitro Modules](https://nitro.margelo.com)
+  native module, so it needs a [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/)
+  (or a bare RN app) — it will not run inside plain Expo Go.
+- **`react-native-nitro-modules`.** Every native `@super-printer/*` package peer-depends on it. Install it once,
+  alongside whichever native package(s) you pick below.
+- **Versions.** This library is developed and tested against React Native `0.86.0` and
+  `react-native-nitro-modules ^0.36.1`. Its own peer dependency ranges are open (`"*"`); iOS deployment target
+  follows your app's own React Native template, and Android's `minSdkVersion` does too — falling back to `24`
+  only if your app doesn't set one itself.
+
+## Which packages do I need?
+
+| Use case | Install | Notes |
+|---|---|---|
+| WiFi/network thermal receipt printer (ESC/POS) | `core` + `escpos` + `tcp` | The example below — most XPrinter-style thermal printers. |
+| WiFi/network label printer (TSPL) | `core` + `tspl` + `tcp` | Same transport as above, different command language. |
+| Sunmi built-in printer, via the shared `Printer` API | `core` + `sunmi` | `SunmiConnection` + `escpos`/`tspl`, so your printing code stays transport-agnostic. |
+| Sunmi built-in printer, full native feature set | `sunmi` only | `SunmiPrinter` — canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
+| Office PDF / image / HTML printing (AirPrint / Android `PrintManager`) | `core` + `system-print` | Opens the OS print dialog — not a raw byte stream. |
+| Bluetooth Classic receipt printer (Android only) | `core` + `escpos` + `bluetooth-classic` | **Planned, not shipped yet.** |
+| Bluetooth LE receipt/label printer | `core` + `escpos`/`tspl` + `ble` | **Planned, not shipped yet.** |
+
+`@super-printer/core` is the one package every scenario above needs — see [why](/docs) it's split into so many
+packages.
+
+## Install
+
+The most common setup — a WiFi thermal receipt printer:
+
+```package-install
+@super-printer/core @super-printer/escpos @super-printer/tcp
+```
+
+`@super-printer/tcp` (like every native `@super-printer/*` package) peer-depends on `react-native-nitro-modules`
+— add that too if it isn't already in your project.
+
+## Your first print job
+
+```ts
+import { Printer } from '@super-printer/core';
+import { TcpPrinterConnection } from '@super-printer/tcp';
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const connection = new TcpPrinterConnection({ host: '192.168.1.50' }); // your printer's IP
+const printer = new Printer(connection);
+
+await printer.connect();
+await printer.write(new EscPosBuilder().init().line('Hello!').cut().build());
+await printer.disconnect();
+```
+
+Find your printer's IP address on its self-test page or in its own settings menu — see
+[`@super-printer/tcp`](/docs/tcp) for reconnect handling, custom ports, and timeouts.
+
+## Next steps
+
+- [`@super-printer/core`](/docs/core) — the `PrinterConnection` interface and `Printer` facade every other package builds on.
+- [`@super-printer/escpos`](/docs/escpos) — build receipt bytes: text, barcodes, QR codes, images.
+- [`@super-printer/tspl`](/docs/tspl) — build label bytes: same content types, positioned on a label.
+- [`@super-printer/tcp`](/docs/tcp) — connect to a WiFi/network printer.
+- [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, both via `Printer` and via its full native SDK.
+- [`@super-printer/system-print`](/docs/system-print) — print a PDF, image, or HTML through the OS print dialog.

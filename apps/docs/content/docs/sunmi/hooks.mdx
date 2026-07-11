@@ -1,0 +1,50 @@
+---
+title: Hooks
+description: useSunmiPrinterDiscovery and useSunmiStatus — React hooks over Sunmi's discovery and status-polling APIs.
+---
+
+`@super-printer/sunmi` ships its own React hooks under a separate `/hooks` subpath, so importing the main
+package never pulls React into your module graph — only importing `@super-printer/sunmi/hooks` does.
+
+```package-install
+@super-printer/sunmi
+```
+
+## useSunmiPrinterDiscovery
+
+Starts [`SunmiPrinterDiscovery.start()`](/docs/sunmi/discovery) on mount, stops it on unmount:
+
+```ts
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+
+function SunmiPrinterList() {
+  const { defaultPrinter, printers, error } = useSunmiPrinterDiscovery();
+
+  if (error) return <Text>Sunmi unavailable: {error.message}</Text>;
+  return (
+    <Text>
+      {printers.length} printer(s) found, default: {defaultPrinter?.id ?? 'none'}
+    </Text>
+  );
+}
+```
+
+`printers`/`defaultPrinter` can update more than once — SUNMI devices push updates as printers are added,
+removed, or reconfigured. `error` is set if starting discovery itself throws (e.g.
+`PlatformNotSupportedError` on iOS, since Sunmi is Android-only).
+
+## useSunmiStatus
+
+Polls [`SunmiPrinter.watchStatus()`](/docs/sunmi/status-and-errors) at a given interval:
+
+```ts
+import { useSunmiStatus } from '@super-printer/sunmi/hooks';
+
+function SunmiStatusBadge({ printer }: { printer: SunmiPrinter | null }) {
+  const { status, error } = useSunmiStatus(printer, 5000);
+  return <Text>{error ? `Error: ${error.message}` : (status ?? 'checking...')}</Text>;
+}
+```
+
+`status` stays `null` until the first poll resolves, and resets to `null` whenever `printer` changes.
+Polling stops when `printer` is `null` or on unmount.

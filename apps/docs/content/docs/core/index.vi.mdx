@@ -1,5 +1,5 @@
 ---
-title: Tổng quan
+title: Giới thiệu
 description: Interface PrinterConnection và facade Printer bắt buộc mà mọi package @super-printer khác dựa vào.
 ---
 
@@ -11,25 +11,9 @@ description: Interface PrinterConnection và facade Printer bắt buộc mà m�
 ```
 
 Nó không tự nói chuyện với máy in nào cả. Thay vào đó, nó định nghĩa hợp đồng (contract) dùng chung mà mọi
-package transport (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`) phải implement,
-cùng với facade `Printer` nhỏ gọn để điều phối bất kỳ transport nào trong số đó:
+package transport (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
+`@super-printer/sunmi`) phải implement, cùng với **facade** `Printer` — một class bọc mỏng, chỉ đưa ra một API
+duy nhất (`connect`/`write`/`disconnect`) bất kể bên dưới là transport nào — để điều phối bất kỳ transport nào
+trong số đó.
 
-```ts
-import { Printer } from '@super-printer/core';
-import type { PrinterConnection } from '@super-printer/core';
-
-declare const connection: PrinterConnection; // ví dụ: từ @super-printer/tcp
-
-const printer = new Printer(connection);
-
-await printer.connect();
-await printer.write(new Uint8Array([0x1b, 0x40])); // ESC @ — khởi tạo máy in
-await printer.disconnect();
-```
-
-<Callout title="Không dùng cho lệnh ESC/POS hay TSPL">
-  `Printer` chỉ di chuyển byte thô — không có method kiểu `printText`/`printBarcode`/`cutPaper`. Những thứ đó
-  nằm ở các package protocol (`@super-printer/escpos`, `@super-printer/tspl`), nơi tạo ra `Uint8Array` để bạn
-  truyền vào `write()`. Giữ `core` không biết gì về protocol chính là điều cho phép một app chỉ dùng WiFi cài
-  `core` + `escpos` + `tcp` mà không bao giờ phải build code Bluetooth.
-</Callout>
+Xem [Sử dụng](/vi/docs/core/usage) để thấy facade `Printer` hoạt động.

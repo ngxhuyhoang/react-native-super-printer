@@ -1,5 +1,5 @@
 ---
-title: Tổng quan
+title: Giới thiệu
 description: In PDF, ảnh, hoặc HTML bằng hộp thoại in sẵn có của điện thoại.
 ---
 
@@ -8,65 +8,7 @@ hay Mail vậy. Bạn chỉ cần đưa file (PDF, ảnh) hoặc một đoạn H
 in để người dùng chọn máy in và số bản.
 
 ```package-install
-@super-printer/system-print
+@super-printer/system-print @super-printer/core
 ```
 
-## In một file PDF
-
-Giả sử app của bạn đã tải một file hóa đơn PDF về máy (ví dụ sau khi gọi API), và bạn muốn cho người dùng in nó:
-
-```ts
-import { SystemPrinter } from '@super-printer/system-print';
-
-await SystemPrinter.printPdf('file:///path/to/hoa-don.pdf');
-```
-
-Vậy là xong — hộp thoại in sẽ tự hiện ra.
-
-## In một tấm ảnh
-
-```ts
-await SystemPrinter.printImage('file:///path/to/bien-lai.jpg');
-```
-
-## In nội dung HTML
-
-Nếu bạn không có sẵn file mà chỉ có dữ liệu (ví dụ thông tin đơn hàng), bạn có thể tự tạo một đoạn HTML rồi in
-luôn — không cần tạo file PDF trước:
-
-```ts
-await SystemPrinter.printHtml(`
-  <h1>Hóa đơn #42</h1>
-  <p>Khách hàng: Nguyễn Văn A</p>
-  <p>Tổng tiền: 150.000đ</p>
-`);
-```
-
-## Đặt tên cho lần in (không bắt buộc)
-
-Tên này hiện trong danh sách in của điện thoại, giúp người dùng dễ nhận ra lần in nào là lần in nào:
-
-```ts
-await SystemPrinter.printPdf('file:///path/to/hoa-don.pdf', { jobName: 'Hóa đơn #42' });
-```
-
-## File phải là file đã có sẵn trên máy
-
-`printPdf` và `printImage` chỉ nhận file **đã có trên điện thoại** (ví dụ đã tải về, hoặc app tự tạo ra) —
-chưa hỗ trợ đưa thẳng link tải trên mạng (`https://...`). Nếu file đang ở trên server, bạn cần tải nó về máy
-trước (ví dụ bằng `fetch`), rồi mới truyền đường dẫn file cục bộ vào:
-
-| Kiểu đường dẫn | Dùng được không? |
-|---|---|
-| `file:///đường/dẫn/trên/máy.pdf` | ✅ Android + iOS |
-| `content://...` (kiểu đường dẫn riêng của Android) | ✅ chỉ Android |
-| `https://example.com/file.pdf` | ❌ chưa hỗ trợ — tải về máy trước |
-
-## Có gì cần lưu ý?
-
-App của bạn **không biết** người dùng có thực sự bấm In hay bấm Hủy, và cũng không biết máy in có in thành
-công hay không. Hàm chỉ báo cho bạn biết là hộp thoại in đã hiện ra thành công — giống như khi bạn mở app
-Photos rồi bấm nút Chia sẻ, app Photos cũng không biết bạn có thực sự gửi đi hay không.
-
-Xem thêm ở trang [Errors](/docs/system-print/errors) (khi có lỗi xảy ra) và
-[Limitations](/docs/system-print/limitations) (các giới hạn khác, dạng hỏi-đáp).
+Xem [Sử dụng](/vi/docs/system-print/usage) để in PDF, ảnh, hoặc nội dung HTML.

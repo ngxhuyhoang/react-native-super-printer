@@ -4,11 +4,12 @@ description: The transport-agnostic contract every byte-stream transport impleme
 ---
 
 `PrinterConnection` is a plain TypeScript interface — not a class, not a native binding. Each transport package
-(`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`) ships its own implementation
-that wraps a native [Nitro Modules](https://nitro.margelo.com) `HybridObject` and adapts it to this shape.
+(`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`, `@super-printer/sunmi`) ships
+its own implementation that wraps a native [Nitro Modules](https://nitro.margelo.com) `HybridObject` and adapts
+it to this shape.
 
 ```ts
-type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le';
+type PrinterConnectionType = 'tcp' | 'bluetooth-classic' | 'bluetooth-le' | 'sunmi';
 
 type Unsubscribe = () => void;
 

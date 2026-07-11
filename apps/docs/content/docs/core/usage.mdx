@@ -1,0 +1,41 @@
+---
+title: Usage
+description: Construct a Printer around a PrinterConnection and move bytes through it.
+---
+
+A `Printer` **facade** — a thin class exposing one simple API instead of each transport's own raw connection —
+orchestrates any `PrinterConnection`:
+
+```ts
+import { Printer } from '@super-printer/core';
+import type { PrinterConnection } from '@super-printer/core';
+
+declare const connection: PrinterConnection; // a placeholder — get a real one from a transport
+                                              // package, e.g. TcpPrinterConnection from @super-printer/tcp
+
+const printer = new Printer(connection);
+
+await printer.connect();
+await printer.write(new Uint8Array([0x1b, 0x40])); // ESC @ — printer init
+await printer.disconnect();
+```
+
+<Callout title="Want something you can run right now?" type="info">
+  See [Getting Started](/docs/getting-started) for install instructions, or [`@super-printer/tcp`](/docs/tcp)
+  directly for a complete, copy-pasteable example with a real connection.
+</Callout>
+
+<Callout title="write() only accepts a Uint8Array — not a string">
+  `Printer` only moves raw bytes — it has no `printText`/`printBarcode`/`cutPaper`-style methods, and `write()`
+  deliberately won't accept a plain `string` either, since `core` has no idea which protocol (or text encoding)
+  those bytes should represent. To send text, build it with a protocol package instead — both accept a plain
+  string and hand back the `Uint8Array` you pass to `write()`:
+
+  ```ts
+  await printer.write(new EscPosBuilder().line('Hello!').build());        // @super-printer/escpos
+  await printer.write(new TsplBuilder().text(10, 10, 'Hello!').build());  // @super-printer/tspl
+  ```
+
+  Keeping `core` free of protocol knowledge is what lets a WiFi-only app install `core` + `escpos` + `tcp` and
+  never compile Bluetooth code.
+</Callout>

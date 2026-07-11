@@ -81,3 +81,23 @@ await printer.disconnect();
   `SunmiPrinter` thay vào đó — đây là hai cách độc lập để giao tiếp với cùng phần cứng, không cái nào xây trên
   cái kia.
 </Callout>
+
+## Gọi trực tiếp các hàm gửi thô (escape hatch)
+
+Ba method mà `SunmiConnection.write()` gọi tới bên dưới cũng là các instance method công khai trên
+`SunmiPrinter` (lấy từ [`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery)), dành cho trường hợp bạn muốn gửi
+một buffer ESC/POS, TSPL, hoặc ZPL đã dựng sẵn mà không cần đi qua `Printer`/hàng đợi ghi của `core`:
+
+```ts
+class SunmiPrinter {
+  sendEscCommand(data: ArrayBuffer): Promise<void>;
+  sendTsplCommand(data: ArrayBuffer): Promise<void>;
+  sendZplCommand(data: ArrayBuffer): Promise<void>;
+}
+```
+
+<Callout title="Ưu tiên dùng SunmiConnection nếu có thể" type="warn">
+  Đây là raw passthrough/escape hatch. Hãy ưu tiên dùng `@super-printer/escpos` hoặc `/tspl` thông qua
+  `SunmiConnection` (xem ở trên) — cách đó cho bạn facade `Printer` của `core` với hàng đợi ghi tuần tự. Chỉ
+  gọi trực tiếp các hàm này khi bạn đã có sẵn buffer thô và không cần điều đó.
+</Callout>

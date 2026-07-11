@@ -13,12 +13,5 @@ export function baseOptions(locale: string): BaseLayoutProps {
       title: appName,
     },
     githubUrl: `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
-    links: [
-      {
-        type: 'main',
-        text: locale === 'vi' ? 'Tài liệu' : 'Documentation',
-        url: `/${locale}/docs`,
-      },
-    ],
   };
 }

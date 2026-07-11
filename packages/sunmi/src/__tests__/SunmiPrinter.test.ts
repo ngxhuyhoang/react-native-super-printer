@@ -171,6 +171,30 @@ describe('SunmiPrinter', () => {
     }
   });
 
+  it('watchStatus reports a failed poll to onError instead of an unhandled rejection', async () => {
+    jest.useFakeTimers();
+    try {
+      const handle = createFakeHandle();
+      (handle.queryApi.getStatus as jest.Mock).mockRejectedValue(new Error('SUNMI_NOT_CONNECTED: not bound'));
+      const printer = new SunmiPrinter(handle);
+      const onChange = jest.fn();
+      const onError = jest.fn();
+
+      const unsubscribe = printer.watchStatus(10, onChange, onError);
+      jest.advanceTimersByTime(10);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      unsubscribe();
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError).toHaveBeenCalledWith(expect.any(ConnectionError));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   describe('image methods (printImage/renderImage/lcdShowImage)', () => {
     const originalFetch = global.fetch;
     const bytes = new Uint8Array([1, 2, 3]).buffer;

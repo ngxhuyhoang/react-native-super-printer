@@ -1,5 +1,5 @@
 ---
-title: Overview
+title: Getting Started
 description: Build a receipt (text, cut, cash drawer) as raw bytes, ready to send to a thermal printer.
 ---
 
@@ -14,54 +14,4 @@ package (like [`@super-printer/tcp`](/docs/tcp) for WiFi printers) to actually s
 @super-printer/escpos
 ```
 
-## A basic receipt
-
-```ts
-import { EscPosBuilder } from '@super-printer/escpos';
-
-const bytes = new EscPosBuilder()
-  .init() // always call this first — resets the printer to its defaults
-  .align('center')
-  .bold(true)
-  .line('MY STORE')
-  .bold(false)
-  .align('left')
-  .line('1x Coffee ................ $3.50')
-  .line('1x Croissant .............. $2.00')
-  .feed(2)
-  .cut()
-  .build();
-
-// bytes is a Uint8Array — hand it to a transport's write():
-// await printer.write(bytes);
-```
-
-## Formatting text
-
-```ts
-new EscPosBuilder()
-  .align('center')   // 'left' | 'center' | 'right'
-  .bold(true)          // true | false
-  .underline('single')  // 'none' | 'single' | 'double'
-  .textSize(2, 2)         // double width, double height (1-8 each)
-  .line('Big centered bold text');
-```
-
-## Cutting paper and opening the cash drawer
-
-```ts
-new EscPosBuilder().cut(); // full cut (default)
-new EscPosBuilder().cut('partial');
-
-new EscPosBuilder().openCashDrawer(); // pin 2 (default)
-new EscPosBuilder().openCashDrawer(1); // pin 5
-```
-
-## Vietnamese and other non-ASCII text
-
-`text()`/`line()` send text as UTF-8, which most modern XPrinter/clone firmware accepts directly —
-Vietnamese text like `"Cà phê sữa đá"` just works. Older/cheaper printers that only understand a fixed
-codepage are a known limitation — see [Limitations](/docs/escpos/limitations).
-
-Barcodes, QR codes, and images each get their own page: [Barcode & QR](/docs/escpos/barcode-and-qr),
-[Images](/docs/escpos/image).
+See [Usage](/docs/escpos/usage) for a basic receipt and text formatting.

@@ -1,4 +1,4 @@
 {
-  "title": "@super-printer/core",
-  "pages": ["---Guide---", "index", "---API Reference---", "printer-connection", "printer", "errors"]
+  "title": "Core",
+  "pages": ["---Guide---", "index", "usage", "---API Reference---", "printer-connection", "printer", "errors"]
 }

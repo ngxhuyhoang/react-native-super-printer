@@ -1,4 +1,4 @@
 {
-  "title": "@super-printer/system-print",
-  "pages": ["---Guide---", "index", "---API Reference---", "errors", "limitations"]
+  "title": "Office Printers",
+  "pages": ["---Guide---", "index", "usage", "hooks", "---API Reference---", "errors", "limitations"]
 }
