@@ -1,0 +1,22 @@
+{
+  "cxxNamespace": ["systemprint"],
+  "ios": {
+    "iosModuleName": "SuperPrinterSystemPrint"
+  },
+  "android": {
+    "androidNamespace": ["systemprint"],
+    "androidCxxLibName": "SuperPrinterSystemPrint"
+  },
+  "autolinking": {
+    "SystemPrintModule": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "SystemPrintModuleImpl"
+      },
+      "android": {
+        "language": "kotlin",
+        "implementationClassName": "SystemPrintModuleImpl"
+      }
+    }
+  }
+}
