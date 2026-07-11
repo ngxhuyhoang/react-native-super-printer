@@ -1,0 +1,48 @@
+---
+title: Overview
+description: Build a shipping/product label (size, text, barcode) as raw bytes, ready to send to a label printer.
+---
+
+Label printers ("máy in tem") — the kind that print shipping labels, product tags, or barcode stickers — speak
+a command language called TSPL. Like [`@super-printer/escpos`](/docs/escpos) does for receipt printers,
+`@super-printer/tspl` builds those commands for you.
+
+This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a transport
+package (like [`@super-printer/tcp`](/docs/tcp) for WiFi printers) to actually send those bytes.
+
+```package-install
+@super-printer/tspl
+```
+
+## A basic label
+
+```ts
+import { TsplBuilder } from '@super-printer/tspl';
+
+const bytes = new TsplBuilder()
+  .size(40, 30) // label is 40mm wide, 30mm tall
+  .gap(2, 0) // 2mm gap between labels (most die-cut label rolls)
+  .cls() // clear the buffer before composing a new label — always do this first
+  .text(10, 10, 'Product #42')
+  .barcode(10, 40, '123456789012', { symbology: 'EAN13' })
+  .print(1) // print 1 label
+  .build();
+
+// bytes is a Uint8Array — hand it to a transport's write():
+// await printer.write(bytes);
+```
+
+## Positioning things on the label
+
+Unlike `@super-printer/escpos` (which prints top-to-bottom like a receipt), TSPL is coordinate-based — every
+`text()`/`barcode()`/`qrcode()`/`bitmap()` call takes an `x, y` position on the label, in dots (not mm). Where
+`0,0` is depends on your printer's `direction()` setting — see [Label setup](/docs/tspl/label-setup).
+
+## Setting up the label size and paper sensor
+
+Every label needs `size()` (physical dimensions) and either `gap()` or `blackMark()` (how the printer detects
+where one label ends and the next begins) set before you can print anything meaningful — see
+[Label setup](/docs/tspl/label-setup) for details.
+
+Barcodes, QR codes, and images each get their own page: [Barcode & QR](/docs/tspl/barcode-and-qr),
+[Images](/docs/tspl/image).

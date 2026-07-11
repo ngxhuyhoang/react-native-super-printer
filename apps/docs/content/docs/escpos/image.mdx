@@ -1,0 +1,43 @@
+---
+title: Images
+description: Print a logo or photo — how pixels get turned into printable dots, in plain terms.
+---
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+new EscPosBuilder().image({ width, height, data }); // data = RGBA pixels, width*height*4 bytes
+```
+
+## Where do `width`/`height`/`data` come from?
+
+This package doesn't decode image files (JPEG/PNG/...) — that keeps it dependency-free and usable outside
+React Native entirely. You decode the image yourself (with whatever image library your app already uses) into
+raw RGBA pixels, then pass those in. If you're not sure how, search for "decode image to RGBA pixels" for
+whichever image library you're using.
+
+## Why does my printed logo look speckled/grainy?
+
+That's dithering, and it's usually what you want. A thermal printer can only do black or white per dot — no
+gray. To still show something that *looks* like a gradient or a photo, this package scatters black dots more
+densely in darker areas and more sparsely in lighter areas, so from a normal viewing distance it reads as
+shades of gray. That speckled look is the tradeoff for showing photos/gradients at all on black-and-white
+hardware.
+
+## My logo is flat black-and-white line art — can I turn dithering off?
+
+Yes — for simple logos and line art, a flat pixel-value cutoff usually looks cleaner than dithering's
+speckle pattern:
+
+```ts
+new EscPosBuilder().image({ width, height, data }, { dither: false, threshold: 128 });
+```
+
+`threshold` (0-255): pixels darker than this print as black, everything else stays white. Lower it if your
+logo is printing too light, raise it if it's printing too dark/heavy.
+
+## My image is printing wider than expected / getting cut off
+
+This package doesn't know your printer's paper width in dots (384 for most 58mm printers, 576 for 80mm) — it
+just sends whatever `width` you give it, and the printer itself clips or wraps anything too wide. Resize your
+image to fit your printer's paper width before calling `image()`.

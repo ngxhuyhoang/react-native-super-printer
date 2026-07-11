@@ -1,0 +1,52 @@
+---
+title: Label setup
+description: SIZE, GAP/BLINE, and the other one-time-per-label commands, in plain terms.
+---
+
+## Setting the label size
+
+```ts
+new TsplBuilder().size(40, 30); // width 40mm, height 30mm
+```
+
+Measure your actual label stock — this doesn't have to match a "standard" size, just the real dimensions.
+
+## Telling the printer how to find the next label
+
+Label stock comes in two common flavors. Use whichever matches your paper:
+
+```ts
+// Die-cut labels (a visible gap/empty strip between labels) — most common:
+new TsplBuilder().gap(2, 0); // 2mm gap
+
+// Black-mark labels (a printed black stripe on the BACK of the paper marks each boundary):
+new TsplBuilder().blackMark(3, 0); // 3mm mark
+
+// Continuous roll (no gap, no mark — you control exactly where each label starts):
+new TsplBuilder().gap(0, 0);
+```
+
+If your printed labels drift (text shifts up/down a little more on each label), your printer is
+misdetecting the boundary — double check you picked the right one of `gap()`/`blackMark()` for your stock.
+
+## Clearing the buffer
+
+```ts
+new TsplBuilder().cls(); // always call this before composing a new label
+```
+
+Skipping this means whatever you drew on the PREVIOUS label call stays in the buffer and gets drawn again
+underneath your new content.
+
+## Everything else
+
+```ts
+new TsplBuilder()
+  .reference(0, 0)   // shifts the x,y origin for every text()/barcode()/qrcode()/bitmap() call after this
+  .direction(0)        // print direction — try 0 first; flip to 1 if your label prints upside down
+  .density(8)             // 0-15, darker = higher. Raise it if print looks faint, lower it if smudging
+  .speed(4);                // inches/second — lower it if print quality looks rushed/blurry
+```
+
+`offset(mm)` fine-tunes where the printer stops feeding after each label — only needed if labels consistently
+print slightly too high or low relative to where they tear/cut.

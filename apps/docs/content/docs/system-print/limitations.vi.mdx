@@ -1,0 +1,33 @@
+---
+title: Limitations
+description: Các câu hỏi thường gặp về giới hạn của package này ở phiên bản hiện tại.
+---
+
+## Tôi có biết được người dùng đã in xong chưa không?
+
+Không. `printPdf`/`printImage`/`printHtml` chỉ báo cho bạn biết **hộp thoại in đã hiện ra** — không biết
+người dùng có bấm In hay Hủy, cũng không biết máy in có in thành công hay không. Đây là giới hạn có chủ đích
+ở phiên bản hiện tại (v1), để giữ mọi thứ đơn giản.
+
+## Tôi có in được file từ link trên mạng (https://...) không?
+
+Chưa được ở phiên bản này. Bạn cần tải file về máy trước (ví dụ bằng `fetch` rồi lưu vào bộ nhớ tạm), sau đó
+truyền đường dẫn file cục bộ (`file://...`) vào `printPdf`/`printImage`.
+
+## `printHtml` có bị treo nếu HTML load ảnh/font chậm không?
+
+Có thể. Nếu HTML của bạn có link tới ảnh hay font ở trên mạng mà load chậm hoặc bị treo, hàm `printHtml` cũng
+sẽ chờ theo, không có giới hạn thời gian chờ. Để an toàn, nên nhúng ảnh trực tiếp vào HTML (dạng base64) thay
+vì để link ngoài.
+
+## HTML in ra trên Android và iOS có giống nhau không?
+
+Không hoàn toàn. iOS dùng engine render cũ hơn (không chạy được JavaScript, không hỗ trợ CSS hiện đại như
+flexbox/grid), còn Android dùng engine hiện đại hơn (giống trình duyệt Chrome). Với HTML dạng bảng đơn giản
+(hóa đơn, biên lai) thì kết quả giống nhau trên cả 2 máy — nếu bạn dùng flexbox/grid thì chỉ đúng trên
+Android.
+
+## Tại sao không có hàm kiểm tra "máy có in được không"?
+
+Vì cả iOS và Android đều luôn hỗ trợ mở hộp thoại in (khác với ví dụ Bluetooth, có máy hỗ trợ có máy không) —
+nên không cần hàm kiểm tra này, gọi thẳng `printPdf`/`printImage`/`printHtml` là được.

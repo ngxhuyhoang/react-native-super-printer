@@ -1,0 +1,53 @@
+---
+title: Barcode & QR
+description: Print a 1D barcode or QR code on the receipt.
+---
+
+## Barcode
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+new EscPosBuilder().barcode('123456789012', { symbology: 'EAN13' });
+```
+
+`barcode(data, options?)` — the printer renders the bars itself from `data`; this package just sends the
+right command with the right validation for whichever symbology you pick.
+
+```ts
+interface BarcodeOptions {
+  symbology?: 'UPC-A' | 'UPC-E' | 'EAN13' | 'EAN8' | 'CODE39' | 'ITF' | 'CODABAR' | 'CODE93' | 'CODE128';
+  height?: number;      // dots, default 80
+  width?: number;       // bar thickness in dots, default 3
+  hriPosition?: 'none' | 'above' | 'below' | 'both'; // human-readable text under/over the bars, default 'below'
+  hriFont?: 'A' | 'B';
+}
+```
+
+`symbology` defaults to `'CODE39'` (letters, digits, and a few symbols — the most permissive option). If you
+know your data is a real UPC/EAN product code, pass that symbology instead — you get a shorter, more
+compact barcode:
+
+```ts
+// UPC-A/EAN13: pass 11/12 (or 12/13) digits — the printer computes the check digit for you
+new EscPosBuilder().barcode('012345678905', { symbology: 'EAN13' });
+```
+
+Each symbology validates its input up front and throws a `RangeError` with a clear message if the data
+doesn't fit (wrong length, invalid characters) — you find out immediately, not after printing garbage.
+
+## QR code
+
+```ts
+new EscPosBuilder().qrcode('https://example.com/order/42');
+```
+
+```ts
+interface QrCodeOptions {
+  model?: 1 | 2;                             // default 2 (supports more data; use 1 only for very old scanners)
+  moduleSize?: number;                        // dot size per QR "pixel", 1-16, default 6 — bigger = easier to scan, more paper
+  errorCorrection?: 'L' | 'M' | 'Q' | 'H';     // default 'M' — higher = more resilient to smudges/damage, denser code
+}
+```
+
+`qrcode()` accepts any string up to ~7KB — a URL, an order ID, JSON, anything a scanner app can read back.

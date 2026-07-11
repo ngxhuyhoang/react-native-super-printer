@@ -1,0 +1,52 @@
+---
+title: Tổng quan
+description: Kết nối tới máy in nhiệt qua WiFi/mạng và gửi byte cho nó.
+---
+
+Hầu hết máy in nhiệt/POS (XPrinter và tương tự) khi nối cùng mạng WiFi đều lắng nghe dữ liệu in qua một socket
+TCP thông thường — không cần giao thức đặc biệt, không cần ghép đôi (pairing), không cần app phía máy in. Bạn
+kết nối, gửi byte thô, và máy in in ra. `@super-printer/tcp` chính là kết nối đó.
+
+```package-install
+@super-printer/tcp
+```
+
+## Kết nối và in
+
+Trước tiên tìm địa chỉ IP của máy in (hầu hết máy in hiện IP trên trang tự kiểm tra (self-test), hoặc trong
+menu cài đặt riêng của máy). Kết hợp với [`@super-printer/escpos`](/docs/escpos) để dựng byte cần gửi:
+
+```ts
+import { Printer } from '@super-printer/core';
+import { TcpPrinterConnection } from '@super-printer/tcp';
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const connection = new TcpPrinterConnection({ host: '192.168.1.50' }); // port mặc định là 9100
+const printer = new Printer(connection);
+
+await printer.connect();
+await printer.write(new EscPosBuilder().init().line('Xin chào!').cut().build());
+await printer.disconnect();
+```
+
+## Biết khi nào kết nối bị rớt
+
+Hầu hết máy in giữ kết nối cho tới khi bạn tự ngắt, nhưng WiFi chập chờn hoặc máy in vào chế độ ngủ có thể tự
+làm rớt kết nối. Lắng nghe sự kiện đó:
+
+```ts
+const unsubscribe = printer.onDisconnect((reason) => {
+  console.log('Máy in bị ngắt kết nối:', reason);
+  // ví dụ: hiện chỉ báo "đang kết nối lại...", rồi gọi lại printer.connect()
+});
+```
+
+## Đổi port hoặc mạng chậm
+
+```ts
+new TcpPrinterConnection({
+  host: '192.168.1.50',
+  port: 9100,             // mặc định — hầu hết máy in dùng port này; kiểm tra lại nếu in không được
+  connectTimeoutMs: 10000, // mặc định 10 giây — tăng lên nếu mạng chậm/nghẽn
+});
+```

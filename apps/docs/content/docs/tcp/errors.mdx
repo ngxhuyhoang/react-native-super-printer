@@ -1,0 +1,48 @@
+---
+title: Errors
+description: What can go wrong when connecting/writing, and how to tell them apart.
+---
+
+```ts
+try {
+  await printer.connect();
+} catch (error) {
+  console.log((error as Error).message);
+}
+```
+
+Most of the time `error.message` is all you need. If you want to react differently depending on what went
+wrong, `@super-printer/tcp` throws these (all from [`@super-printer/core`](/docs/core/errors), since a TCP
+socket is exactly the kind of connection those were designed for):
+
+## `ConnectionError` — couldn't connect, or the connection dropped
+
+Thrown when: the IP address is wrong or nothing is listening on that port (printer off, wrong IP), the
+printer isn't reachable on the network at all, or `write()`/`disconnect()` is called when there's no active
+connection.
+
+```ts
+import { ConnectionError } from '@super-printer/core';
+
+try {
+  await printer.connect();
+} catch (error) {
+  if (error instanceof ConnectionError) {
+    alert('Could not reach the printer — check it is powered on and on the same network.');
+  }
+}
+```
+
+## `TimeoutError` — connect() took too long
+
+Thrown when the connection attempt doesn't finish within `connectTimeoutMs` (10 seconds by default). Usually
+means a slow/congested network, or the IP address points at a device that isn't actually your printer.
+
+## `WriteError` — sending bytes failed
+
+Thrown when the connection drops mid-write (the printer was disconnected/turned off while printing).
+
+## A catch-all for anything else
+
+Any other native failure surfaces as a plain error extending the same base class — `error.message` describes
+what happened.

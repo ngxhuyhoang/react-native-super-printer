@@ -25,18 +25,20 @@ Bluetooth.
   transport cụ thể, và facade `Printer` (chỉ lo vòng đời kết nối + hàng đợi ghi). TypeScript thuần, không có mã
   native.
 - **Protocol builder** (`@super-printer/escpos`, `@super-printer/tspl`) — bộ mã hoá byte TypeScript thuần cho
-  ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native, chỉ peer-depend `core`.
+  ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native. Cả hai đều không phụ thuộc `core` chút nào — chỉ
+  dựng ra `Uint8Array`, không có khái niệm kết nối/I-O nào để cần tới `core`.
 - **Transport** (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
   `@super-printer/system-print`) — package native [Nitro Modules](https://nitro.margelo.com), mỗi loại kết nối
   một package riêng. `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM cho thiết bị Bluetooth
   Classic chưa chứng nhận MFi.
 
-Mọi package đều peer-depend `@super-printer/core`, và `core` không bao giờ import ngược lại protocol hay
-transport nào — đó là điều khiến việc chỉ cài `core` + `escpos` + `tcp` cho app in qua WiFi không kéo theo bất
-kỳ dòng code Bluetooth nào.
+Mọi package có kết nối/mã native đều peer-depend `@super-printer/core`, và `core` không bao giờ import ngược
+lại protocol hay transport nào — đó là điều khiến việc chỉ cài `core` + `escpos` + `tcp` cho app in qua WiFi
+không kéo theo bất kỳ dòng code Bluetooth nào.
 
 ## Tình trạng dự án
 
-Thư viện đang được phát triển tích cực. `@super-printer/core` đã hoàn thành; các protocol builder và transport
-native vẫn đang được xây dựng. Xem tiến độ mới nhất tại
-[kho GitHub](https://github.com/super-printer/react-native-super-printer).
+Thư viện đang được phát triển tích cực. `@super-printer/core`, `@super-printer/escpos`,
+`@super-printer/tspl`, `@super-printer/tcp`, `@super-printer/sunmi`, và `@super-printer/system-print` đã hoàn
+thành; `@super-printer/ble` và `@super-printer/bluetooth-classic` vẫn đang được xây dựng. Xem tiến độ mới
+nhất tại [kho GitHub](https://github.com/super-printer/react-native-super-printer).

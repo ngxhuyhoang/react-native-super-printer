@@ -1,0 +1,52 @@
+---
+title: Limitations
+description: Các câu hỏi thường gặp về những khác biệt đã biết của TSPL giữa các hãng máy in, và những gì package này chưa làm được.
+---
+
+TSPL ít thống nhất giữa các hãng hơn ESC/POS — các lệnh dưới đây đúng theo quy ước phổ biến đã ghi nhận, nhưng
+một số firmware máy in không theo đúng vậy. `raw()` luôn có sẵn như lối thoát nếu máy in của bạn cần thứ khác:
+
+```ts
+new TsplBuilder().raw('SET TEAR ON'); // bất kỳ chuỗi lệnh thô nào, tự thêm CRLF
+new TsplBuilder().raw(Uint8Array.from([...])); // toàn quyền kiểm soát thủ công, kể cả tự dựng payload BITMAP
+```
+
+## Tem in ra bị ngược / lộn ngược
+
+Thử giá trị `direction()` còn lại (`0` hoặc `1`) — giá trị nào là "bình thường" và giá trị nào là "lộn ngược"
+thực sự khác nhau giữa các hãng máy in, nên package này chuyển thẳng giá trị bạn truyền vào mà không đoán.
+
+## Chữ in ra không đúng, hoặc font trông sai
+
+Tùy chọn `font` (ví dụ `'1'`, `'3'`, hoặc tên file font đã tải như `'TSS24.BF2'`) được chuyển thẳng tới máy
+in — package này không có bảng ánh xạ số-font-sang-hình-dạng phổ quát, vì nó khác nhau theo từng model và
+theo font nào thực sự được cài trên máy in cụ thể của bạn. Kiểm tra tài liệu máy in của bạn để biết các số
+font khả dụng.
+
+## Đặt `alignment` trên `text()` không có tác dụng gì
+
+Một số máy in cũ (firmware chỉ hỗ trợ TSPL1) không hỗ trợ trường alignment — nếu không thấy tác dụng gì, máy
+in của bạn có khả năng thuộc nhóm này. Hãy tự định vị chữ qua `x`/`y` thay vào đó.
+
+## Package này có biết chính xác khoảng DENSITY/SPEED của máy in tôi không?
+
+Không — `density()` chấp nhận 0-15 (khoảng phổ biến rộng hơn; máy in của bạn có thể giới hạn thấp hơn, ví dụ
+0-9) và `speed()` chỉ từ chối giá trị rõ ràng sai (âm, vô lý) chứ không kiểm tra theo đúng danh sách tốc độ hỗ
+trợ của model cụ thể, vì danh sách đó không được chuẩn hóa. Nếu một giá trị bạn truyền vào bị bỏ qua âm thầm
+hoặc gây lỗi trên máy in, kiểm tra tài liệu máy in để biết khoảng hỗ trợ thật.
+
+## Tôi có dùng được chế độ "Manual" của QR code (trộn đoạn chữ/byte/kanji) không?
+
+Không qua `qrcode()` — nó luôn dùng chế độ "Auto", đã đủ cho đa số trường hợp (link, mã ID, chữ thường). Chế
+độ Manual cần một sơ đồ mã hóa nhiều đoạn tùy chỉnh mà package này chưa hỗ trợ; dùng `raw()` nếu bạn cần.
+
+## Lệnh `text()`/`barcode()`/`qrcode()` của tôi báo lỗi "must not contain a double-quote"
+
+TSPL dùng dấu `"` để phân định nội dung chuỗi, và (khác với lệnh QR của `@super-printer/escpos`) không có cơ
+chế khai báo độ dài để dự phòng — một dấu ngoặc kép lọt vào sẽ âm thầm làm hỏng lệnh mà không có cách nào phát
+hiện. Package này chặn ngay từ đầu thay vì để điều đó xảy ra. Hãy bỏ hoặc thay dấu ngoặc kép trong nội dung.
+
+## Package này có kiểm tra kích thước tem so với kích thước thật của máy in không?
+
+Không — nó chỉ kiểm tra input bạn đưa vào là một số dương hợp lý. Máy in sẽ tự xử lý theo cách riêng (in bị
+cắt, hoặc từ chối job) nếu bạn đưa kích thước lớn hơn giấy thực tế đang nạp.

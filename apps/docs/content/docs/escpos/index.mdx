@@ -1,0 +1,67 @@
+---
+title: Overview
+description: Build a receipt (text, cut, cash drawer) as raw bytes, ready to send to a thermal printer.
+---
+
+Thermal/POS receipt printers (XPrinter and most similar hardware) don't understand HTML or PDF — they speak
+a command language called ESC/POS: raw bytes that say things like "print this text," "make it bold," "cut the
+paper." `@super-printer/escpos` builds those bytes for you, so you don't have to look up hex codes yourself.
+
+This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a transport
+package (like [`@super-printer/tcp`](/docs/tcp) for WiFi printers) to actually send those bytes.
+
+```package-install
+@super-printer/escpos
+```
+
+## A basic receipt
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const bytes = new EscPosBuilder()
+  .init() // always call this first — resets the printer to its defaults
+  .align('center')
+  .bold(true)
+  .line('MY STORE')
+  .bold(false)
+  .align('left')
+  .line('1x Coffee ................ $3.50')
+  .line('1x Croissant .............. $2.00')
+  .feed(2)
+  .cut()
+  .build();
+
+// bytes is a Uint8Array — hand it to a transport's write():
+// await printer.write(bytes);
+```
+
+## Formatting text
+
+```ts
+new EscPosBuilder()
+  .align('center')   // 'left' | 'center' | 'right'
+  .bold(true)          // true | false
+  .underline('single')  // 'none' | 'single' | 'double'
+  .textSize(2, 2)         // double width, double height (1-8 each)
+  .line('Big centered bold text');
+```
+
+## Cutting paper and opening the cash drawer
+
+```ts
+new EscPosBuilder().cut(); // full cut (default)
+new EscPosBuilder().cut('partial');
+
+new EscPosBuilder().openCashDrawer(); // pin 2 (default)
+new EscPosBuilder().openCashDrawer(1); // pin 5
+```
+
+## Vietnamese and other non-ASCII text
+
+`text()`/`line()` send text as UTF-8, which most modern XPrinter/clone firmware accepts directly —
+Vietnamese text like `"Cà phê sữa đá"` just works. Older/cheaper printers that only understand a fixed
+codepage are a known limitation — see [Limitations](/docs/escpos/limitations).
+
+Barcodes, QR codes, and images each get their own page: [Barcode & QR](/docs/escpos/barcode-and-qr),
+[Images](/docs/escpos/image).

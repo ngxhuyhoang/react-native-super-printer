@@ -13,7 +13,14 @@ const root = path.resolve(__dirname, '..');
 const config = withMetroConfig(getDefaultConfig(__dirname), {
   root,
   dirname: __dirname,
-  conditions: ['super-printer-core-source', 'super-printer-sunmi-source'],
+  conditions: [
+    'super-printer-core-source',
+    'super-printer-escpos-source',
+    'super-printer-sunmi-source',
+    'super-printer-system-print-source',
+    'super-printer-tcp-source',
+    'super-printer-tspl-source',
+  ],
 });
 
 module.exports = config;

@@ -3573,6 +3573,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@super-printer/escpos@workspace:*, @super-printer/escpos@workspace:packages/escpos":
+  version: 0.0.0-use.local
+  resolution: "@super-printer/escpos@workspace:packages/escpos"
+  dependencies:
+    "@super-printer/config": "workspace:*"
+    "@types/jest": "npm:^29.5.14"
+    del-cli: "npm:^7.0.0"
+    eslint: "npm:^9.39.1"
+    jest: "npm:^29.7.0"
+    react-native-builder-bob: "npm:^0.43.0"
+    ts-jest: "npm:^29.2.5"
+  languageName: unknown
+  linkType: soft
+
 "@super-printer/sunmi@workspace:*, @super-printer/sunmi@workspace:packages/sunmi":
   version: 0.0.0-use.local
   resolution: "@super-printer/sunmi@workspace:packages/sunmi"
@@ -3594,6 +3608,68 @@ __metadata:
     react: "*"
     react-native: "*"
     react-native-nitro-modules: "*"
+  languageName: unknown
+  linkType: soft
+
+"@super-printer/system-print@workspace:*, @super-printer/system-print@workspace:packages/system-print":
+  version: 0.0.0-use.local
+  resolution: "@super-printer/system-print@workspace:packages/system-print"
+  dependencies:
+    "@super-printer/config": "workspace:*"
+    "@super-printer/core": "workspace:*"
+    "@types/jest": "npm:^29.5.14"
+    del-cli: "npm:^7.0.0"
+    eslint: "npm:^9.39.1"
+    jest: "npm:^29.7.0"
+    nitrogen: "npm:^0.36.1"
+    react: "npm:^19.2.3"
+    react-native: "npm:0.86.0"
+    react-native-builder-bob: "npm:^0.43.0"
+    react-native-nitro-modules: "npm:^0.36.1"
+    ts-jest: "npm:^29.2.5"
+  peerDependencies:
+    "@super-printer/core": "workspace:*"
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: "*"
+  languageName: unknown
+  linkType: soft
+
+"@super-printer/tcp@workspace:*, @super-printer/tcp@workspace:packages/tcp":
+  version: 0.0.0-use.local
+  resolution: "@super-printer/tcp@workspace:packages/tcp"
+  dependencies:
+    "@super-printer/config": "workspace:*"
+    "@super-printer/core": "workspace:*"
+    "@types/jest": "npm:^29.5.14"
+    del-cli: "npm:^7.0.0"
+    eslint: "npm:^9.39.1"
+    jest: "npm:^29.7.0"
+    nitrogen: "npm:^0.36.1"
+    react: "npm:^19.2.3"
+    react-native: "npm:0.86.0"
+    react-native-builder-bob: "npm:^0.43.0"
+    react-native-nitro-modules: "npm:^0.36.1"
+    ts-jest: "npm:^29.2.5"
+  peerDependencies:
+    "@super-printer/core": "workspace:*"
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: "*"
+  languageName: unknown
+  linkType: soft
+
+"@super-printer/tspl@workspace:*, @super-printer/tspl@workspace:packages/tspl":
+  version: 0.0.0-use.local
+  resolution: "@super-printer/tspl@workspace:packages/tspl"
+  dependencies:
+    "@super-printer/config": "workspace:*"
+    "@types/jest": "npm:^29.5.14"
+    del-cli: "npm:^7.0.0"
+    eslint: "npm:^9.39.1"
+    jest: "npm:^29.7.0"
+    react-native-builder-bob: "npm:^0.43.0"
+    ts-jest: "npm:^29.2.5"
   languageName: unknown
   linkType: soft
 
@@ -6007,7 +6083,11 @@ __metadata:
     "@react-native/new-app-screen": "npm:0.86.0"
     "@react-native/typescript-config": "npm:0.86.0"
     "@super-printer/core": "workspace:*"
+    "@super-printer/escpos": "workspace:*"
     "@super-printer/sunmi": "workspace:*"
+    "@super-printer/system-print": "workspace:*"
+    "@super-printer/tcp": "workspace:*"
+    "@super-printer/tspl": "workspace:*"
     "@types/jest": "npm:^29.5.13"
     "@types/react": "npm:^19.2.0"
     "@types/react-test-renderer": "npm:^19.1.0"

@@ -1,0 +1,27 @@
+---
+title: Limitations
+description: Những gì package này chưa xử lý được.
+---
+
+## Chữ tiếng Việt có dấu có in đúng trên mọi máy in không?
+
+Không phải mọi máy. Package này gửi chữ dưới dạng UTF-8, mà hầu hết firmware XPrinter/máy nhái hiện đại chấp
+nhận trực tiếp. Máy in cũ hoặc rẻ hơn chỉ hiểu một bảng mã (codepage) cố định (một cách ánh xạ byte-sang-ký-tự
+khác) và cần lệnh chọn codepage trước, cộng với chữ được mã hóa theo đúng codepage đó — package này chưa có
+sẵn bảng mã đó. Nếu máy in của bạn in ra chữ có dấu bị lỗi, dùng `raw()` để gửi lệnh chọn codepage và tự mã
+hóa chữ theo codepage đó:
+
+```ts
+new EscPosBuilder().raw(Uint8Array.from([0x1b, 0x74, 30])); // ESC t 30 — chọn một codepage cụ thể
+// sau đó tự mã hóa chữ theo byte của codepage đó, rồi raw() nốt vào
+```
+
+## Package này có kiểm tra ảnh có vừa bề rộng giấy máy in không?
+
+Không — xem [Ảnh: ảnh của tôi in ra rộng hơn dự kiến](/docs/escpos/image#ảnh-của-tôi-in-ra-rộng-hơn-dự-kiến--bị-cắt-mất).
+
+## Package này có biết gì về model máy in cụ thể của tôi không?
+
+Không — nó chỉ dựng các lệnh ESC/POS chuẩn. Nó không biết bề rộng giấy, DPI, hay máy in của bạn có hỗ trợ lệnh
+tùy chọn nào (như một loại barcode cụ thể) hay không. Nếu một lệnh không có tác dụng gì trên máy in của bạn,
+kiểm tra tài liệu ESC/POS riêng của máy in đó.

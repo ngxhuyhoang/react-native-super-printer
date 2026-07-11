@@ -1,0 +1,52 @@
+---
+title: Barcode & QR
+description: In barcode 1D hoặc mã QR trên hóa đơn.
+---
+
+## Barcode
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+new EscPosBuilder().barcode('123456789012', { symbology: 'EAN13' });
+```
+
+`barcode(data, options?)` — máy in tự vẽ các vạch từ `data`; package này chỉ gửi đúng lệnh với đúng kiểm tra
+hợp lệ tùy theo loại barcode (symbology) bạn chọn.
+
+```ts
+interface BarcodeOptions {
+  symbology?: 'UPC-A' | 'UPC-E' | 'EAN13' | 'EAN8' | 'CODE39' | 'ITF' | 'CODABAR' | 'CODE93' | 'CODE128';
+  height?: number;      // đơn vị dot, mặc định 80
+  width?: number;       // độ dày mỗi vạch (dot), mặc định 3
+  hriPosition?: 'none' | 'above' | 'below' | 'both'; // chữ đọc được đặt trên/dưới vạch, mặc định 'below'
+  hriFont?: 'A' | 'B';
+}
+```
+
+`symbology` mặc định là `'CODE39'` (chữ cái, số, và vài ký hiệu — kiểu thoải mái nhất). Nếu bạn biết dữ liệu
+là mã sản phẩm UPC/EAN thật, hãy dùng đúng symbology đó — barcode sẽ ngắn gọn và nhỏ gọn hơn:
+
+```ts
+// UPC-A/EAN13: truyền 11/12 (hoặc 12/13) chữ số — máy in tự tính check digit
+new EscPosBuilder().barcode('012345678905', { symbology: 'EAN13' });
+```
+
+Mỗi loại symbology kiểm tra dữ liệu ngay từ đầu và ném `RangeError` với thông báo rõ ràng nếu dữ liệu không
+hợp lệ (sai độ dài, ký tự không hợp lệ) — bạn biết ngay lập tức, không phải sau khi in ra bãi rác.
+
+## Mã QR
+
+```ts
+new EscPosBuilder().qrcode('https://example.com/order/42');
+```
+
+```ts
+interface QrCodeOptions {
+  model?: 1 | 2;                             // mặc định 2 (chứa được nhiều dữ liệu hơn; chỉ dùng 1 cho máy quét rất cũ)
+  moduleSize?: number;                        // kích thước mỗi "pixel" của mã QR, 1-16, mặc định 6 — càng lớn càng dễ quét, tốn giấy hơn
+  errorCorrection?: 'L' | 'M' | 'Q' | 'H';     // mặc định 'M' — càng cao càng chịu được vết bẩn/hư hỏng, mã càng dày đặc
+}
+```
+
+`qrcode()` nhận bất kỳ chuỗi nào tới khoảng 7KB — link, mã đơn hàng, JSON, bất cứ gì app quét mã đọc được.

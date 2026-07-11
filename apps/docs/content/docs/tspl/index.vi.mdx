@@ -1,0 +1,49 @@
+---
+title: Tổng quan
+description: Dựng một tem sản phẩm/vận chuyển (kích thước, chữ, barcode) thành chuỗi byte thô, sẵn sàng gửi tới máy in tem.
+---
+
+Máy in tem ("máy in tem") — loại in tem vận chuyển, tem sản phẩm, hay sticker barcode — nói một ngôn ngữ lệnh
+gọi là TSPL. Giống như [`@super-printer/escpos`](/docs/escpos) làm cho máy in hóa đơn, `@super-printer/tspl`
+dựng sẵn các lệnh đó cho bạn.
+
+Package này KHÔNG tự nói chuyện với máy in — nó chỉ dựng ra một `Uint8Array` byte. Bạn vẫn cần một package
+transport (như [`@super-printer/tcp`](/docs/tcp) cho máy in WiFi) để thực sự gửi các byte đó đi.
+
+```package-install
+@super-printer/tspl
+```
+
+## Một tem cơ bản
+
+```ts
+import { TsplBuilder } from '@super-printer/tspl';
+
+const bytes = new TsplBuilder()
+  .size(40, 30) // tem rộng 40mm, cao 30mm
+  .gap(2, 0) // khe hở 2mm giữa các tem (đa số cuộn tem die-cut)
+  .cls() // xóa bộ đệm trước khi dựng tem mới — luôn làm cái này đầu tiên
+  .text(10, 10, 'Sản phẩm #42')
+  .barcode(10, 40, '123456789012', { symbology: 'EAN13' })
+  .print(1) // in 1 tem
+  .build();
+
+// bytes là một Uint8Array — đưa nó vào write() của transport:
+// await printer.write(bytes);
+```
+
+## Định vị trên tem
+
+Khác với `@super-printer/escpos` (in từ trên xuống dưới như hóa đơn), TSPL dùng tọa độ — mỗi lần gọi
+`text()`/`barcode()`/`qrcode()`/`bitmap()` đều cần vị trí `x, y` trên tem, tính bằng dot (không phải mm). Vị
+trí `0,0` ở đâu phụ thuộc vào cài đặt `direction()` của máy in — xem
+[Thiết lập tem](/docs/tspl/label-setup).
+
+## Thiết lập kích thước tem và cảm biến giấy
+
+Mỗi tem cần `size()` (kích thước vật lý) và một trong hai `gap()` hoặc `blackMark()` (cách máy in nhận biết
+tem này kết thúc, tem kia bắt đầu) được thiết lập trước khi in được gì có ý nghĩa — xem
+[Thiết lập tem](/docs/tspl/label-setup) để biết chi tiết.
+
+Barcode, QR code, và ảnh mỗi thứ có trang riêng: [Barcode & QR](/docs/tspl/barcode-and-qr),
+[Ảnh](/docs/tspl/image).

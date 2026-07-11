@@ -1,0 +1,27 @@
+---
+title: Limitations
+description: Các câu hỏi thường gặp về những gì package này chưa làm được.
+---
+
+## Tôi có biết được máy in đã in thật chưa, chứ không chỉ là byte đã được gửi đi?
+
+Không. `write()` resolve chỉ có nghĩa là byte đã tới socket thành công — không xác nhận máy in đã đọc được,
+còn giấy, hay đã in ra cái gì thật sự. Hầu hết máy in nhiệt giá rẻ không báo lại trạng thái in qua socket, nên
+dù package này có cố cũng không có gì để lắng nghe.
+
+## Tôi có kết nối được 2 máy in cùng lúc không?
+
+Được — tạo 2 `TcpPrinterConnection` riêng biệt, mỗi cái với `host` riêng. Chúng là 2 kết nối hoàn toàn độc
+lập.
+
+## Package này có tự kết nối lại khi bị rớt kết nối không?
+
+Không. Hãy lắng nghe `printer.onDisconnect()` rồi tự gọi lại `printer.connect()` nếu bạn muốn hành vi đó —
+logic tự kết nối lại (chờ bao lâu giữa các lần thử, bỏ cuộc sau bao nhiêu lần, v.v.) rất tùy vào từng app, nên
+để bạn tự quyết định thay vì đoán sẵn ở đây.
+
+## Có dùng được qua internet không, hay chỉ WiFi nội bộ?
+
+Bất kỳ địa chỉ nào thiết bị kết nối TCP tới được đều dùng được — `host` có thể là IP hoặc hostname bất kỳ mà
+thiết bị tiếp cận được. Trong thực tế hầu như luôn là địa chỉ WiFi/mạng nội bộ, vì máy in thường được thiết
+lập kiểu đó.

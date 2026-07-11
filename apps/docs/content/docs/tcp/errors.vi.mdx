@@ -1,0 +1,47 @@
+---
+title: Errors
+description: Những gì có thể sai khi kết nối/gửi dữ liệu, và cách phân biệt chúng.
+---
+
+```ts
+try {
+  await printer.connect();
+} catch (error) {
+  console.log((error as Error).message);
+}
+```
+
+Đa số trường hợp `error.message` là đủ dùng. Nếu muốn xử lý khác nhau tùy loại lỗi,
+`@super-printer/tcp` ném ra các lỗi sau (đều từ [`@super-printer/core`](/docs/core/errors), vì socket TCP
+đúng là kiểu kết nối mà các lỗi đó được thiết kế cho):
+
+## `ConnectionError` — không kết nối được, hoặc kết nối bị rớt
+
+Ném ra khi: sai địa chỉ IP hoặc không có gì lắng nghe ở port đó (máy in tắt, sai IP), máy in không tiếp cận
+được trên mạng, hoặc gọi `write()`/`disconnect()` khi không có kết nối nào đang mở.
+
+```ts
+import { ConnectionError } from '@super-printer/core';
+
+try {
+  await printer.connect();
+} catch (error) {
+  if (error instanceof ConnectionError) {
+    alert('Không kết nối được tới máy in — kiểm tra máy đã bật và cùng mạng chưa.');
+  }
+}
+```
+
+## `TimeoutError` — connect() mất quá nhiều thời gian
+
+Ném ra khi lần kết nối không xong trong `connectTimeoutMs` (mặc định 10 giây). Thường là do mạng chậm/nghẽn,
+hoặc địa chỉ IP đang trỏ tới một thiết bị không phải máy in của bạn.
+
+## `WriteError` — gửi byte thất bại
+
+Ném ra khi kết nối bị rớt giữa chừng lúc đang gửi (máy in bị ngắt kết nối/tắt nguồn trong lúc in).
+
+## Lỗi bắt tất cho mọi trường hợp khác
+
+Mọi lỗi native khác hiện ra dưới dạng lỗi thường, kế thừa cùng class gốc — `error.message` mô tả chuyện gì
+đã xảy ra.

@@ -1,0 +1,52 @@
+---
+title: Thiết lập tem
+description: SIZE, GAP/BLINE, và các lệnh thiết lập một-lần-cho-mỗi-tem, nói bằng ngôn ngữ dễ hiểu.
+---
+
+## Đặt kích thước tem
+
+```ts
+new TsplBuilder().size(40, 30); // rộng 40mm, cao 30mm
+```
+
+Đo giấy tem thật của bạn — không cần khớp với một "kích thước chuẩn" nào, chỉ cần đúng kích thước thật.
+
+## Báo cho máy in cách tìm tem tiếp theo
+
+Giấy tem thường có 2 loại phổ biến. Dùng loại khớp với giấy của bạn:
+
+```ts
+// Tem die-cut (có khe hở/dải trống nhìn thấy được giữa các tem) — phổ biến nhất:
+new TsplBuilder().gap(2, 0); // khe hở 2mm
+
+// Tem black-mark (có vạch đen in ở MẶT SAU giấy đánh dấu ranh giới mỗi tem):
+new TsplBuilder().blackMark(3, 0); // vạch 3mm
+
+// Cuộn liên tục (không khe hở, không vạch — bạn tự kiểm soát chính xác mỗi tem bắt đầu ở đâu):
+new TsplBuilder().gap(0, 0);
+```
+
+Nếu tem in ra bị lệch dần (chữ dịch lên/xuống một chút mỗi tem), máy in đang nhận diện sai ranh giới — kiểm
+tra lại xem bạn đã chọn đúng `gap()`/`blackMark()` cho loại giấy chưa.
+
+## Xóa bộ đệm
+
+```ts
+new TsplBuilder().cls(); // luôn gọi cái này trước khi dựng tem mới
+```
+
+Bỏ qua bước này nghĩa là những gì bạn vẽ ở lần gọi TEM TRƯỚC vẫn còn trong bộ đệm và bị vẽ lại đè lên nội
+dung mới.
+
+## Những thứ khác
+
+```ts
+new TsplBuilder()
+  .reference(0, 0)   // dịch gốc tọa độ x,y cho mọi lần gọi text()/barcode()/qrcode()/bitmap() sau đó
+  .direction(0)        // hướng in — thử 0 trước; đổi sang 1 nếu tem in ra bị ngược
+  .density(8)             // 0-15, càng cao càng đậm. Tăng lên nếu in ra nhạt, giảm xuống nếu bị lem
+  .speed(4);                // inch/giây — giảm xuống nếu chất lượng in trông vội/mờ
+```
+
+`offset(mm)` tinh chỉnh vị trí máy in dừng đẩy giấy sau mỗi tem — chỉ cần dùng nếu tem liên tục in ra hơi
+cao hoặc thấp so với vị trí xé/cắt.

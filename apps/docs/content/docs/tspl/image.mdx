@@ -1,0 +1,41 @@
+---
+title: Images
+description: Print a logo or photo on a label.
+---
+
+```ts
+import { TsplBuilder } from '@super-printer/tspl';
+
+new TsplBuilder().bitmap(x, y, { width, height, data }); // data = RGBA pixels, width*height*4 bytes
+```
+
+## Where do `width`/`height`/`data` come from?
+
+Same as [`@super-printer/escpos`](/docs/escpos/image): this package doesn't decode image files — you decode
+the image yourself (with whatever image library your app already uses) into raw RGBA pixels, then pass those
+in.
+
+## Why does my printed logo look speckled/grainy?
+
+That's dithering — see [escpos's explanation](/docs/escpos/image#why-does-my-printed-logo-look-speckledgrainy),
+which applies identically here (both packages use the same dithering approach). Turn it off for flat
+logos/line art the same way:
+
+```ts
+new TsplBuilder().bitmap(x, y, { width, height, data }, { dither: false, threshold: 128 });
+```
+
+## My image prints as a solid black rectangle, or completely blank
+
+This is almost always a **polarity** problem, not a dithering problem — check this first before anything
+else. Most TSPL printers expect `0 = black, 1 = white` for bitmap data, which is the OPPOSITE of what you'd
+expect (and the opposite of `@super-printer/escpos`'s convention). This package handles that flip for you
+automatically — but if your specific printer's firmware turns out to disagree with the documented majority
+convention, your image will look exactly inverted (solid black where it should be blank, or vice versa). Try:
+
+```ts
+new TsplBuilder().bitmap(x, y, { width, height, data }, { invert: true });
+```
+
+If that fixes it, your printer is one of the (documented, known-to-exist) exceptions — keep `invert: true`
+for that printer going forward.

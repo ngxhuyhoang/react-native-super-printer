@@ -1,4 +1,4 @@
 {
   "title": "Docs",
-  "pages": ["index", "core", "sunmi"]
+  "pages": ["index", "core", "escpos", "tspl", "tcp", "sunmi", "system-print"]
 }

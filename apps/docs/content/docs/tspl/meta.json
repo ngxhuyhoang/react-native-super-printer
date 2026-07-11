@@ -1,0 +1,4 @@
+{
+  "title": "@super-printer/tspl",
+  "pages": ["---Guide---", "index", "label-setup", "barcode-and-qr", "image", "---Reference---", "limitations"]
+}
