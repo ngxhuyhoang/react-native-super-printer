@@ -89,7 +89,9 @@ function SunmiDiscoveryHooksDemo({ onLog }: { onLog: (line: string) => void }) {
 
   useEffect(() => {
     const errorSuffix = error ? ` — error (expected on iOS): ${error.message}` : '';
-    onLog(`[useSunmiPrinterDiscovery] default: ${defaultPrinter?.id ?? 'none'}, count: ${printers.length}${errorSuffix}`);
+    onLog(
+      `[useSunmiPrinterDiscovery] default: ${defaultPrinter?.id ?? 'none'}, count: ${printers.length}${errorSuffix}`,
+    );
   }, [defaultPrinter, printers, error, onLog]);
 
   return (
@@ -102,11 +104,11 @@ function SunmiDiscoveryHooksDemo({ onLog }: { onLog: (line: string) => void }) {
 function App() {
   const isDarkMode = useColorScheme() === 'dark';
   const [log, setLog] = useState<string[]>([]);
-  const appendLog = useCallback((line: string) => setLog((prev) => [...prev, line]), []);
+  const appendLog = useCallback((line: string) => setLog(prev => [...prev, line]), []);
 
   const runSmokeTest = async () => {
     const entries: string[] = [];
-    const connection = createFakeConnection((data) => {
+    const connection = createFakeConnection(data => {
       entries.push(`write() ${data.length} byte(s): [${Array.from(data).join(', ')}]`);
     });
     const printer = new Printer(connection);
@@ -156,7 +158,10 @@ function App() {
     const entries: string[] = [];
     entries.push(`platform: ${Platform.OS}`);
     try {
-      const connection = new TcpPrinterConnection({ host: TCP_HOST, port: 9100 });
+      const connection = new TcpPrinterConnection({
+        host: TCP_HOST,
+        port: 9100,
+      });
       const printer = new Printer(connection);
       entries.push(`connecting to ${TCP_HOST}:9100 ...`);
       await printer.connect();

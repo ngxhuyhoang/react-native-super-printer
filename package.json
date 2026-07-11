@@ -28,6 +28,7 @@
     "@changesets/cli": "^2.29.7",
     "@super-printer/config": "workspace:*",
     "nitrogen": "^0.36.1",
+    "prettier": "^3.9.5",
     "turbo": "^2.5.8",
     "typescript": ">=5.4.0 <6.1.0"
   },

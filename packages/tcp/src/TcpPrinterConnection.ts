@@ -44,14 +44,14 @@ export class TcpPrinterConnection implements PrinterConnection {
   constructor(private readonly options: TcpConnectionOptions) {
     this.native = createTcpConnection();
 
-    this.native.setOnDataListener((data) => {
+    this.native.setOnDataListener(data => {
       const bytes = new Uint8Array(data);
-      this.dataHandlers.forEach((handler) => handler(bytes));
+      this.dataHandlers.forEach(handler => handler(bytes));
     });
 
-    this.native.setOnDisconnectListener((reason) => {
+    this.native.setOnDisconnectListener(reason => {
       // Only ever invoked by native for unsolicited drops (see Tcp.nitro.ts) — reason is always set.
-      this.disconnectHandlers.forEach((handler) => handler(reason));
+      this.disconnectHandlers.forEach(handler => handler(reason));
     });
   }
 
@@ -84,7 +84,7 @@ export class TcpPrinterConnection implements PrinterConnection {
     await this.native.disconnect();
     // Explicit disconnect: notify locally, reason omitted — native guarantees it will NOT also
     // invoke setOnDisconnectListener for this call (see Tcp.nitro.ts).
-    this.disconnectHandlers.forEach((handler) => handler());
+    this.disconnectHandlers.forEach(handler => handler());
   }
 
   async write(data: Uint8Array): Promise<void> {

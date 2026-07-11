@@ -18,15 +18,11 @@ function catchError(fn: () => void): unknown {
  */
 describe('mapNativeError', () => {
   it('maps SUNMI_NOT_CONNECTED to ConnectionError', () => {
-    expect(() => mapNativeError(new Error('SUNMI_NOT_CONNECTED: Print service disconnected'))).toThrow(
-      ConnectionError,
-    );
+    expect(() => mapNativeError(new Error('SUNMI_NOT_CONNECTED: Print service disconnected'))).toThrow(ConnectionError);
   });
 
   it('maps SUNMI_UNSUPPORTED to SunmiCapabilityError', () => {
-    expect(() => mapNativeError(new Error('SUNMI_UNSUPPORTED: Unsupported function'))).toThrow(
-      SunmiCapabilityError,
-    );
+    expect(() => mapNativeError(new Error('SUNMI_UNSUPPORTED: Unsupported function'))).toThrow(SunmiCapabilityError);
   });
 
   it('maps SUNMI_JOB_FAILED to SunmiPrintJobError with a parsed resultCode', () => {
@@ -54,7 +50,12 @@ describe('mapNativeError', () => {
   });
 
   it('every produced error is a PrinterError', () => {
-    const messages = ['SUNMI_NOT_CONNECTED: x', 'SUNMI_UNSUPPORTED: x', 'SUNMI_JOB_FAILED: resultCode=-1 message=x', 'unrecognized'];
+    const messages = [
+      'SUNMI_NOT_CONNECTED: x',
+      'SUNMI_UNSUPPORTED: x',
+      'SUNMI_JOB_FAILED: resultCode=-1 message=x',
+      'unrecognized',
+    ];
     for (const message of messages) {
       const error = catchError(() => mapNativeError(new Error(message)));
       expect(error).toBeInstanceOf(PrinterError);

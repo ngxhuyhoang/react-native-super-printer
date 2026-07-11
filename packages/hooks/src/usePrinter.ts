@@ -45,7 +45,7 @@ export function usePrinter(connection: PrinterConnection | null | undefined): Us
     }
     setStatus(printer.isConnected() ? 'connected' : 'idle');
     setError(null);
-    return printer.onDisconnect((reason) => {
+    return printer.onDisconnect(reason => {
       if (disconnectingRef.current) return;
       setStatus('idle');
       setError(new ConnectionError(reason ?? 'Printer disconnected unexpectedly.'));

@@ -17,7 +17,7 @@ export interface SunmiPrinterModule extends HybridObject<{ android: 'kotlin' }> 
    */
   startDiscovery(
     onDefaultPrinter: (printer: SunmiPrinterHandle) => void,
-    onPrinters: (printers: SunmiPrinterHandle[]) => void
+    onPrinters: (printers: SunmiPrinterHandle[]) => void,
   ): void;
 
   /** Maps to `destroy()` — releases the SDK binding. */

@@ -12,10 +12,7 @@ export interface UseSunmiStatusResult {
  * resolves, and resets to `null` whenever `printer` changes. Stops polling when `printer` is
  * `null`/`undefined` or on unmount.
  */
-export function useSunmiStatus(
-  printer: SunmiPrinter | null | undefined,
-  intervalMs: number,
-): UseSunmiStatusResult {
+export function useSunmiStatus(printer: SunmiPrinter | null | undefined, intervalMs: number): UseSunmiStatusResult {
   const [status, setStatus] = useState<SunmiPrinterStatus | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
@@ -23,7 +20,7 @@ export function useSunmiStatus(
     setStatus(null);
     setError(null);
     if (!printer) return;
-    return printer.watchStatus(intervalMs, setStatus, (cause) =>
+    return printer.watchStatus(intervalMs, setStatus, cause =>
       setError(cause instanceof Error ? cause : new Error(String(cause))),
     );
   }, [printer, intervalMs]);

@@ -99,7 +99,7 @@ describe('SunmiPrinter', () => {
     const printer = new SunmiPrinter(handle);
 
     await printer.lcdWakeAndInit();
-    const calls = (handle.lcdApi.config as jest.Mock).mock.calls.map((call) => call[0]);
+    const calls = (handle.lcdApi.config as jest.Mock).mock.calls.map(call => call[0]);
     expect(calls).toEqual(['wake', 'init']);
   });
 
@@ -200,7 +200,9 @@ describe('SunmiPrinter', () => {
     const bytes = new Uint8Array([1, 2, 3]).buffer;
 
     beforeEach(() => {
-      global.fetch = jest.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve(bytes) }) as unknown as typeof fetch;
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue({ arrayBuffer: () => Promise.resolve(bytes) }) as unknown as typeof fetch;
     });
 
     afterEach(() => {

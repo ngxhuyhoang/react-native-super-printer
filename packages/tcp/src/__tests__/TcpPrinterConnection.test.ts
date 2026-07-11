@@ -40,8 +40,8 @@ function createFakeNative(): FakeNativeConnection {
     set __connected(value: boolean) {
       connected = value;
     },
-    __emitData: (data) => dataListener?.(data),
-    __emitDisconnect: (reason) => disconnectListener?.(reason),
+    __emitData: data => dataListener?.(data),
+    __emitDisconnect: reason => disconnectListener?.(reason),
   } as unknown as FakeNativeConnection;
 }
 
@@ -170,7 +170,7 @@ describe('TcpPrinterConnection', () => {
     const connection = new TcpPrinterConnection({ host: '127.0.0.1' });
 
     const received: (string | undefined)[] = [];
-    connection.onDisconnect((reason) => received.push(reason));
+    connection.onDisconnect(reason => received.push(reason));
 
     await connection.disconnect();
 
@@ -184,7 +184,7 @@ describe('TcpPrinterConnection', () => {
     const connection = new TcpPrinterConnection({ host: '127.0.0.1' });
 
     const received: (string | undefined)[] = [];
-    connection.onDisconnect((reason) => received.push(reason));
+    connection.onDisconnect(reason => received.push(reason));
 
     fake.__emitDisconnect('TCP_NOT_CONNECTED: connection closed by remote host');
 
@@ -197,13 +197,13 @@ describe('TcpPrinterConnection', () => {
     const connection = new TcpPrinterConnection({ host: '127.0.0.1' });
 
     const disconnectReceived: unknown[] = [];
-    const unsubscribeDisconnect = connection.onDisconnect((reason) => disconnectReceived.push(reason));
+    const unsubscribeDisconnect = connection.onDisconnect(reason => disconnectReceived.push(reason));
     unsubscribeDisconnect();
     fake.__emitDisconnect('TCP_NOT_CONNECTED: x');
     expect(disconnectReceived).toEqual([]);
 
     const dataReceived: Uint8Array[] = [];
-    const unsubscribeData = connection.onData((data) => dataReceived.push(data));
+    const unsubscribeData = connection.onData(data => dataReceived.push(data));
     unsubscribeData();
     fake.__emitData(Uint8Array.from([1, 2]).buffer);
     expect(dataReceived).toEqual([]);
@@ -215,7 +215,7 @@ describe('TcpPrinterConnection', () => {
     const connection = new TcpPrinterConnection({ host: '127.0.0.1' });
 
     const received: Uint8Array[] = [];
-    connection.onData((data) => received.push(data));
+    connection.onData(data => received.push(data));
 
     fake.__emitData(Uint8Array.from([9, 8, 7]).buffer);
 
@@ -234,8 +234,8 @@ describe('TcpPrinterConnection', () => {
 
     const receivedA: Uint8Array[] = [];
     const receivedB: Uint8Array[] = [];
-    connectionA.onData((data) => receivedA.push(data));
-    connectionB.onData((data) => receivedB.push(data));
+    connectionA.onData(data => receivedA.push(data));
+    connectionB.onData(data => receivedB.push(data));
 
     fakeA.__emitData(Uint8Array.from([1]).buffer);
 

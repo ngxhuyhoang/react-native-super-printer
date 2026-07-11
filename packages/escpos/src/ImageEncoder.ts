@@ -20,7 +20,12 @@ export interface DitherOptions {
  * approximates the true local gray level, instead of collapsing straight into hard-edged
  * black/white banding the way an independent flat-threshold comparison would.
  */
-export function ditherImage(width: number, height: number, rgba: Uint8Array, options: DitherOptions = {}): DitheredBitmap {
+export function ditherImage(
+  width: number,
+  height: number,
+  rgba: Uint8Array,
+  options: DitherOptions = {},
+): DitheredBitmap {
   const dither = options.dither ?? true;
   const threshold = options.threshold ?? 128;
 

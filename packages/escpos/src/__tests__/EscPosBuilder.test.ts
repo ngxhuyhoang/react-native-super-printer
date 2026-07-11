@@ -69,7 +69,7 @@ describe('EscPosBuilder', () => {
     expect(new EscPosBuilder().feed(0).build()).toEqual(Uint8Array.from([0x1b, 0x64, 0x00]));
   });
 
-  it.each([256, -1])('feed(%d) out of range throws RangeError', (lines) => {
+  it.each([256, -1])('feed(%d) out of range throws RangeError', lines => {
     expect(() => new EscPosBuilder().feed(lines)).toThrow(RangeError);
   });
 
@@ -97,11 +97,19 @@ describe('EscPosBuilder', () => {
     const result = new EscPosBuilder().init().align('center').bold(true).text('Hi').cut().build();
     expect(result).toEqual(
       Uint8Array.from([
-        0x1b, 0x40, // init
-        0x1b, 0x61, 0x01, // align center
-        0x1b, 0x45, 0x01, // bold on
-        0x48, 0x69, // "Hi"
-        0x1d, 0x56, 0x00, // cut
+        0x1b,
+        0x40, // init
+        0x1b,
+        0x61,
+        0x01, // align center
+        0x1b,
+        0x45,
+        0x01, // bold on
+        0x48,
+        0x69, // "Hi"
+        0x1d,
+        0x56,
+        0x00, // cut
       ]),
     );
   });

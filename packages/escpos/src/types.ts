@@ -3,15 +3,7 @@ export type UnderlineMode = 'none' | 'single' | 'double';
 export type CutMode = 'full' | 'partial';
 
 export type BarcodeSymbology =
-  | 'UPC-A'
-  | 'UPC-E'
-  | 'EAN13'
-  | 'EAN8'
-  | 'CODE39'
-  | 'ITF'
-  | 'CODABAR'
-  | 'CODE93'
-  | 'CODE128';
+  'UPC-A' | 'UPC-E' | 'EAN13' | 'EAN8' | 'CODE39' | 'ITF' | 'CODABAR' | 'CODE93' | 'CODE128';
 
 export interface BarcodeOptions {
   /** Defaults to `'CODE39'`. */

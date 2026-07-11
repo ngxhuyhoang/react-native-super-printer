@@ -23,7 +23,12 @@ export interface DitherOptions {
  * Always outputs `1 = black` — protocol-agnostic. `TsplBitmap.ts` flips this to TSPL's own
  * `0 = black` convention where needed; this file has no TSPL (or ESC/POS) specific knowledge.
  */
-export function ditherImage(width: number, height: number, rgba: Uint8Array, options: DitherOptions = {}): DitheredBitmap {
+export function ditherImage(
+  width: number,
+  height: number,
+  rgba: Uint8Array,
+  options: DitherOptions = {},
+): DitheredBitmap {
   const dither = options.dither ?? true;
   const threshold = options.threshold ?? 128;
 

@@ -11,7 +11,7 @@ describe('qrCodeCommand', () => {
     );
   });
 
-  it.each(['L', 'M', 'Q', 'H'] as const)('errorCorrection %s is the literal ASCII letter, no numeric mapping', (ecc) => {
+  it.each(['L', 'M', 'Q', 'H'] as const)('errorCorrection %s is the literal ASCII letter, no numeric mapping', ecc => {
     expect(qrCodeCommand(0, 0, 'x', { errorCorrection: ecc })).toContain(`,${ecc},`);
   });
 

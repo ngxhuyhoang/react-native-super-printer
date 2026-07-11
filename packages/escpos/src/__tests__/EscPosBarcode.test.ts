@@ -4,11 +4,29 @@ describe('barcodeCommand', () => {
   it('CODE39 with all defaults produces the exact documented byte sequence', () => {
     expect(Uint8Array.from(barcodeCommand('ABC-123'))).toEqual(
       Uint8Array.from([
-        0x1d, 0x68, 0x50, // GS h 80
-        0x1d, 0x77, 0x03, // GS w 3
-        0x1d, 0x48, 0x02, // GS H 2 (below)
-        0x1d, 0x66, 0x00, // GS f 0 (Font A)
-        0x1d, 0x6b, 0x45, 0x07, 0x41, 0x42, 0x43, 0x2d, 0x31, 0x32, 0x33, // GS k CODE39 "ABC-123"
+        0x1d,
+        0x68,
+        0x50, // GS h 80
+        0x1d,
+        0x77,
+        0x03, // GS w 3
+        0x1d,
+        0x48,
+        0x02, // GS H 2 (below)
+        0x1d,
+        0x66,
+        0x00, // GS f 0 (Font A)
+        0x1d,
+        0x6b,
+        0x45,
+        0x07,
+        0x41,
+        0x42,
+        0x43,
+        0x2d,
+        0x31,
+        0x32,
+        0x33, // GS k CODE39 "ABC-123"
       ]),
     );
   });
@@ -22,10 +40,18 @@ describe('barcodeCommand', () => {
       hriFont: 'B',
     });
     expect(bytes.slice(0, 12)).toEqual([
-      0x1d, 0x68, 100, // GS h 100
-      0x1d, 0x77, 2, // GS w 2
-      0x1d, 0x48, 0x01, // GS H 1 (above)
-      0x1d, 0x66, 0x01, // GS f 1 (Font B)
+      0x1d,
+      0x68,
+      100, // GS h 100
+      0x1d,
+      0x77,
+      2, // GS w 2
+      0x1d,
+      0x48,
+      0x01, // GS H 1 (above)
+      0x1d,
+      0x66,
+      0x01, // GS f 1 (Font B)
     ]);
   });
 
@@ -69,7 +95,7 @@ describe('barcodeCommand', () => {
 
   describe('CODE128', () => {
     function asciiCodes(value: string): number[] {
-      return Array.from(value).map((c) => c.charCodeAt(0));
+      return Array.from(value).map(c => c.charCodeAt(0));
     }
 
     it('auto-prefixes plain data with {B, counting the prefix in n', () => {

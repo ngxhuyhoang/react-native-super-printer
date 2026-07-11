@@ -16,10 +16,18 @@ export function mapNativeError(cause: unknown): never {
   }
   const message = cause instanceof Error ? cause.message : String(cause);
 
-  if (message.startsWith('SYSPRINT_UNREADABLE_CONTENT') || message.startsWith('SYSPRINT_FILE_NOT_FOUND') || message.startsWith('SYSPRINT_INVALID_URI')) {
+  if (
+    message.startsWith('SYSPRINT_UNREADABLE_CONTENT') ||
+    message.startsWith('SYSPRINT_FILE_NOT_FOUND') ||
+    message.startsWith('SYSPRINT_INVALID_URI')
+  ) {
     throw new SystemPrintResourceError(message, cause);
   }
-  if (message.startsWith('SYSPRINT_NO_ACTIVITY') || message.startsWith('SYSPRINT_NO_VIEW_CONTROLLER') || message.startsWith('SYSPRINT_PRESENT_FAILED')) {
+  if (
+    message.startsWith('SYSPRINT_NO_ACTIVITY') ||
+    message.startsWith('SYSPRINT_NO_VIEW_CONTROLLER') ||
+    message.startsWith('SYSPRINT_PRESENT_FAILED')
+  ) {
     throw new SystemPrintPresentationError(message, cause);
   }
 

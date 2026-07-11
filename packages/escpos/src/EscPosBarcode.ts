@@ -39,7 +39,9 @@ function asciiBytes(value: string): Uint8Array {
 function assertAscii(bytes: Uint8Array, label: string, original: string): void {
   for (const byte of bytes) {
     if (byte > 0x7f) {
-      throw new RangeError(`${label} must only contain characters with code <= 0x7F (got ${JSON.stringify(original)}).`);
+      throw new RangeError(
+        `${label} must only contain characters with code <= 0x7F (got ${JSON.stringify(original)}).`,
+      );
     }
   }
 }

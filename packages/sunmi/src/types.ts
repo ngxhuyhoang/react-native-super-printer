@@ -55,16 +55,7 @@ export type SunmiSpeed = 'low' | 'medium' | 'high';
 export type SunmiSettingItem = 'type' | 'density' | 'paper' | 'font' | 'all';
 export type SunmiLcdCommand = 'init' | 'wake' | 'sleep' | 'clear';
 export type SunmiPrinterInfoKey =
-  | 'id'
-  | 'name'
-  | 'version'
-  | 'distance'
-  | 'cutter'
-  | 'hot'
-  | 'density'
-  | 'type'
-  | 'paper'
-  | 'gray';
+  'id' | 'name' | 'version' | 'distance' | 'cutter' | 'hot' | 'density' | 'type' | 'paper' | 'gray';
 export type SunmiAccessoryInfoKey = 'id' | 'name' | 'version';
 
 /** `com.sunmi.printerx.enums.FileDuplex`: SINGLE / DOUBLE_SHORT / DOUBLE_LONG. */
@@ -72,19 +63,7 @@ export type SunmiFileDuplex = 'single' | 'doubleShort' | 'doubleLong';
 
 /** `com.sunmi.printerx.enums.Density`: 13 steps from 70% to 130%, in increments of 5. */
 export type SunmiDensity =
-  | 'p70'
-  | 'p75'
-  | 'p80'
-  | 'p85'
-  | 'p90'
-  | 'p95'
-  | 'p100'
-  | 'p105'
-  | 'p110'
-  | 'p115'
-  | 'p120'
-  | 'p125'
-  | 'p130';
+  'p70' | 'p75' | 'p80' | 'p85' | 'p90' | 'p95' | 'p100' | 'p105' | 'p110' | 'p115' | 'p120' | 'p125' | 'p130';
 
 export type SunmiPrinterStatus =
   | 'ready'

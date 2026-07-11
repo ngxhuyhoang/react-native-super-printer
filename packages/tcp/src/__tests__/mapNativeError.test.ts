@@ -14,7 +14,7 @@ function catchError(fn: () => void): unknown {
 describe('mapNativeError', () => {
   it.each(['TCP_CONNECTION_REFUSED', 'TCP_HOST_UNREACHABLE', 'TCP_NOT_CONNECTED'])(
     'maps %s to ConnectionError',
-    (code) => {
+    code => {
       expect(() => mapNativeError(new Error(`${code}: detail`))).toThrow(ConnectionError);
     },
   );

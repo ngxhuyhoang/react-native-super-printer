@@ -74,8 +74,8 @@ export class SunmiConnection implements PrinterConnection {
 
       try {
         module.startDiscovery(
-          (defaultPrinter) => resolveOnce(defaultPrinter),
-          (printers) => {
+          defaultPrinter => resolveOnce(defaultPrinter),
+          printers => {
             const first = printers[0];
             if (first) resolveOnce(first);
           },
@@ -96,7 +96,7 @@ export class SunmiConnection implements PrinterConnection {
     }
     getSunmiPrinterModule().stopDiscovery();
     this.handle = null;
-    this.disconnectHandlers.forEach((handler) => handler());
+    this.disconnectHandlers.forEach(handler => handler());
   }
 
   async write(data: Uint8Array): Promise<void> {

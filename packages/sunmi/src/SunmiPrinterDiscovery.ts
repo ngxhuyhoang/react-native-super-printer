@@ -21,8 +21,8 @@ export class SunmiPrinterDiscovery {
   static start(handlers: SunmiDiscoveryHandlers): Unsubscribe {
     const module = getSunmiPrinterModule();
     module.startDiscovery(
-      (handle) => handlers.onDefaultPrinter?.(new SunmiPrinter(handle)),
-      (handles) => handlers.onPrinters?.(handles.map((handle) => new SunmiPrinter(handle))),
+      handle => handlers.onDefaultPrinter?.(new SunmiPrinter(handle)),
+      handles => handlers.onPrinters?.(handles.map(handle => new SunmiPrinter(handle))),
     );
     return () => module.stopDiscovery();
   }
@@ -35,41 +35,41 @@ export class SunmiPrinterDiscovery {
   static openSystemSettings(item: SunmiSettingItem): Promise<boolean> {
     return getSunmiPrinterModule()
       .startSettings(item)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Global setting, print service >= 6.11.23. */
   static setDensity(density: SunmiDensity): Promise<void> {
     return getSunmiPrinterModule()
       .setDensity(density)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Global setting, print service >= 6.11.23. */
   static setFontType(fontType: SunmiFontType): Promise<void> {
     return getSunmiPrinterModule()
       .setFontType(fontType)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Financial devices only — rejects with `SunmiCapabilityError` on other hardware. Print service >= 6.11.23. */
   static setSpeed(speed: SunmiSpeed): Promise<void> {
     return getSunmiPrinterModule()
       .setSpeed(speed)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Global setting, print service >= 6.11.23. */
   static setAlert(enabled: boolean): Promise<void> {
     return getSunmiPrinterModule()
       .setAlert(enabled)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Global setting, print service >= 6.11.23. */
   static setBootAlert(enabled: boolean): Promise<void> {
     return getSunmiPrinterModule()
       .setBootAlert(enabled)
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 }

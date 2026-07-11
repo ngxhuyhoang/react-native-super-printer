@@ -26,20 +26,20 @@ export class SystemPrinter {
   static printPdf(uri: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
       .printPdf(uri, options?.jobName ?? 'Document')
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Presents the OS print UI for a local image file. Same URI-scheme support as `printPdf`. */
   static printImage(uri: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
       .printImage(uri, options?.jobName ?? 'Image')
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 
   /** Renders `html` and presents the OS print UI for the result. */
   static printHtml(html: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
       .printHtml(html, options?.jobName ?? 'Document')
-      .catch((cause) => mapNativeError(cause));
+      .catch(cause => mapNativeError(cause));
   }
 }
