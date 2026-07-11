@@ -7,9 +7,14 @@
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "example"
+  ],
   "scripts": {
     "build": "turbo run build",
-    "docs": "pnpm --filter @super-printer/docs run dev",
+    "docs": "yarn workspace @super-printer/docs run dev",
     "test": "turbo run test",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
@@ -17,7 +22,7 @@
     "check:nitro": "check-nitro-uniqueness",
     "clean": "turbo run clean && rm -rf node_modules",
     "changeset": "changeset",
-    "release": "turbo run build && changeset publish"
+    "release": "turbo run build && yarn workspaces foreach -A --no-private -pt npm publish --access public --tolerate-republish"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",
@@ -26,5 +31,13 @@
     "turbo": "^2.5.8",
     "typescript": ">=5.4.0 <6.1.0"
   },
-  "packageManager": "pnpm@11.11.0+sha512.4463f65fd80ed80d69bc1d4bf163ee94f605c7380fc318bb5b2ebe15f8cd12d49c51a4d59e951b401e764d3b6ca751cbf51bc50ed7001a6bcb4935e684c34882"
+  "dependenciesMeta": {
+    "esbuild": {
+      "built": true
+    },
+    "sharp": {
+      "built": true
+    }
+  },
+  "packageManager": "yarn@4.17.1"
 }

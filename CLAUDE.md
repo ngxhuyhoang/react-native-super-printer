@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 connection types (Bluetooth Classic, Bluetooth LE, TCP/WiFi, OS system print) and multiple print languages
 (ESC/POS for thermal/POS receipts, TSPL for labels, system print for regular/office documents).
 
-It is a **pnpm workspace monorepo of many small packages** under the `@super-printer/*` scope, modeled on
+It is a **Yarn v4 (Berry) workspace monorepo of many small packages** under the `@super-printer/*` scope, modeled on
 `@react-navigation/*` and `@react-native-firebase/*`: one mandatory pure-TS core, separate pure-TS protocol
 builders, and one native package per transport — so an app that only prints over WiFi never compiles Bluetooth
 native code or carries its runtime permissions. Native modules use **Nitro Modules**
@@ -17,46 +17,70 @@ native code or carries its runtime permissions. Native modules use **Nitro Modul
 **Current build status**: `packages/core`, `packages/sunmi` (see below), the internal `packages/config` tooling
 package, the `apps/docs` documentation site (Fumadocs), and the shared `example` RN app exist. Everything else
 described below (`escpos`, `tspl`, `tcp`, `ble`, `bluetooth-classic`, `system-print`) is the target
-architecture, not yet implemented — check `packages/`, `apps/`, `example/`, and `pnpm-workspace.yaml` before
-assuming a package exists.
+architecture, not yet implemented — check `packages/`, `apps/`, `example/`, and the root `package.json`'s
+`workspaces` array before assuming a package exists.
 
 ## Commands
 
-This repo uses **pnpm workspaces** (`pnpm-workspace.yaml`) orchestrated by **Turborepo** (`turbo.json`). Always
-use `pnpm`, never `npm`/`yarn` — the linker mode below depends on it.
+This repo uses **Yarn v4 (Berry) workspaces** (declared in root `package.json`'s `workspaces` array;
+linker/scripts config lives in `.yarnrc.yml`) orchestrated by **Turborepo** (`turbo.json`). Always use `yarn`,
+never `npm`/`pnpm` — the linker mode below depends on it. `yarn`'s exact version is pinned two ways: root
+`package.json`'s `packageManager` field, and a vendored, committed release binary at
+`.yarn/releases/yarn-4.17.1.cjs` referenced by `.yarnrc.yml`'s `yarnPath` — so a plain `corepack enable` (or
+even a compatible global Yarn ≥1.22 install, which auto-delegates to `yarnPath` once it exists) is enough for a
+fresh clone to pick up the right binary without a network fetch.
 
 ```sh
-pnpm install                 # install everything; also builds packages via their `prepare` script
-pnpm build                   # turbo run build   — bob build (+ nitrogen codegen) across all packages
-pnpm test                    # turbo run test    — jest across all packages
-pnpm lint                    # turbo run lint    — eslint across all packages
-pnpm typecheck               # turbo run typecheck — tsc --noEmit across all packages
-pnpm specs                   # turbo run specs   — nitrogen codegen only, for native packages
-pnpm check:nitro             # cross-package lint: HybridObject names / nitro.json identifiers must be globally unique
-pnpm changeset                # record a changeset for the packages you touched
+yarn install                 # install everything (does NOT build packages — see note below)
+yarn build                   # turbo run build   — bob build (+ nitrogen codegen) across all packages
+yarn test                    # turbo run test    — jest across all packages
+yarn lint                    # turbo run lint    — eslint across all packages
+yarn typecheck               # turbo run typecheck — tsc --noEmit across all packages
+yarn specs                   # turbo run specs   — nitrogen codegen only, for native packages
+yarn check:nitro             # cross-package lint: HybridObject names / nitro.json identifiers must be globally unique
+yarn changeset                # record a changeset for the packages you touched
 ```
 
-Scope any command to one package with `--filter`:
+**Unlike pnpm/npm, Yarn Berry does not run a workspace's `prepare` lifecycle script automatically** (only
+`preinstall`/`install`/`postinstall` — see [yarnpkg/berry#2967](https://github.com/yarnpkg/berry/issues/2967)).
+`packages/core` and `packages/sunmi` build via `bob build`, wired as **both** `prepare` (kept for npm-ecosystem
+compatibility) **and** an explicit `build` script, so Turborepo's `build` task — and therefore `yarn build` —
+actually invokes it. Always run `yarn install && yarn build` on a fresh clone. (`yarn test`/`yarn typecheck` also
+self-heal a stale/missing `lib/` for `example`'s own test/typecheck runs, since `example` regular-depends on
+`@super-printer/core`/`@super-printer/sunmi` and turbo's `test`/`typecheck` tasks declare `dependsOn: ["^build"]`
+— but don't rely on that for `core`'s/`sunmi`'s *own* `test`/`typecheck`, which don't depend on their own build.)
+
+Scope any command to one package with `yarn workspace <name>`:
 
 ```sh
-pnpm --filter @super-printer/core run test
-pnpm --filter @super-printer/core run lint
-pnpm --filter @super-printer/core exec jest src/__tests__/Printer.test.ts   # single test file
-pnpm --filter @super-printer/core exec jest -t "serializes concurrent"      # single test by name
+yarn workspace @super-printer/core run test
+yarn workspace @super-printer/core run lint
+yarn workspace @super-printer/core run jest src/__tests__/Printer.test.ts   # single test file
+yarn workspace @super-printer/core run jest -t "serializes concurrent"      # single test by name
 ```
 
-For a native package (once they exist), `pnpm --filter @super-printer/tcp run specs` regenerates
+(Yarn's `run` resolves either a matching `package.json` script or, failing that, a binary exposed by that
+workspace's own dependencies — `jest` here — so this is the direct equivalent of pnpm's `--filter ... exec`
+without a separate `exec` keyword.)
+
+For a native package (once they exist), `yarn workspace @super-printer/tcp run specs` regenerates
 `nitrogen/generated/` from that package's `*.nitro.ts` files — run this after editing any Nitro spec, before
 building iOS/Android.
 
-Docs site (`apps/docs`, Next.js + Fumadocs): `pnpm --filter @super-printer/docs run dev` (defaults to port
-3000 — pass `-p <port>` via `pnpm exec next dev -p <port>` from inside `apps/docs` if that's taken),
-`pnpm --filter @super-printer/docs run build`, `pnpm --filter @super-printer/docs run typecheck` (runs the
-`fumadocs-mdx` codegen + `next typegen` first, not a plain `tsc`).
+Docs site (`apps/docs`, Next.js + Fumadocs): `yarn workspace @super-printer/docs run dev` (defaults to port
+3000 — pass `-p <port>` via `yarn workspace @super-printer/docs run next dev -p <port>`, or `cd apps/docs &&
+yarn next dev -p <port>`, if that's taken), `yarn workspace @super-printer/docs run build`,
+`yarn workspace @super-printer/docs run typecheck` (runs the `fumadocs-mdx` codegen + `next typegen` first, not
+a plain `tsc`).
 
-First `pnpm install` in a fresh clone may pause on `esbuild`/`sharp` native postinstall scripts — pnpm 11 blocks
-unapproved build scripts by default. Run `pnpm approve-builds --all` once; the approval is recorded in
-`pnpm-workspace.yaml`'s `allowBuilds` so it isn't needed again.
+Yarn 4 blocks **all** third-party postinstall/build scripts by default (`enableScripts: false` in
+`.yarnrc.yml`); workspace-local scripts (this repo's own `packages/*` `postinstall`/`build`/`prepare`) are
+exempt and always run regardless. A third-party dependency's native postinstall (`esbuild`, `sharp`) needs an
+explicit allow-list entry instead — this repo pre-approves both via root `package.json`'s `dependenciesMeta`
+(`{"esbuild": {"built": true}, "sharp": {"built": true}}`, the direct equivalent of pnpm's `allowBuilds` — this
+field is read from the root `package.json` only, never a workspace member's). There's no interactive
+`pnpm approve-builds`-style command in Yarn: to allow a new dependency's build script, hand-edit
+`dependenciesMeta` and re-run `yarn install`.
 
 ## Architecture
 
@@ -98,7 +122,7 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
   every transport would natively depend on whichever package defined it.
 - Each native package defines its own uniquely-named HybridObject and a thin same-package TS adapter that
   implements `core`'s `PrinterConnection` by converting `ArrayBuffer <-> Uint8Array`.
-- Run `pnpm check:nitro` after adding or renaming any `nitro.json` or `*.nitro.ts` spec — it scans every
+- Run `yarn check:nitro` after adding or renaming any `nitro.json` or `*.nitro.ts` spec — it scans every
   package for exactly these collisions.
 - **HybridObject composition is supported and the preferred shape for a package with several related native
   objects** (confirmed by actually running `nitrogen` against experimental specs while building
@@ -139,18 +163,22 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
 - `react-native.config.js` exists (added once `@super-printer/sunmi`, the first package with actual native
   Android code, was wired in) — declares `platforms: { ios: null }` for `@super-printer/sunmi` since it ships
   zero iOS native code and has no podspec, keeping CocoaPods autolinking from looking for one.
-- **pnpm hoisting can silently create two different `react` instances** (confirmed the hard way): `example`
-  originally pinned `"react": "19.2.3"` exactly (the RN CLI template default) while `apps/docs` wants
-  `"react": "^19.2.7"` — since these don't overlap enough for pnpm to hoist one shared copy, `example` got its
-  own nested `react@19.2.3`, and `react-test-renderer` (hoisted to root) got a *different* nested `react@19.2.3`
-  copy — two physically distinct module instances, same version number. Result: `useState` returned `null`
-  inside Jest ("Cannot read properties of null (reading 'useState')"), because Node's module cache keys on
-  resolved file path, not content — two hardlinked-but-differently-pathed copies of identical code are still
-  two separate module instances to React's singleton dispatcher. Fix: widen `example`'s `react` and
-  `react-test-renderer` to `^19.2.3` (react-native@0.86.0 itself only peer-depends `^19.2.3`, the exact pin was
-  just the CLI template's default) so they share the one hoisted copy. If a "hook called outside a component" /
-  null-hook error shows up in a package's tests after adding a dependency, suspect this before anything else —
-  check `ls <pkg>/node_modules/react` and root `node_modules/*/node_modules/react` for duplicates.
+- **Hoisting-based package managers can silently create two different `react` instances** (confirmed the hard
+  way, originally under pnpm — the lesson is about hoisting algorithms in general, not pnpm specifically, and
+  carries over unchanged to Yarn's `node-modules` linker): `example` originally pinned `"react": "19.2.3"`
+  exactly (the RN CLI template default) while `apps/docs` wants `"react": "^19.2.7"` — since these didn't
+  overlap enough for the linker to hoist one shared copy, `example` got its own nested `react@19.2.3`, and
+  `react-test-renderer` (hoisted to root) got a *different* nested `react@19.2.3` copy — two physically
+  distinct module instances, same version number. Result: `useState` returned `null` inside Jest ("Cannot read
+  properties of null (reading 'useState')"), because Node's module cache keys on resolved file path, not
+  content — two hardlinked-but-differently-pathed copies of identical code are still two separate module
+  instances to React's singleton dispatcher. Fix (currently in place — verify it hasn't regressed whenever
+  either `react` range changes): `example`'s `react`/`react-test-renderer` are widened to `^19.2.3`, which
+  overlaps `apps/docs`'s `^19.2.7` (both accept ≥19.2.7, <20.0.0), so a single copy hoists for both — under
+  pnpm `hoisted` and equally under Yarn's `node-modules` linker with its default hoisting. If a "hook called
+  outside a component" / null-hook error shows up in a package's tests after adding a dependency, suspect this
+  before anything else — check `ls <pkg>/node_modules/react` and root `node_modules/*/node_modules/react` for
+  duplicates; this check is identical regardless of which linker produced the tree.
 - `App.tsx` smoke-tests `@super-printer/core`'s `Printer` facade against an in-memory fake `PrinterConnection`,
   plus a second, Android-gated button exercising `@super-printer/sunmi`'s `SunmiConnection` against the real
   native module (`connect`/`isConnected`/`disconnect`) — on iOS this surfaces the expected
@@ -179,7 +207,7 @@ Private, unpublished, not part of the `@super-printer/*` library dependency grap
   association with TypeDoc is a common misconception) — only `fumadocs-typescript`'s `AutoTypeTable` component,
   which renders a single type as a table *inside* a page you still hand-write. API reference pages here are
   hand-authored MDX, not generated.
-- `pnpm build`/`pnpm typecheck` at the root already cover `apps/docs` (it's a normal workspace member with
+- `yarn build`/`yarn typecheck` at the root already cover `apps/docs` (it's a normal workspace member with
   `build`/`typecheck` scripts); `turbo.json` has a `@super-printer/docs#build` override for `.next/**` output
   since the global `build` task's default `outputs: ["lib/**"]` doesn't apply to it.
 
@@ -204,12 +232,25 @@ typecheck or build, since Next only prerenders the *default* static params).
 
 ### Tooling specifics
 
-- **pnpm 11 config lives in `pnpm-workspace.yaml`, not `.npmrc`** (camelCase keys: `nodeLinker`,
-  `autoInstallPeers`, `strictPeerDependencies`). Only registry/auth settings belong in `.npmrc`. This repo sets
-  `nodeLinker: hoisted` because RN autolinking (Metro, CocoaPods, Gradle) needs a flat `node_modules`, and
-  pnpm's default isolated/symlinked layout breaks it. After changing linker-related settings, do a clean
-  reinstall (`rm -rf node_modules packages/*/node_modules && pnpm install`) — switching modes doesn't
-  retroactively relink an existing `node_modules`.
+- **Yarn 4 config lives in root `.yarnrc.yml`, not `.npmrc`** (keys: `nodeLinker`, `enableScripts`, `yarnPath`).
+  Only registry/auth settings belong in `.npmrc` (none needed here). This repo sets `nodeLinker: node-modules`
+  because RN autolinking (Metro, CocoaPods, Gradle) needs a flat, real (non-PnP) `node_modules` — Yarn's other
+  two linkers (`pnp`, `pnpm`) don't produce that. Hoisting limits (`nmHoistingLimits`) are deliberately left
+  unset (defaults to `none`: hoist as aggressively as possible to root), matching this repo's former pnpm
+  `nodeLinker: hoisted` behavior; **do not** change it to `workspaces` (a common separate RN-monorepo
+  recommendation) without re-running the full verification suite (Metro bundle, both native platforms'
+  autolinking, both Jest suites) first — it changes where third-party deps physically land on disk. Yarn's
+  peer-dependency handling needs no `autoInstallPeers`/`strictPeerDependencies`-equivalent setting: it never
+  auto-installs missing peers (just warns), and never hard-errors on an unmet peer by default either — pnpm's
+  `strictPeerDependencies: false` is Yarn's baseline behavior, not a setting to replicate. After changing any
+  linker-related setting, do a clean reinstall (`rm -rf node_modules packages/*/node_modules apps/*/node_modules
+  example/node_modules && yarn install`) — switching modes doesn't retroactively relink an existing
+  `node_modules`, exactly as under pnpm.
+- **Yarn does not auto-run a workspace's `prepare` script on `yarn install`** (only `preinstall`/`install`/
+  `postinstall`; pnpm and npm both also run `prepare`). `packages/core` and `packages/sunmi` therefore declare
+  `bob build` under **both** `prepare` and an explicit `build` script — the latter is what Turborepo's `build`
+  task (and so `yarn build`) actually invokes. Always run `yarn install && yarn build` on a fresh clone, never
+  `yarn install` alone.
 - **TypeScript is pinned to `>=5.4.0 <6.1.0`** at the workspace root. TypeScript 7 (the native/Go port) breaks
   `typescript-eslint`, which peer-depends `typescript <6.1.0`. Neither `nitrogen` nor
   `react-native-nitro-modules` peer-depend on TypeScript themselves (nitrogen bundles its own via `ts-morph`),
@@ -221,3 +262,16 @@ typecheck or build, since Next only prerenders the *default* static params).
   expects, so don't add it without also fixing the `types`/`exports` paths.
 - Changesets config (`.changeset/config.json`) ignores the unpublished packages (`@super-printer/config`,
   `example`, `@super-printer/docs`) and versions everything else independently (not lockstep).
+- **`changeset publish` doesn't work correctly under Yarn** — `@changesets/cli` only special-cases `npm`/`pnpm`
+  as the underlying publish tool; under any other package manager it shells out to plain `npm publish`, which
+  does not rewrite `workspace:*` ranges to real semver before publishing (open upstream:
+  changesets/changesets#432, #1454). Still use `yarn changeset` (add) and `yarn changeset version` (bump
+  versions/changelogs) exactly as before — extra args after a `yarn <script>` invocation pass straight through
+  to the underlying `changeset` binary, unchanged from pnpm. **Never run `changeset publish`.** The root
+  `release` script instead runs `yarn workspaces foreach -A --no-private -pt npm publish --access public
+  --tolerate-republish` after `turbo run build` — this uses Yarn's own `npm publish` implementation (correctly
+  rewrites `workspace:*`) and naturally publishes only `@super-printer/core` and `@super-printer/sunmi`,
+  because `@super-printer/config`, `example`, and `@super-printer/docs` are all separately marked
+  `"private": true` in their own `package.json` (the exact same set named in `.changeset/config.json`'s
+  `ignore` list) — `--no-private` filters on that flag. `--tolerate-republish` makes re-running the command
+  against an already-published version a safe no-op instead of a hard failure.
