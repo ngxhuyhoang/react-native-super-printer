@@ -151,4 +151,66 @@ describe('usePrinter', () => {
     expect(result.current.status).toBe('idle');
     expect(result.current.error).toBeNull();
   });
+
+  it('an in-flight connect() does not clobber status after the connection identity changes', async () => {
+    let resolveConnectA: (() => void) | undefined;
+    const connectionA = createFakeConnection(
+      () =>
+        new Promise<void>(resolve => {
+          resolveConnectA = resolve;
+        }),
+    );
+    const connectionB = createFakeConnection();
+    const { result, rerender } = renderHook(() => usePrinter(connectionA));
+
+    let connectSettled: Promise<void> | undefined;
+    act(() => {
+      connectSettled = result.current.connect();
+    });
+    expect(result.current.status).toBe('connecting');
+
+    rerender(() => usePrinter(connectionB));
+    expect(result.current.status).toBe('idle');
+
+    await act(async () => {
+      resolveConnectA?.();
+      await connectSettled;
+    });
+
+    expect(result.current.status).toBe('idle');
+    expect(result.current.printer?.isConnected()).toBe(false);
+  });
+
+  it('an in-flight disconnect() does not clobber status after the connection identity changes', async () => {
+    // Rejects (rather than resolves) so a stale write would be observably different from B's
+    // freshly-reset 'idle'/null state — a stale *resolution* would also set 'idle'/null, which
+    // wouldn't distinguish "correctly skipped" from "clobbered but happened to match".
+    const connectionA = createFakeConnection();
+    const connectionB = createFakeConnection();
+    const { result, rerender } = renderHook(() => usePrinter(connectionA));
+    await act(() => result.current.connect());
+
+    let rejectDisconnectA: ((err: Error) => void) | undefined;
+    connectionA.disconnect = () =>
+      new Promise<void>((_resolve, reject) => {
+        rejectDisconnectA = reject;
+      });
+
+    let disconnectSettled: Promise<void> | undefined;
+    act(() => {
+      disconnectSettled = result.current.disconnect();
+    });
+    expect(result.current.status).toBe('disconnecting');
+
+    rerender(() => usePrinter(connectionB));
+    expect(result.current.status).toBe('idle');
+
+    await act(async () => {
+      rejectDisconnectA?.(new Error('stale disconnect failure'));
+      await disconnectSettled?.catch(() => {});
+    });
+
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toBeNull();
+  });
 });

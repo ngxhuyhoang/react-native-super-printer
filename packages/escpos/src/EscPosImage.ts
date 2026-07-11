@@ -1,4 +1,5 @@
 import { ditherImage } from './ImageEncoder';
+import { assertKnownKey } from './internal/assert';
 import type { ImageInput, ImageOptions } from './types';
 
 const GS = 0x1d;
@@ -32,6 +33,7 @@ export function imageCommand(image: ImageInput, options: ImageOptions = {}): num
   }
 
   const mode = options.mode ?? 'normal';
+  assertKnownKey(mode, MODE_CODE, 'image: mode');
   const { data: bitmap } = ditherImage(width, height, data, options);
 
   const widthBytes = Math.ceil(width / 8);

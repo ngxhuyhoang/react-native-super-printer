@@ -84,12 +84,22 @@ describe('qrCodeCommand', () => {
     expect(() => qrCodeCommand('')).toThrow(RangeError);
   });
 
-  it('data exceeding the maximum QR capacity throws RangeError', () => {
-    expect(() => qrCodeCommand('a'.repeat(7090))).toThrow(RangeError);
+  it('data exceeding the maximum QR capacity for the default (M) error correction throws RangeError', () => {
+    expect(() => qrCodeCommand('a'.repeat(2332))).toThrow(RangeError);
   });
 
-  it('data at the maximum QR capacity does not throw', () => {
-    expect(() => qrCodeCommand('a'.repeat(7089))).not.toThrow();
+  it('data at the maximum QR capacity for the default (M) error correction does not throw', () => {
+    expect(() => qrCodeCommand('a'.repeat(2331))).not.toThrow();
+  });
+
+  it.each([
+    ['L', 2953],
+    ['M', 2331],
+    ['Q', 1663],
+    ['H', 1273],
+  ] as const)('errorCorrection %s caps byte-mode data at %d bytes', (errorCorrection, max) => {
+    expect(() => qrCodeCommand('a'.repeat(max), { errorCorrection })).not.toThrow();
+    expect(() => qrCodeCommand('a'.repeat(max + 1), { errorCorrection })).toThrow(RangeError);
   });
 
   it('computes the store-length header from UTF-8 byte length, not string.length', () => {

@@ -132,14 +132,32 @@ final class TcpConnectionImpl: HybridTcpConnectionSpec {
       }
       if let error {
         self.isReady = false
-        if !self.isDisconnecting {
+        // Must clear `connection`/cancel here, same as the `.failed` stateUpdateHandler case below
+        // — otherwise the next connect() sees a stale non-nil `connection` and silently no-ops
+        // forever (see the `isComplete` branch's comment for the full explanation).
+        let shouldNotify = !self.isDisconnecting
+        self.isDisconnecting = true
+        self.connection = nil
+        conn.cancel()
+        if shouldNotify {
           self.notifyDisconnect(reason: "TCP_NATIVE: \(error.debugDescription)")
         }
         return
       }
       if isComplete {
         self.isReady = false
-        if !self.isDisconnecting {
+        // The remote host closing its end (common for printers that close the socket after each
+        // job) must clear `connection`/cancel it, exactly like the `.failed` case — otherwise the
+        // next connect() call's `guard self.connection == nil` sees this stale connection and
+        // silently no-ops, permanently wedging the instance. Capture whether to notify BEFORE
+        // setting `isDisconnecting`, so this unsolicited close is still reported (unlike a caller-
+        // requested disconnect()) even though `isDisconnecting` must become true before `cancel()`
+        // to keep the `.cancelled` case's "only reached via our own cancel()" invariant true.
+        let shouldNotify = !self.isDisconnecting
+        self.isDisconnecting = true
+        self.connection = nil
+        conn.cancel()
+        if shouldNotify {
           self.notifyDisconnect(reason: "TCP_NOT_CONNECTED: connection closed by remote host")
         }
         return

@@ -20,3 +20,12 @@ export function assertNonEmpty(value: string, label: string): void {
     throw new RangeError(`${label} must not be empty.`);
   }
 }
+
+/** Guards a `Record<K, V>` lookup against an out-of-union key (reachable via an untyped/`as any`
+ *  caller) — without this, indexing with an unknown key silently splices `undefined` into the
+ *  output instead of throwing a clear error. */
+export function assertKnownKey<T extends string>(value: T, table: Record<T, unknown>, label: string): void {
+  if (!(value in table)) {
+    throw new RangeError(`${label} has an unsupported value (got ${JSON.stringify(value)}).`);
+  }
+}

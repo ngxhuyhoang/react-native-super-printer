@@ -71,6 +71,12 @@ class SystemPrintModuleImpl : HybridSystemPrintModuleSpec() {
     val printManager = requireSystemPrintManager(activity)
     withContext(Dispatchers.Main) {
       suspendCancellableCoroutine { continuation ->
+        // Bounds the leak to at most one retained WebView between calls: the previous call's
+        // WebView can't safely be destroyed as soon as ITS print job is submitted (the
+        // PrintDocumentAdapter created from it still needs the live view while the OS streams
+        // the print output later), but by the time a NEW printHtml() call starts, the previous
+        // call has certainly already resolved or failed, so it's safe to release here.
+        activeHtmlWebView?.destroy()
         val webView = WebView(activity)
         activeHtmlWebView = webView
         webView.webViewClient = object : WebViewClient() {

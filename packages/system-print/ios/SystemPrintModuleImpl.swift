@@ -27,7 +27,10 @@ final class SystemPrintModuleImpl: HybridSystemPrintModuleSpec {
   }
 
   func printHtml(html: String, jobName: String) throws -> Promise<Void> {
-    guard !html.isEmpty else {
+    // Reject whitespace-only content too, not just the exact empty string — matches Android's
+    // `html.isBlank()` guard in `SystemPrintModuleImpl.kt`, which otherwise presents a blank
+    // AirPrint sheet on iOS for input Android would reject up front.
+    guard !html.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       throw SystemPrintErrors.invalidArgument("empty html")
     }
     return Promise.async {

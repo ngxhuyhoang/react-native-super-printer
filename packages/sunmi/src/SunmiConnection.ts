@@ -1,4 +1,5 @@
 import { ConnectionError, TimeoutError, type PrinterConnection, type Unsubscribe } from '@super-printer/core';
+import { acquireDiscoverySession, releaseDiscoverySession } from './internal/discoverySession';
 import { getSunmiPrinterModule } from './native/getSunmiPrinterModule';
 import { mapNativeError } from './internal/mapNativeError';
 import type { SunmiPrinterHandle } from './SunmiPrinterHandle.nitro';
@@ -61,6 +62,11 @@ export class SunmiConnection implements PrinterConnection {
       const timer = setTimeout(() => {
         if (settled) return;
         settled = true;
+        // Otherwise native discovery keeps running forever with no way to stop it: `this.handle`
+        // stays null, so `disconnect()`'s `if (this.handle === null) return` guard means this
+        // session is never torn down, and a later connect() stacks a second startDiscovery() on
+        // top of it against the shared PrinterSdk singleton.
+        releaseDiscoverySession(module);
         reject(new TimeoutError(`Sunmi printer discovery did not resolve within ${timeoutMs}ms.`));
       }, timeoutMs);
 
@@ -80,11 +86,18 @@ export class SunmiConnection implements PrinterConnection {
             if (first) resolveOnce(first);
           },
         );
+        // Only acquire once startDiscovery has returned without throwing — a synchronous throw
+        // means no native session was actually established, so there is nothing to release later.
+        acquireDiscoverySession(module);
       } catch (cause) {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          reject(new ConnectionError('Failed to start Sunmi printer discovery.', cause));
+          try {
+            mapNativeError(cause, 'connect');
+          } catch (mapped) {
+            reject(mapped as Error);
+          }
         }
       }
     });
@@ -94,7 +107,7 @@ export class SunmiConnection implements PrinterConnection {
     if (this.handle === null) {
       return;
     }
-    getSunmiPrinterModule().stopDiscovery();
+    releaseDiscoverySession(getSunmiPrinterModule());
     this.handle = null;
     this.disconnectHandlers.forEach(handler => handler());
   }

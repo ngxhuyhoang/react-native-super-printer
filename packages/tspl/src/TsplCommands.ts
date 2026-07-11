@@ -1,4 +1,4 @@
-import { assertInteger, assertNumber, assertPattern } from './internal/assert';
+import { assertInteger, assertKnownKey, assertNumber, assertPattern } from './internal/assert';
 import type { Rotation, TextOptions } from './types';
 
 const ROTATIONS: readonly Rotation[] = [0, 90, 180, 270];
@@ -88,6 +88,9 @@ export function textCommand(x: number, y: number, content: string, options: Text
   assertInteger(xMultiplier, 1, 10, 'text: xMultiplier');
   assertInteger(yMultiplier, 1, 10, 'text: yMultiplier');
   assertTsplString(content, 'text: content');
+  if (options.alignment !== undefined) {
+    assertKnownKey(options.alignment, ALIGNMENT_CODE, 'text: alignment');
+  }
 
   const alignmentField = options.alignment ? `,${ALIGNMENT_CODE[options.alignment]}` : '';
   return `TEXT ${x},${y},"${font}",${rotation},${xMultiplier},${yMultiplier}${alignmentField},"${content}"`;

@@ -58,6 +58,8 @@ function validateData(symbology: BarcodeSymbology, data: string): void {
       assertInteger(data.length, 1, 255, 'barcode: CODE128 length');
       assertTsplString(data, 'barcode: CODE128 data');
       return;
+    default:
+      throw new RangeError(`barcode: unsupported symbology (got ${JSON.stringify(symbology)}).`);
   }
 }
 

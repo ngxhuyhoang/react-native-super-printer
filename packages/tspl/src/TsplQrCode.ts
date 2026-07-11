@@ -1,12 +1,19 @@
 import { assertInteger, assertNonEmpty } from './internal/assert';
 import { encodeUtf8 } from './internal/encodeUtf8';
 import { assertRotation, assertTsplString } from './TsplCommands';
-import type { QrCodeOptions } from './types';
+import type { QrCodeOptions, QrErrorCorrection } from './types';
 
-/** QR version-40's theoretical byte-mode data capacity — the practical upper bound this function
- *  can ever accept, regardless of module size / error correction level chosen. Same
- *  protocol-agnostic constant `@super-printer/escpos`'s QR command uses. */
-const MAX_QR_BYTES = 7089;
+/** QR version-40's theoretical byte-mode data capacity, by error-correction level — the practical
+ *  upper bound this function can ever accept for a given `errorCorrection`. (Not the larger
+ *  numeric-mode capacity: arbitrary string content forces byte-mode encoding, so numeric-mode's
+ *  ceiling never actually applies here.) Same protocol-agnostic table `@super-printer/escpos`'s
+ *  QR command uses. */
+const MAX_QR_BYTES: Record<QrErrorCorrection, number> = {
+  L: 2953,
+  M: 2331,
+  Q: 1663,
+  H: 1273,
+};
 
 /**
  * `QRCODE x,y,ECC,cellWidth,mode,rotation,"data"`. Unlike ESC/POS's numeric error-correction
@@ -25,7 +32,7 @@ export function qrCodeCommand(x: number, y: number, data: string, options: QrCod
   assertRotation(rotation, 'qrcode: rotation');
   assertNonEmpty(data, 'qrcode: data');
   assertTsplString(data, 'qrcode: data');
-  assertInteger(encodeUtf8(data).length, 1, MAX_QR_BYTES, 'qrcode: data byte length');
+  assertInteger(encodeUtf8(data).length, 1, MAX_QR_BYTES[errorCorrection], 'qrcode: data byte length');
 
   return `QRCODE ${x},${y},${errorCorrection},${cellWidth},A,${rotation},"${data}"`;
 }

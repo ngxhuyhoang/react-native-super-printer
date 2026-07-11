@@ -68,6 +68,12 @@ export class TcpPrinterConnection implements PrinterConnection {
     }
     const port = this.options.port ?? DEFAULT_PORT;
     const timeoutMs = this.options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS;
+    // A non-positive value is ambiguous/divergent across native platforms (Android's
+    // Socket.connect treats 0 as "wait forever"; iOS's timer fires almost immediately) — reject
+    // it here rather than let either platform's divergent interpretation reach the printer.
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new RangeError(`connectTimeoutMs must be a positive number (got ${timeoutMs}).`);
+    }
 
     this.connectPromise = this.native.connect(this.options.host, port, timeoutMs).catch((cause: unknown) => {
       mapNativeError(cause, 'connect');

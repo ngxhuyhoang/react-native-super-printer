@@ -35,6 +35,11 @@ export function usePrinter(connection: PrinterConnection | null | undefined): Us
   // below can tell an unsolicited drop (e.g. TCP socket reset) apart from the disconnect this hook
   // itself just requested (some transports, e.g. Sunmi, only ever fire `onDisconnect` for the latter).
   const disconnectingRef = useRef(false);
+  // Always kept in sync with `printer`, read from `connect`/`disconnect`'s async continuations to
+  // detect whether `connection`'s identity changed while they were in flight — without this, a
+  // stale continuation would overwrite status/error for a connection this hook no longer renders.
+  const printerRef = useRef(printer);
+  printerRef.current = printer;
 
   useEffect(() => {
     disconnectingRef.current = false;
@@ -58,11 +63,15 @@ export function usePrinter(connection: PrinterConnection | null | undefined): Us
     setError(null);
     try {
       await printer.connect();
-      setStatus('connected');
+      if (printerRef.current === printer) {
+        setStatus('connected');
+      }
     } catch (cause) {
       const err = toError(cause);
-      setStatus('error');
-      setError(err);
+      if (printerRef.current === printer) {
+        setStatus('error');
+        setError(err);
+      }
       throw err;
     }
   }, [printer]);
@@ -73,15 +82,21 @@ export function usePrinter(connection: PrinterConnection | null | undefined): Us
     setStatus('disconnecting');
     try {
       await printer.disconnect();
-      setStatus('idle');
-      setError(null);
+      if (printerRef.current === printer) {
+        setStatus('idle');
+        setError(null);
+      }
     } catch (cause) {
       const err = toError(cause);
-      setStatus('error');
-      setError(err);
+      if (printerRef.current === printer) {
+        setStatus('error');
+        setError(err);
+      }
       throw err;
     } finally {
-      disconnectingRef.current = false;
+      if (printerRef.current === printer) {
+        disconnectingRef.current = false;
+      }
     }
   }, [printer]);
 

@@ -32,6 +32,9 @@ export function mapNativeError(cause: unknown, context: 'connect' | 'write' | 'o
     throw new SunmiPrintJobError(message, resultCodeMatch ? Number(resultCodeMatch[1]) : undefined, cause);
   }
 
+  if (context === 'connect') {
+    throw new ConnectionError(message, cause);
+  }
   if (context === 'write') {
     throw new WriteError(message, cause);
   }

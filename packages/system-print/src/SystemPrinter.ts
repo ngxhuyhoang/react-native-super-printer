@@ -1,6 +1,13 @@
 import { getSystemPrintModule } from './native/getSystemPrintModule';
 import { mapNativeError } from './internal/mapNativeError';
 
+/** `options?.jobName ?? fallback` alone doesn't substitute on an explicit empty/whitespace-only
+ *  string — only `null`/`undefined` — which would forward `''` straight to native, contradicting
+ *  the "always resolved to a concrete string" guarantee documented on `SystemPrintOptions.jobName`. */
+function resolveJobName(jobName: string | undefined, fallback: string): string {
+  return jobName && jobName.trim().length > 0 ? jobName : fallback;
+}
+
 export interface SystemPrintOptions {
   /**
    * Name shown in the OS print queue / print center. Android's `PrintManager.print()` requires
@@ -25,21 +32,21 @@ export class SystemPrinter {
    */
   static printPdf(uri: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
-      .printPdf(uri, options?.jobName ?? 'Document')
+      .printPdf(uri, resolveJobName(options?.jobName, 'Document'))
       .catch(cause => mapNativeError(cause));
   }
 
   /** Presents the OS print UI for a local image file. Same URI-scheme support as `printPdf`. */
   static printImage(uri: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
-      .printImage(uri, options?.jobName ?? 'Image')
+      .printImage(uri, resolveJobName(options?.jobName, 'Image'))
       .catch(cause => mapNativeError(cause));
   }
 
   /** Renders `html` and presents the OS print UI for the result. */
   static printHtml(html: string, options?: SystemPrintOptions): Promise<void> {
     return getSystemPrintModule()
-      .printHtml(html, options?.jobName ?? 'Document')
+      .printHtml(html, resolveJobName(options?.jobName, 'Document'))
       .catch(cause => mapNativeError(cause));
   }
 }

@@ -1,6 +1,6 @@
 import { ByteWriter } from './ByteWriter';
 import { ditherImage } from './ImageEncoder';
-import { assertInteger } from './internal/assert';
+import { assertInteger, assertKnownKey } from './internal/assert';
 import { encodeUtf8 } from './internal/encodeUtf8';
 import type { BitmapMode, BitmapOptions, ImageInput } from './types';
 
@@ -47,6 +47,7 @@ export function bitmapCommand(x: number, y: number, image: ImageInput, options: 
   assertInteger(y, -100_000, 100_000, 'bitmap: y');
 
   const mode = options.mode ?? 'overwrite';
+  assertKnownKey(mode, MODE_CODE, 'bitmap: mode');
   const invert = options.invert ?? false;
   const { data: dithered } = ditherImage(width, height, data, options);
   const pixels = invert ? dithered : flipBits(dithered);

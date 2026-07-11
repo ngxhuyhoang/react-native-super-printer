@@ -25,4 +25,9 @@ describe('imageCommand', () => {
     expect(() => imageCommand({ width: 0, height: 1, data: new Uint8Array(0) })).toThrow(RangeError);
     expect(() => imageCommand({ width: 1, height: -1, data: new Uint8Array(0) })).toThrow(RangeError);
   });
+
+  it('rejects an unsupported mode reaching past the type system', () => {
+    const data = new Uint8Array(8 * 1 * 4);
+    expect(() => imageCommand({ width: 8, height: 1, data }, { mode: 'fake' as never })).toThrow(RangeError);
+  });
 });

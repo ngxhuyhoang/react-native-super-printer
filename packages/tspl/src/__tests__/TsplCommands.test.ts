@@ -118,5 +118,9 @@ describe('TsplCommands', () => {
     it('rejects content containing a newline', () => {
       expect(() => textCommand(0, 0, 'line1\nline2')).toThrow(RangeError);
     });
+
+    it('rejects an unsupported alignment reaching past the type system', () => {
+      expect(() => textCommand(0, 0, 'x', { alignment: 'fake' as never })).toThrow(RangeError);
+    });
   });
 });

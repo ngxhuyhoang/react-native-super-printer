@@ -85,6 +85,16 @@ describe('TcpPrinterConnection', () => {
     expect(fake.connect).toHaveBeenCalledWith('192.168.1.50', 9200, 5000);
   });
 
+  it.each([0, -1, NaN, Infinity])(
+    'connect() rejects a non-positive/non-finite connectTimeoutMs (%p) instead of forwarding it to native',
+    connectTimeoutMs => {
+      const fake = createFakeNative();
+      (createTcpConnection as jest.Mock).mockReturnValue(fake);
+      expect(() => new TcpPrinterConnection({ host: '127.0.0.1', connectTimeoutMs }).connect()).toThrow(RangeError);
+      expect(fake.connect).not.toHaveBeenCalled();
+    },
+  );
+
   it('connect() is a no-op when already connected', async () => {
     const fake = createFakeNative();
     fake.__connected = true;

@@ -115,5 +115,27 @@ describe('barcodeCommand', () => {
       const payload = asciiCodes('{A123');
       expect(bytes.slice(-2 - payload.length)).toEqual([0x49, payload.length, ...payload]);
     });
+
+    it('rejects empty data instead of emitting a content-free barcode', () => {
+      expect(() => barcodeCommand('', { symbology: 'CODE128' })).toThrow(RangeError);
+    });
+  });
+
+  describe('CODE93/CODE128 ASCII validation', () => {
+    it('rejects a non-ASCII character instead of silently truncating it to a valid-looking byte', () => {
+      // U+0100 'Ā' would truncate to 0x00, and U+0141 'Ł' would truncate to 0x41 ('A') if
+      // asciiBytes()'s output were validated instead of the original string.
+      expect(() => barcodeCommand('Ā', { symbology: 'CODE93' })).toThrow(RangeError);
+      expect(() => barcodeCommand('Ł', { symbology: 'CODE93' })).toThrow(RangeError);
+      expect(() => barcodeCommand('ABĀ', { symbology: 'CODE128' })).toThrow(RangeError);
+    });
+  });
+
+  describe('unsupported enum values', () => {
+    it('rejects an unsupported symbology/hriPosition/hriFont reaching past the type system', () => {
+      expect(() => barcodeCommand('ABC', { symbology: 'FAKE' as never })).toThrow(RangeError);
+      expect(() => barcodeCommand('ABC', { hriPosition: 'fake' as never })).toThrow(RangeError);
+      expect(() => barcodeCommand('ABC', { hriFont: 'fake' as never })).toThrow(RangeError);
+    });
   });
 });

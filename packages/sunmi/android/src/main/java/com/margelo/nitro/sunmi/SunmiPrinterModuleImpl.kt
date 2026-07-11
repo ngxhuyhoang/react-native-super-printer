@@ -50,30 +50,50 @@ class SunmiPrinterModuleImpl : HybridSunmiPrinterModuleSpec() {
   override fun setDensity(density: SunmiDensity): Promise<Unit> = Promise.async {
     val context = NitroModules.applicationContext
       ?: throw IllegalStateException("SUNMI_NOT_CONNECTED: no ReactApplicationContext available.")
-    PrinterSdk.getInstance().setSunmiPrinterDensity(context, density.toNative())
+    try {
+      PrinterSdk.getInstance().setSunmiPrinterDensity(context, density.toNative())
+    } catch (e: SdkException) {
+      throw e.toSunmiError()
+    }
   }
 
   override fun setFontType(fontType: SunmiFontType): Promise<Unit> = Promise.async {
     val context = NitroModules.applicationContext
       ?: throw IllegalStateException("SUNMI_NOT_CONNECTED: no ReactApplicationContext available.")
-    PrinterSdk.getInstance().setSunmiPrinterFontType(context, fontType.toNative())
+    try {
+      PrinterSdk.getInstance().setSunmiPrinterFontType(context, fontType.toNative())
+    } catch (e: SdkException) {
+      throw e.toSunmiError()
+    }
   }
 
   override fun setSpeed(speed: SunmiSpeed): Promise<Unit> = Promise.async {
     val context = NitroModules.applicationContext
       ?: throw IllegalStateException("SUNMI_NOT_CONNECTED: no ReactApplicationContext available.")
-    PrinterSdk.getInstance().setSunmiPrinterSpeed(context, speed.toNative())
+    try {
+      PrinterSdk.getInstance().setSunmiPrinterSpeed(context, speed.toNative())
+    } catch (e: SdkException) {
+      throw e.toSunmiError()
+    }
   }
 
   override fun setAlert(enabled: Boolean): Promise<Unit> = Promise.async {
     val context = NitroModules.applicationContext
       ?: throw IllegalStateException("SUNMI_NOT_CONNECTED: no ReactApplicationContext available.")
-    PrinterSdk.getInstance().setSunmiPrinterAlert(context, enabled)
+    try {
+      PrinterSdk.getInstance().setSunmiPrinterAlert(context, enabled)
+    } catch (e: SdkException) {
+      throw e.toSunmiError()
+    }
   }
 
   override fun setBootAlert(enabled: Boolean): Promise<Unit> = Promise.async {
     val context = NitroModules.applicationContext
       ?: throw IllegalStateException("SUNMI_NOT_CONNECTED: no ReactApplicationContext available.")
-    PrinterSdk.getInstance().setSunmiPrinterBootAlert(context, enabled)
+    try {
+      PrinterSdk.getInstance().setSunmiPrinterBootAlert(context, enabled)
+    } catch (e: SdkException) {
+      throw e.toSunmiError()
+    }
   }
 }

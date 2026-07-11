@@ -1,4 +1,4 @@
-import { assertInteger, assertPattern } from './internal/assert';
+import { assertInteger, assertKnownKey, assertPattern } from './internal/assert';
 import type { BarcodeOptions, BarcodeSymbology } from './types';
 
 const GS = 0x1d;
@@ -36,11 +36,17 @@ function asciiBytes(value: string): Uint8Array {
   return bytes;
 }
 
-function assertAscii(bytes: Uint8Array, label: string, original: string): void {
-  for (const byte of bytes) {
-    if (byte > 0x7f) {
+/**
+ * Validates the ORIGINAL string's UTF-16 code units, not `asciiBytes()`'s output — `asciiBytes`
+ * truncates each code unit to a byte via `& 0xFF` semantics (`Uint8Array` assignment), which would
+ * silently wrap a non-ASCII character (e.g. U+0100 `'Ā'` -> `0x00`) into a value that looks
+ * ASCII-valid instead of being rejected.
+ */
+function assertAscii(value: string, label: string): void {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 0x7f) {
       throw new RangeError(
-        `${label} must only contain characters with code <= 0x7F (got ${JSON.stringify(original)}).`,
+        `${label} must only contain characters with code <= 0x7F (got ${JSON.stringify(value)}).`,
       );
     }
   }
@@ -96,16 +102,15 @@ function encodeSymbologyData(symbology: BarcodeSymbology, data: string): Uint8Ar
       return asciiBytes(data);
     case 'CODE93': {
       assertInteger(data.length, 1, 255, 'barcode: CODE93 length');
-      const bytes = asciiBytes(data);
-      assertAscii(bytes, 'barcode: CODE93 data', data);
-      return bytes;
+      assertAscii(data, 'barcode: CODE93 data');
+      return asciiBytes(data);
     }
     case 'CODE128': {
+      assertInteger(data.length, 1, 255, 'barcode: CODE128 length');
+      assertAscii(data, 'barcode: CODE128 data');
       const payload = buildCode128Payload(data);
       assertInteger(payload.length, 2, 255, 'barcode: CODE128 payload length');
-      const bytes = asciiBytes(payload);
-      assertAscii(bytes, 'barcode: CODE128 data', data);
-      return bytes;
+      return asciiBytes(payload);
     }
   }
 }
@@ -120,6 +125,9 @@ export function barcodeCommand(data: string, options: BarcodeOptions = {}): numb
 
   assertInteger(height, 1, 255, 'barcode: height');
   assertInteger(width, 2, 6, 'barcode: width');
+  assertKnownKey(symbology, SYMBOLOGY_CODE, 'barcode: symbology');
+  assertKnownKey(hriPosition, HRI_POSITION_CODE, 'barcode: hriPosition');
+  assertKnownKey(hriFont, HRI_FONT_CODE, 'barcode: hriFont');
 
   const payload = encodeSymbologyData(symbology, data);
 

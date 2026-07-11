@@ -76,7 +76,7 @@ class TcpConnectionImpl : HybridTcpConnectionSpec() {
           val n = input.read(buffer)
           if (n == -1) {
             if (socket === boundSocket && !isDisconnecting) {
-              notifyDisconnect("TCP_NOT_CONNECTED: connection closed by remote host")
+              notifyDisconnect("TCP_NOT_CONNECTED: connection closed by remote host", boundSocket)
             }
             break
           }
@@ -86,7 +86,7 @@ class TcpConnectionImpl : HybridTcpConnectionSpec() {
         // Only unsolicited if this is still the live socket AND we didn't cause the close
         // ourselves — see disconnect()'s field-nulling order for why this check is race-free.
         if (socket === boundSocket && !isDisconnecting) {
-          notifyDisconnect("TCP_NATIVE: ${e.message ?: "read failed"}")
+          notifyDisconnect("TCP_NATIVE: ${e.message ?: "read failed"}", boundSocket)
         }
       }
     }
@@ -136,8 +136,16 @@ class TcpConnectionImpl : HybridTcpConnectionSpec() {
     onDisconnectListener = onDisconnect
   }
 
-  private fun notifyDisconnect(reason: String) {
+  private fun notifyDisconnect(reason: String, closingSocket: Socket) {
     socket = null
+    // An unsolicited disconnect (remote EOF or a read error) never runs disconnect()'s own
+    // close() — without this, the local Socket/fd is abandoned to GC finalization instead of
+    // being released promptly, leaking one fd per connect/disconnect cycle.
+    try {
+      closingSocket.close()
+    } catch (e: IOException) {
+      // ignore — closing an already-broken socket
+    }
     onDisconnectListener?.invoke(reason)
   }
 }

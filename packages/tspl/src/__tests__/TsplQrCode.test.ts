@@ -28,12 +28,22 @@ describe('qrCodeCommand', () => {
     expect(() => qrCodeCommand(0, 0, 'bad "quote"')).toThrow(RangeError);
   });
 
-  it('data exceeding the maximum QR capacity throws', () => {
-    expect(() => qrCodeCommand(0, 0, 'a'.repeat(7090))).toThrow(RangeError);
+  it('data exceeding the maximum QR capacity for the default (M) error correction throws', () => {
+    expect(() => qrCodeCommand(0, 0, 'a'.repeat(2332))).toThrow(RangeError);
   });
 
-  it('data at the maximum QR capacity does not throw', () => {
-    expect(() => qrCodeCommand(0, 0, 'a'.repeat(7089))).not.toThrow();
+  it('data at the maximum QR capacity for the default (M) error correction does not throw', () => {
+    expect(() => qrCodeCommand(0, 0, 'a'.repeat(2331))).not.toThrow();
+  });
+
+  it.each([
+    ['L', 2953],
+    ['M', 2331],
+    ['Q', 1663],
+    ['H', 1273],
+  ] as const)('errorCorrection %s caps byte-mode data at %d bytes', (errorCorrection, max) => {
+    expect(() => qrCodeCommand(0, 0, 'a'.repeat(max), { errorCorrection })).not.toThrow();
+    expect(() => qrCodeCommand(0, 0, 'a'.repeat(max + 1), { errorCorrection })).toThrow(RangeError);
   });
 
   it('rejects an invalid rotation', () => {

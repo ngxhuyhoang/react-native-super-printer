@@ -45,6 +45,17 @@ describe('SystemPrinter', () => {
     expect(fakeModule.printImage).toHaveBeenCalledWith('file:///photo.jpg', 'Image');
   });
 
+  it('an explicit empty or whitespace-only jobName falls back to the default instead of reaching native', async () => {
+    const fakeModule = createFakeModule();
+    (getSystemPrintModule as jest.Mock).mockReturnValue(fakeModule);
+
+    await SystemPrinter.printPdf('file:///doc.pdf', { jobName: '' });
+    expect(fakeModule.printPdf).toHaveBeenCalledWith('file:///doc.pdf', 'Document');
+
+    await SystemPrinter.printImage('file:///photo.jpg', { jobName: '   ' });
+    expect(fakeModule.printImage).toHaveBeenCalledWith('file:///photo.jpg', 'Image');
+  });
+
   it('printHtml() defaults jobName to "Document" and forwards html unchanged', async () => {
     const fakeModule = createFakeModule();
     (getSystemPrintModule as jest.Mock).mockReturnValue(fakeModule);

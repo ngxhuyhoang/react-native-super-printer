@@ -14,9 +14,16 @@ const ERROR_CORRECTION_CODE: Record<QrErrorCorrection, number> = {
   H: 0x33,
 };
 
-/** QR version-40's theoretical byte-mode data capacity — the practical upper bound this
- *  function can ever accept, regardless of module size / error correction level chosen. */
-const MAX_QR_BYTES = 7089;
+/** QR version-40's theoretical byte-mode data capacity, by error-correction level — the practical
+ *  upper bound this function can ever accept for a given `errorCorrection`. (Not the larger
+ *  numeric-mode capacity: arbitrary string content forces byte-mode encoding, so numeric-mode's
+ *  ceiling never actually applies here.) */
+const MAX_QR_BYTES: Record<QrErrorCorrection, number> = {
+  L: 2953,
+  M: 2331,
+  Q: 1663,
+  H: 1273,
+};
 
 /**
  * The 5-step `GS ( k` (`cn=49`) sequence: select model, set module size, set error correction,
@@ -34,7 +41,7 @@ export function qrCodeCommand(data: string, options: QrCodeOptions = {}): number
   assertInteger(moduleSize, 1, 16, 'qrcode: moduleSize');
 
   const payload = encodeUtf8(data);
-  assertInteger(payload.length, 1, MAX_QR_BYTES, 'qrcode: data byte length');
+  assertInteger(payload.length, 1, MAX_QR_BYTES[errorCorrection], 'qrcode: data byte length');
 
   const storeLength = payload.length + 3;
   const pL = storeLength & 0xff;

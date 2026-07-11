@@ -1,4 +1,5 @@
 import type { Unsubscribe } from '@super-printer/core';
+import { acquireDiscoverySession, releaseDiscoverySession } from './internal/discoverySession';
 import { getSunmiPrinterModule } from './native/getSunmiPrinterModule';
 import { mapNativeError } from './internal/mapNativeError';
 import { SunmiPrinter } from './SunmiPrinter';
@@ -24,7 +25,11 @@ export class SunmiPrinterDiscovery {
       handle => handlers.onDefaultPrinter?.(new SunmiPrinter(handle)),
       handles => handlers.onPrinters?.(handles.map(handle => new SunmiPrinter(handle))),
     );
-    return () => module.stopDiscovery();
+    // `SunmiConnection` may also have an active session against this same process-wide native
+    // singleton — refcounted so this consumer's teardown doesn't kill the other's, see
+    // `internal/discoverySession.ts`.
+    acquireDiscoverySession(module);
+    return () => releaseDiscoverySession(module);
   }
 
   static setLogging(enabled: boolean, tag = '[PrinterX]'): void {

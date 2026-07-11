@@ -73,4 +73,8 @@ describe('barcodeCommand', () => {
   it('rejects an invalid rotation', () => {
     expect(() => barcodeCommand(0, 0, 'ABC', { symbology: 'CODE39', rotation: 45 as never })).toThrow(RangeError);
   });
+
+  it('rejects an unsupported symbology reaching past the type system instead of emitting a literal "undefined"', () => {
+    expect(() => barcodeCommand(0, 0, 'ABC', { symbology: 'FAKE' as never })).toThrow(RangeError);
+  });
 });

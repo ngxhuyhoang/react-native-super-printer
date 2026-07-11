@@ -10,7 +10,6 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import java.io.FileOutputStream
-import java.io.IOException
 
 /**
  * Minimal adapter that streams an already-on-disk/content-provider PDF's bytes verbatim to
@@ -55,7 +54,12 @@ internal class PdfPrintDocumentAdapter(
         }
       }
       callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
-    } catch (e: IOException) {
+    } catch (e: Exception) {
+      // `SystemPrintSource.openInputStream` throws `IllegalStateException` (not `IOException`) on
+      // an unreadable content:// URI (permission revoked, file deleted, provider process died —
+      // realistic between printPdf()'s upfront check and this later OS callback) — catch broadly
+      // so this terminal print-framework callback boundary never lets an exception escape
+      // uncaught, instead of only handling the narrower IOException case.
       callback.onWriteFailed(e.message)
     }
   }

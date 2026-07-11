@@ -35,6 +35,16 @@ describe('mapNativeError', () => {
     expect(() => mapNativeError(new Error('something unexpected'), 'write')).toThrow(WriteError);
   });
 
+  it('falls back to ConnectionError for an unrecognized message in the "connect" context', () => {
+    expect(() => mapNativeError(new Error('something unexpected'), 'connect')).toThrow(ConnectionError);
+  });
+
+  it('still classifies a recognized SUNMI_* prefix in the "connect" context (context is only a fallback)', () => {
+    expect(() => mapNativeError(new Error('SUNMI_UNSUPPORTED: Unsupported function'), 'connect')).toThrow(
+      SunmiCapabilityError,
+    );
+  });
+
   it('falls back to SunmiNativeError for an unrecognized message outside the "write" context', () => {
     expect(() => mapNativeError(new Error('something unexpected'))).toThrow(SunmiNativeError);
   });

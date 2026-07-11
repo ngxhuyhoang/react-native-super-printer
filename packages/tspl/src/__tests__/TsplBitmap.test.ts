@@ -52,4 +52,10 @@ describe('bitmapCommand', () => {
     const header = decoder.decode(bytes.slice(0, bytes.length - 4)); // strip 2 pixel bytes + CRLF
     expect(header).toBe('BITMAP 0,0,2,1,0,');
   });
+
+  it('rejects an unsupported mode reaching past the type system', () => {
+    expect(() => bitmapCommand(0, 0, { width: 8, height: 1, data: allBlack(8, 1) }, { mode: 'fake' as never })).toThrow(
+      RangeError,
+    );
+  });
 });

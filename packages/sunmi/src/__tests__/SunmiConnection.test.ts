@@ -1,6 +1,7 @@
 import { ConnectionError, TimeoutError, WriteError } from '@super-printer/core';
 import type { SunmiPrinterHandle } from '../SunmiPrinterHandle.nitro';
 import type { SunmiPrinterModule } from '../SunmiPrinterModule.nitro';
+import { SunmiCapabilityError } from '../errors';
 
 jest.mock('../native/getSunmiPrinterModule', () => ({
   getSunmiPrinterModule: jest.fn(),
@@ -8,6 +9,7 @@ jest.mock('../native/getSunmiPrinterModule', () => ({
 
 import { getSunmiPrinterModule } from '../native/getSunmiPrinterModule';
 import { SunmiConnection } from '../SunmiConnection';
+import { SunmiPrinterDiscovery } from '../SunmiPrinterDiscovery';
 
 function createFakeHandle(): SunmiPrinterHandle {
   return {
@@ -93,6 +95,64 @@ describe('SunmiConnection', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('a timed-out connect() stops the native discovery session instead of leaving it running forever', async () => {
+    jest.useFakeTimers();
+    try {
+      const module = {
+        startDiscovery: jest.fn(),
+        stopDiscovery: jest.fn(),
+      } as unknown as SunmiPrinterModule;
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      const connection = new SunmiConnection({ mode: 'escpos', connectTimeoutMs: 50 });
+      const assertion = expect(connection.connect()).rejects.toBeInstanceOf(TimeoutError);
+      jest.advanceTimersByTime(50);
+      await assertion;
+
+      expect(module.stopDiscovery).toHaveBeenCalledTimes(1);
+
+      // A subsequent connect() must be able to start a fresh session — not stack a second one on
+      // top of a still-running discovery.
+      const handle = createFakeHandle();
+      (module.startDiscovery as jest.Mock).mockImplementation((onDefault: (h: SunmiPrinterHandle) => void) => {
+        onDefault(handle);
+      });
+      await connection.connect();
+      expect(connection.isConnected()).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('connect() classifies a startDiscovery failure through mapNativeError instead of a hardcoded ConnectionError', async () => {
+    const module = {
+      startDiscovery: jest.fn(() => {
+        throw new Error('SUNMI_UNSUPPORTED: Unsupported function');
+      }),
+      stopDiscovery: jest.fn(),
+    } as unknown as SunmiPrinterModule;
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+    const connection = new SunmiConnection({ mode: 'escpos' });
+    await expect(connection.connect()).rejects.toBeInstanceOf(SunmiCapabilityError);
+  });
+
+  it('SunmiConnection.disconnect() does not tear down a session SunmiPrinterDiscovery is still using', async () => {
+    const handle = createFakeHandle();
+    const module = createFakeModule(handle);
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+    const connection = new SunmiConnection({ mode: 'escpos' });
+    await connection.connect();
+    const unsubscribeDiscovery = SunmiPrinterDiscovery.start({});
+
+    await connection.disconnect();
+    expect(module.stopDiscovery).not.toHaveBeenCalled();
+
+    unsubscribeDiscovery();
+    expect(module.stopDiscovery).toHaveBeenCalledTimes(1);
   });
 
   it('write() rejects with ConnectionError when not connected, without touching the transport', async () => {
