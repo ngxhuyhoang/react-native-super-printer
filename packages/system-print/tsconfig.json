@@ -1,9 +1,0 @@
-{
-  "extends": "../config/tsconfig.base.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "customConditions": ["super-printer-system-print-source"],
-    "noEmit": true
-  },
-  "include": ["src"]
-}
