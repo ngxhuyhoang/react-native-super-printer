@@ -1,22 +1,27 @@
 ---
-title: Giới hạn (Limitations)
+title: Giới hạn
 description: Những gì @super-printer/sunmi chưa làm được, và một cách thay thế không dùng SDK đáng biết đến.
 ---
 
-Một vài khoảng trống trong phạm vi hiện tại (v1) của package này, để bạn không bất ngờ:
+Một vài điều mà package này (v1) chưa làm được — để bạn không bị bất ngờ.
 
-- **Chưa có sự kiện trạng thái dạng push.** Các broadcast intent trạng thái native của Android (hết giấy, mở
-  nắp, v.v.) chưa được nối vào một luồng sự kiện JS. Dùng polling [`watchStatus()`](/vi/docs/sunmi/status-and-errors)
-  thay vì kỳ vọng một listener kiểu `onStatusChange`.
-- **Chế độ canvas/nhãn không tự động chuyển đổi.** [In canvas](/vi/docs/sunmi/canvas-and-labels) yêu cầu máy in
-  đã ở chế độ nhãn (black-mark) từ trước. Package này không tự chuyển chế độ giúp bạn — app hoặc người dùng
-  cuối phải tự chuyển trước, qua cài đặt hệ thống hoặc
-  [`SunmiPrinter.openSystemSettings('type')`](/vi/docs/sunmi/discovery).
+## App của tôi có được báo ngay khi máy in hết giấy không?
+
+Chưa. Android có thể phát các sự kiện như hết giấy hay mở nắp, nhưng package này chưa biến chúng thành các sự
+kiện JavaScript để bạn đăng ký nghe. Thay vào đó, hãy kiểm tra trạng thái theo chu kỳ bằng
+[`watchStatus()`](/vi/docs/sunmi/status-and-errors) (hoặc hook [`useSunmiStatus`](/vi/docs/sunmi/hooks)). Chưa
+có listener kiểu `onStatusChange` để chờ.
+
+## Tôi có phải tự chuyển máy in sang chế độ nhãn không?
+
+Có. [In canvas / nhãn](/vi/docs/sunmi/canvas-and-labels) chỉ hoạt động khi máy in đã ở chế độ nhãn (black-mark)
+từ trước, và package này sẽ không tự chuyển giúp bạn. App hoặc người dùng phải chuyển trước — qua cài đặt hệ
+thống của thiết bị, hoặc bằng [`SunmiPrinter.openSystemSettings('type')`](/vi/docs/sunmi/discovery).
 
 <Callout title="Có thể bạn chưa biết: một cách thay thế không dùng SDK" type="info">
-  Với các nhu cầu chỉ cần ESC/POS đơn giản, máy in tích hợp sẵn của Sunmi cũng hiện diện như một thiết bị
-  Bluetooth ảo tên **"InnerPrinter"** trong cài đặt Bluetooth của hệ điều hành. Bất kỳ app nào cũng có thể pair
-  với nó và in qua Bluetooth SPP thông thường, vốn parse ESC/POS theo mặc định (có thể chuyển sang TSPL) —
-  không cần PrinterX SDK, và cũng không liên quan gì đến `@super-printer/sunmi`. Đây là một hướng tích hợp hoàn
-  toàn tách biệt, không phải thứ package này bọc lại hay phơi bày.
+  Với nhu cầu in hoá đơn đơn giản, máy in tích hợp của Sunmi cũng xuất hiện như một thiết bị Bluetooth ảo tên
+  **"InnerPrinter"** trong cài đặt Bluetooth của máy. Bất kỳ app nào cũng có thể ghép nối với nó và in qua
+  Bluetooth thường, vốn hiểu lệnh ESC/POS theo mặc định (và có thể chuyển sang TSPL). Hướng đó không dùng SDK
+  của Sunmi hay `@super-printer/sunmi` gì cả — đây là một cách in hoàn toàn tách biệt, không phải thứ package
+  này bọc lại.
 </Callout>

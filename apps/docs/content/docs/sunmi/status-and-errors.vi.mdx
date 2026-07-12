@@ -1,10 +1,10 @@
 ---
-title: Trạng thái & lỗi (Status & errors)
-description: Truy vấn trạng thái máy in và thông tin thiết bị, và theo dõi thay đổi trạng thái theo thời gian.
+title: Trạng thái
+description: Kiểm tra trạng thái và thông tin máy in, và theo dõi trạng thái thay đổi theo thời gian.
 ---
 
-Tất cả các method dưới đây đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinter`](/vi/docs/sunmi/discovery).
+Các hàm này cho phép bạn hỏi máy in đang thế nào — sẵn sàng, hết giấy, hay mất kết nối? Chúng chạy trên một máy
+in bạn lấy từ [tìm máy in](/vi/docs/sunmi/discovery) hoặc từ [hook](/vi/docs/sunmi/hooks).
 
 ```ts
 type SunmiPrinterStatus =
@@ -28,37 +28,40 @@ class SunmiPrinter {
   getInfo(key: SunmiPrinterInfoKey): Promise<string | null>;
   getAccessoryInfo(key: SunmiAccessoryInfoKey): Promise<string | null>;
 
-  watchStatus(intervalMs: number, onChange: (status: SunmiPrinterStatus) => void): Unsubscribe;
+  watchStatus(
+    intervalMs: number,
+    onChange: (status: SunmiPrinterStatus) => void,
+    onError?: (error: unknown) => void,
+  ): Unsubscribe;
 }
 ```
 
 ## `getStatus()`
 
-Trả về một trong các giá trị chuỗi `SunmiPrinterStatus` ở trên — **không phải** một object dạng cặp
-`code`/`message`. `'ready'` nghĩa là hoạt động bình thường; phần còn lại bao gồm lỗi liên lạc, sự cố phần cứng
-giấy/nắp/dao cắt, và các cảnh báo. Một số giá trị (đã chú thích ở trên) chỉ xảy ra trên các model máy in dùng
-công nghệ laser của Sunmi, và `'warnPickPaper'` chỉ xảy ra trên thiết bị có cảm biến khi một nhãn đã in chưa
-được lấy ra.
+Trả về một trong các chuỗi trạng thái ở trên — chỉ là một chuỗi, không phải một object. Trên một máy in nhiệt
+thông thường, bạn chủ yếu gặp vài giá trị: `'ready'` (ổn cả), `'offline'`, `'commError'`, `'errPaperOut'` (hết
+giấy), `'errCover'` (mở nắp), và `'errCutter'`. Danh sách dài về hộp mực, trống, thùng mực chỉ xuất hiện trên
+các máy in laser của Sunmi, còn `'warnPickPaper'` chỉ có trên thiết bị có cảm biến nhãn, khi một nhãn đã in chưa
+được lấy đi.
 
 ## `getInfo(key)` / `getAccessoryInfo(key)`
 
-`getInfo(key)` đọc một trường thông tin máy in đơn lẻ — `'id'`, `'name'`, `'version'`, `'distance'`, `'cutter'`,
-`'hot'`, `'density'`, `'type'`, `'paper'`, hoặc `'gray'`. `getAccessoryInfo(key)` đọc cùng loại trường
-(`'id'` / `'name'` / `'version'`) nhưng từ một phụ kiện đang gắn kèm thay vì từ chính máy in. Cả hai đều trả về
-`string | null` — `null` khi trường đó không khả dụng.
+`getInfo(key)` đọc một mẩu thông tin về máy in — `'name'`, `'version'`, `'paper'`, `'density'`, v.v.
+`getAccessoryInfo(key)` thì đọc `'id'` / `'name'` / `'version'` từ một phụ kiện đang gắn kèm. Cả hai đều trả về
+một chuỗi, hoặc `null` khi thông tin đó không có.
 
 ```ts
 const name = await printer.getInfo('name');
 ```
 
-Mỗi lệnh gọi ở đây đều đi qua một lời gọi liên tiến trình (binder) của Android vào service PrinterX, nên cần
-tính đến việc nó chậm hơn một chút so với lệnh gọi method thông thường trong cùng tiến trình nếu bạn gọi trong
-một vòng lặp dày đặc.
+Mỗi lệnh gọi này đều đi hỏi máy in để lấy giá trị, nên nó chậm hơn một chút so với lệnh gọi hàm thông thường.
+Đừng đặt chúng trong một vòng lặp dày đặc.
 
-## `watchStatus(intervalMs, onChange)`
+## `watchStatus(intervalMs, onChange, onError?)`
 
-Polling `getStatus()` theo chu kỳ và chỉ gọi `onChange` khi trạng thái thực sự thay đổi, trả về một hàm huỷ
-đăng ký để dừng interval. Ưu tiên dùng cách này thay vì tự poll `getStatus()` trong vòng lặp:
+Kiểm tra trạng thái mỗi `intervalMs` mili-giây và chỉ gọi `onChange` khi nó thực sự thay đổi. Nếu một lần kiểm
+tra thất bại, `onError` được gọi (khi bạn có truyền vào) và việc kiểm tra vẫn tiếp tục. Nó trả về một hàm để bạn
+gọi khi muốn dừng. Nên dùng cách này thay vì tự gọi `getStatus()` trong vòng lặp:
 
 ```ts
 import { SunmiPrinter } from '@super-printer/sunmi';
@@ -67,7 +70,7 @@ let stopWatching: (() => void) | undefined;
 
 SunmiPrinter.discover({
   onDefaultPrinter: (printer) => {
-    stopWatching?.(); // dừng subscription trước đó — xem Callout bên dưới
+    stopWatching?.(); // dừng lần theo dõi trước đã — xem ghi chú bên dưới
     stopWatching = printer.watchStatus(2000, (status) => {
       console.log('trạng thái máy in:', status);
     });
@@ -75,20 +78,16 @@ SunmiPrinter.discover({
 });
 ```
 
-<Callout title="onDefaultPrinter có thể được gọi nhiều hơn 1 lần" type="warn">
-  `onDefaultPrinter` của [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) có thể được gọi lại khi danh
-  sách máy in của thiết bị thay đổi. Nếu gọi `watchStatus` ở đó mà không dừng subscription cũ trước, bạn sẽ có
-  nhiều interval cùng polling một máy in cùng lúc. Nên ưu tiên dùng hook
-  [`useSunmiStatus`](/vi/docs/sunmi/hooks) — hook này đã tự xử lý việc đó giúp bạn.
+<Callout title="onDefaultPrinter có thể chạy nhiều hơn một lần" type="warn">
+  `onDefaultPrinter` của [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) có thể chạy lại khi danh sách máy
+  in thay đổi. Nếu bạn gọi `watchStatus` ở đó mà không dừng lần theo dõi trước, bạn sẽ có vài bộ đếm giờ cùng
+  kiểm tra một máy in cùng lúc. Cách dễ nhất là dùng hook [`useSunmiStatus`](/vi/docs/sunmi/hooks) — hook này
+  lo hết chuyện đó cho bạn.
 </Callout>
 
-<Callout title="Dựa trên polling, chưa phải push, ở v1" type="info">
-  `watchStatus` polling ở bên dưới — chưa có listener sự kiện broadcast native nào được nối vào, nên thay đổi
-  trạng thái chỉ được nhận thấy ở lần poll tiếp theo, không phải ngay lúc nó xảy ra. Xem
-  [Giới hạn](/vi/docs/sunmi/limitations).
+<Callout title="Nó kiểm tra theo chu kỳ — không phải được đẩy cập nhật" type="info">
+  `watchStatus` hoạt động bằng cách kiểm tra theo chu kỳ, nên bạn biết được thay đổi ở lần kiểm tra kế tiếp,
+  không phải đúng khoảnh khắc nó xảy ra. Xem [Giới hạn](/vi/docs/sunmi/limitations).
 </Callout>
 
-## Lỗi
-
-`getStatus`, `getInfo`, và `getAccessoryInfo` đều có thể ném ra các loại lỗi riêng của package — xem
-[Lỗi](/vi/docs/sunmi/errors) để biết đầy đủ hệ thống phân cấp.
+Cả ba hàm cũng có thể ném lỗi nếu máy in báo có sự cố — xem [Lỗi](/vi/docs/sunmi/errors).

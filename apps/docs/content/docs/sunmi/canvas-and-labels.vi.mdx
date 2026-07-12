@@ -1,14 +1,12 @@
 ---
-title: Canvas & nhãn (Canvas & labels)
-description: API canvas của SunmiPrinter dùng để in nhãn (label) và in trên giấy có vạch đen (black-mark) — text, mã vạch, mã QR, hình ảnh, và hình khối, đặt theo toạ độ.
+title: Canvas & nhãn
+description: In nhãn — đặt text, mã vạch, mã QR, hình ảnh, và hình khối vào các vị trí cố định.
 ---
 
-API canvas là một bề mặt vẽ có toạ độ, không phải một luồng từ trên xuống dưới như [in theo
-dòng](/vi/docs/sunmi/line-printing) — bạn đặt text, mã vạch, mã QR, hình ảnh, và các vùng tô tại toạ độ cụ thể
-nằm ngay trong style object của từng phần tử, rồi đẩy toàn bộ ra như một print job. Đây là cách in nhãn/tem hoạt
-động: các trường ở vị trí cố định trên một nhãn kích thước cố định, thay vì nội dung hoá đơn cuộn dài. Cũng
-giống in theo dòng, tất cả đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinter`](/vi/docs/sunmi/discovery).
+Chế độ canvas dùng để in nhãn. Thay vì một tờ hoá đơn cuộn từ trên xuống, bạn đặt từng phần — một đoạn text,
+một mã vạch, một mã QR, một tấm ảnh, một hình khối — vào đúng vị trí trên một nhãn có kích thước cố định, rồi in
+cả nhãn một lượt. Mọi hàm ở đây đều chạy trên một máy in bạn lấy từ [tìm máy in](/vi/docs/sunmi/discovery) hoặc
+từ [hook](/vi/docs/sunmi/hooks).
 
 ```ts
 class SunmiPrinter {
@@ -26,46 +24,44 @@ class SunmiPrinter {
 
 ## `initCanvas(style)`
 
-Bắt đầu một canvas mới, loại bỏ mọi thứ đã vẽ lên canvas trước đó mà chưa được đẩy ra bằng `printCanvas`.
-`style` (`SunmiCanvasStyle`) mang `width`/`height` của canvas (tính bằng dot của máy in) cùng với `align`,
-`renderColor`, `posX`, `posY`, `reverse`, `mirror`, `back`, và `tear` — không có cặp tham số `(width, height)`
-riêng biệt nào.
+Bắt đầu một nhãn mới, trống, bỏ đi mọi thứ đã vẽ trên nhãn trước mà bạn chưa in. `style` (`SunmiCanvasStyle`)
+đặt `width`/`height` của nhãn (tính bằng dot của máy in) cùng với `align`, `renderColor`, `posX`, `posY`,
+`reverse`, `mirror`, `back`, và `tear`. Không có tham số `(width, height)` riêng.
 
-## Các method `render*`
+## Các hàm `render*`
 
-`renderText`, `renderBarcode`, `renderQrCode`, `renderImage`, và `renderArea` mỗi hàm đặt một nội dung lên canvas
-hiện tại — không hàm nào chạm tới máy in ngay lập tức, chúng chỉ thay đổi canvas đang giữ trong bộ nhớ. Vị trí
-không phải là một tham số `(x, y)` riêng: mỗi kiểu style tự mang các trường `posX`/`posY` tuỳ chọn dành riêng
-cho chế độ canvas (`SunmiBitmapStyle` của `renderImage` và `SunmiAreaStyle` của `renderArea` không có `rotate`;
-`SunmiTextStyle`, `SunmiBarcodeStyle`, và `SunmiQrStyle` đều nhận thêm `rotate` cho canvas).
+`renderText`, `renderBarcode`, `renderQrCode`, `renderImage`, và `renderArea` mỗi hàm thêm một phần nội dung
+vào nhãn bạn đang dựng. Không hàm nào tự in ra gì cả — chưa có gì được in cho tới khi bạn gọi `printCanvas`.
 
-- **`renderText(text, style)`** — `style` (`SunmiTextStyle`) là **bắt buộc** ở đây và ở `renderArea`, khác với
-  `renderBarcode`/`renderQrCode`/`renderImage`, nơi `style` là tuỳ chọn.
-- **`renderBarcode(code, style?)`** / **`renderQrCode(text, style?)`** — dùng chung kiểu `SunmiBarcodeStyle` /
-  `SunmiQrStyle` với in theo dòng; các trường `posX`/`posY`/`rotate` của chúng chỉ áp dụng ở chế độ canvas.
-  Giá trị của `SunmiBarcodeStyle.readable` mang ý nghĩa khác ở đây so với [in theo dòng](/vi/docs/sunmi/line-printing)
-  — `'posOne'`/`'posTwo'`/`'posThree'` đặt chữ đọc được ở vị trí dưới-trái/dưới-giữa/dưới-phải của mã vạch trong
-  chế độ canvas, không phải trên/dưới/cả hai như ở chế độ dòng.
-- **`renderImage(imageUri, style?)`** — `imageUri` là một đường dẫn `file://`, URI `content://` của Android,
-  hoặc URL `http(s)://`, giống `printImage` của in theo dòng — xem [Làm việc với
-  ảnh](/vi/docs/sunmi/usage#làm-việc-với-ảnh) ở trang Sử dụng.
-- **`renderArea(style)`** — vẽ một hình được tô hoặc có viền thay vì nội dung: `style` (`SunmiAreaStyle`) là
-  **bắt buộc** và trường `shape` của nó (`'rectFill' | 'rectWhite' | 'rectReverse' | 'box' | 'circle' | 'oval' |
-  'path'`) cũng bắt buộc. `width`/`height`/`posX`/`posY` định vị trí và kích thước; `endX`/`endY` chỉ áp dụng
-  cho shape `'path'` (điểm cuối của đoạn thẳng); `thick` là độ dày nét vẽ (mặc định `1`).
+Bạn không truyền vị trí bằng một tham số `(x, y)` riêng. Thay vào đó, `style` của mỗi phần tử tự mang `posX` /
+`posY` của nó. Hầu hết các style cũng nhận `rotate`; riêng style ảnh và style vùng thì không.
+
+- **`renderText(text, style)`** — `style` là **bắt buộc** ở đây (và ở `renderArea`). Với
+  `renderBarcode`/`renderQrCode`/`renderImage`, `style` là tuỳ chọn.
+- **`renderBarcode(code, style?)`** / **`renderQrCode(text, style?)`** — dùng chung `SunmiBarcodeStyle` /
+  `SunmiQrStyle` với in theo dòng, nhưng `posX`/`posY`/`rotate` chỉ áp dụng trên nhãn. Một điều cần lưu ý:
+  `SunmiBarcodeStyle.readable` ở đây mang ý nghĩa khác — `'posOne'`/`'posTwo'`/`'posThree'` đặt chữ đọc được ở
+  dưới-trái/dưới-giữa/dưới-phải của mã vạch, không phải trên/dưới như ở chế độ dòng.
+- **`renderImage(imageUri, style?)`** — `imageUri` là đường dẫn `file://`, URI `content://` của Android, hoặc
+  URL `http(s)://`, giống `printImage` của in theo dòng — xem [In một tấm ảnh](/vi/docs/sunmi/usage#in-một-tấm-ảnh).
+- **`renderArea(style)`** — vẽ một hình khối thay vì nội dung. `style` (`SunmiAreaStyle`) là **bắt buộc**, và
+  trường `shape` của nó (`'rectFill' | 'rectWhite' | 'rectReverse' | 'box' | 'circle' | 'oval' | 'path'`) cũng
+  vậy. `width`/`height`/`posX`/`posY` đặt vị trí và kích thước; `endX`/`endY` chỉ áp dụng cho `'path'` (điểm cuối
+  của đoạn thẳng); `thick` là độ dày nét (mặc định `1`).
 
 ## `printCanvas(copies?)`
 
-Đẩy canvas hiện tại ra máy in như một job duy nhất, in `copies` bản (mặc định `1`). `copies` phải `>= 1` —
-truyền `0` hoặc số âm sẽ ném `RangeError` ngay lập tức, trước khi có bất kỳ lệnh gọi native nào:
+In nhãn bạn vừa dựng, `copies` bản (mặc định `1`). `copies` phải `>= 1` — truyền `0` hoặc số âm sẽ ném
+`RangeError` ngay lập tức, trước khi có gì tới được máy in:
 
 ```ts
 await printer.printCanvas(0); // ném RangeError: copies phải >= 1
 ```
 
-## Cách dùng
+## Một nhãn đơn giản
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 import type { SunmiPrinter } from '@super-printer/sunmi';
 
@@ -85,16 +81,15 @@ function PrintLabelButton() {
 }
 ```
 
-<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
-  `printLabel` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
-  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
-  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
-  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
+<Callout title="Hãy in khi bấm nút, đừng in lúc đang dò tìm" type="warn">
+  `printLabel` được gọi từ một nút bấm ở trên, không phải từ bên trong `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery). Callback đó có thể chạy nhiều hơn một lần khi danh sách
+  máy in thay đổi, nên in ở đó sẽ in lại mỗi lần. Xem [Sử dụng](/vi/docs/sunmi/usage) để biết thêm.
 </Callout>
 
-<Callout title="Yêu cầu chế độ label/black-mark" type="warn">
-  API canvas chỉ in đúng khi bản thân máy in đã được chuyển sang chế độ nhãn (black-mark) — package này không tự
-  chuyển chế độ giúp bạn. Chuyển chế độ qua cài đặt hệ thống của thiết bị, hoặc bằng code với
-  [`SunmiPrinter.openSystemSettings('type')`](/vi/docs/sunmi/discovery). In canvas khi máy in vẫn đang
-  ở line mode sẽ cho ra kết quả không dùng được.
+<Callout title="Máy in phải ở chế độ nhãn" type="warn">
+  In canvas chỉ ra đúng khi bản thân máy in đã được chuyển sang chế độ nhãn (đôi khi gọi là chế độ black-mark).
+  Thư viện không tự chuyển giúp bạn — hãy chuyển trong cài đặt hệ thống của thiết bị, hoặc bằng code với
+  [`SunmiPrinter.openSystemSettings('type')`](/vi/docs/sunmi/discovery). In canvas khi máy in vẫn đang ở line
+  mode sẽ cho ra kết quả không dùng được.
 </Callout>

@@ -3,19 +3,25 @@ title: Limitations
 description: What @super-printer/sunmi doesn't do yet, and one non-SDK alternative worth knowing about.
 ---
 
-A few gaps in the current (v1) scope of this package, so they don't come as a surprise:
+A couple of things this package (v1) doesn't do yet — so they don't catch you by surprise.
 
-- **No push-based status events yet.** Android's native status broadcast intents (paper-out, cover-open, and
-  similar) aren't wired up to a JS event stream. Use [`watchStatus()`](/docs/sunmi/status-and-errors) polling
-  instead of expecting an `onStatusChange`-style listener.
-- **Canvas/label mode isn't switched automatically.** [Canvas printing](/docs/sunmi/canvas-and-labels) requires
-  the printer to already be in label (black-mark) mode. This package doesn't flip that mode for you — the app
-  or the end user has to switch it first, via system settings or
-  [`SunmiPrinter.openSystemSettings('type')`](/docs/sunmi/discovery).
+## Will my app be notified the instant the printer runs out of paper?
 
-<Callout title="Did you know: a non-SDK alternative exists" type="info">
-  For simple ESC/POS-only use cases, Sunmi's built-in printer also shows up as a virtual Bluetooth device named
-  **"InnerPrinter"** in the OS Bluetooth settings. Any app can pair with it and print over plain Bluetooth SPP,
-  which parses ESC/POS by default (switchable to TSPL) — no PrinterX SDK, and no `@super-printer/sunmi`,
-  involved at all. It's a genuinely separate integration path, not something this package wraps or exposes.
+Not yet. Android can announce events like paper-out or cover-open, but this package doesn't turn those into
+JavaScript events you can subscribe to. Instead, check the status on a timer with
+[`watchStatus()`](/docs/sunmi/status-and-errors) (or the [`useSunmiStatus`](/docs/sunmi/hooks) hook). There's no
+`onStatusChange`-style listener to wait on.
+
+## Do I need to switch the printer into label mode myself?
+
+Yes. [Canvas / label printing](/docs/sunmi/canvas-and-labels) only works once the printer is already in label
+(black-mark) mode, and this package won't switch it for you. The app or the user has to switch it first —
+through the device's system settings, or with
+[`SunmiPrinter.openSystemSettings('type')`](/docs/sunmi/discovery).
+
+<Callout title="Good to know: a non-SDK alternative" type="info">
+  For simple receipt printing, Sunmi's built-in printer also shows up as a virtual Bluetooth device called
+  **"InnerPrinter"** in the phone's Bluetooth settings. Any app can pair with it and print over plain Bluetooth,
+  which understands ESC/POS commands by default (and can switch to TSPL). That path doesn't use Sunmi's SDK or
+  `@super-printer/sunmi` at all — it's a completely separate way to print, not something this package wraps.
 </Callout>

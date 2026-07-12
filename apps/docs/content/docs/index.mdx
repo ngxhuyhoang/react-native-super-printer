@@ -3,38 +3,57 @@ title: Introduction
 description: A React Native printing library for Sunmi POS hardware.
 ---
 
-**react-native-super-printer** is a React Native library (Android + iOS) for printing to Sunmi's built-in POS
-hardware — thermal receipts and canvas/label printing. Support for other printer brands over Bluetooth Classic
-or Bluetooth LE is planned but not built yet.
+**react-native-super-printer** lets your React Native app print receipts and labels on Sunmi POS devices —
+the all-in-one Android terminals that have a printer built right into the body, like the Sunmi V2S.
 
-New here? Start with [Getting Started](/docs/getting-started) for how to install and print your first receipt.
+For now it supports Sunmi hardware only, and only on Android. Support for other printer brands over Bluetooth
+is planned, but not built yet.
 
-## Why split into packages
+The whole idea fits in one screen — get the printer, then print when the user taps a button:
 
-`react-native-super-printer` is a set of small packages under the `@super-printer/*` scope, the same way
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+
+  return (
+    <Button
+      title="Print receipt"
+      disabled={!defaultPrinter}
+      onPress={() =>
+        defaultPrinter!.transaction(async () => {
+          await defaultPrinter!.initLine({ align: 'center' });
+          await defaultPrinter!.printText('Hello!');
+          await defaultPrinter!.feedAndCut();
+        })
+      }
+    />
+  );
+}
+```
+
+Ready to try it? Head to [Getting Started](/docs/getting-started) to install and print your first receipt.
+
+## One package per printer type
+
+`react-native-super-printer` isn't one big package. It's a small family of packages under the
+`@super-printer/*` name — one for each kind of printer — the same way
 [`@react-navigation/*`](https://reactnavigation.org) and [`@react-native-firebase/*`](https://rnfirebase.io)
-are split, instead of one single package. Each printer type gets its own package with its own native code —
-so once Bluetooth support ships, an app that only prints to Sunmi hardware still won't compile Bluetooth code
-or ask for Bluetooth permissions.
+split their features into separate packages.
+
+Why do it this way? So your app only ships the code it actually uses. If you only print to a Sunmi device,
+your app never bundles Bluetooth code or asks the user for a Bluetooth permission it doesn't need.
 
 <Cards>
-  <Card title="@super-printer/sunmi" href="/docs/sunmi" description="Full wrapper for Sunmi's built-in Android printers." />
+  <Card title="@super-printer/sunmi" href="/docs/sunmi" description="Print to Sunmi's built-in Android printer." />
 </Cards>
 
-## Architecture
-
-Every package is a native [Nitro Modules](https://nitro.margelo.com) package, one per printer type
-(`@super-printer/sunmi` today; `@super-printer/ble` and `@super-printer/bluetooth-classic` planned next). Each
-package has its own API and its own error types, with nothing shared between them — different printer hardware
-supports different things, so each package's shape reflects what that hardware actually offers.
-`@super-printer/sunmi`, for example, works by discovery: call `SunmiPrinter.discover(...)` to find and get a
-printer instance, with no manual connect/disconnect step. `bluetooth-classic` will be Android-only — iOS
-doesn't support that Bluetooth mode for accessories without Apple's own certification.
-
-Every package installs and works standalone — pick exactly the native package(s) your app needs.
+Each package installs on its own — you pick only the one(s) your app needs.
 
 ## Project status
 
-This library is under active development. `@super-printer/sunmi` is implemented and ready to use;
-`@super-printer/ble` and `@super-printer/bluetooth-classic` are still being built. Check the
-[GitHub repository](https://github.com/super-printer/react-native-super-printer) for current progress.
+`@super-printer/sunmi` is finished and ready to use. Bluetooth support (`@super-printer/ble` and
+`@super-printer/bluetooth-classic`) is still being built. Follow progress on the
+[GitHub repository](https://github.com/super-printer/react-native-super-printer).

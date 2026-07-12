@@ -1,44 +1,17 @@
 ---
 title: Discovery & settings
-description: Finding available Sunmi printers and configuring device-wide printer settings.
+description: Find the Sunmi printers on a device, and change device-wide printer settings.
 ---
 
-Discovery and device-wide settings are static methods directly on `SunmiPrinter` — there's no separate class for
-them. `SunmiPrinter.discover(...)` surfaces PrinterX's printer list (the built-in printer, plus any
-LAN/Bluetooth/USB printer the user has added under the device's **Settings > SunmiPrinter**) as
-[`SunmiPrinter`](/docs/sunmi/line-printing) instances — the same class, used here on its static side. The
-remaining static methods configure a handful of printer settings that live outside any single connection.
+**Discovery** is how you find the printers on a device. **Settings** change device-wide options like how dark
+the print is. Both start from `SunmiPrinter` directly — `SunmiPrinter.discover(...)` to find printers,
+`SunmiPrinter.setDensity(...)` and friends to change settings.
 
-```ts
-interface SunmiDiscoveryHandlers {
-  onDefaultPrinter?: (printer: SunmiPrinter) => void;
-  onPrinters?: (printers: SunmiPrinter[]) => void;
-}
+## Finding printers
 
-class SunmiPrinter {
-  // Static side shown here — see other pages for instance methods (printText, printBarcode, ...).
-  static discover(handlers: SunmiDiscoveryHandlers): Unsubscribe;
-
-  static setLogging(enabled: boolean, tag?: string): void;
-  static openSystemSettings(item: SunmiSettingItem): Promise<boolean>;
-  static setDensity(density: SunmiDensity): Promise<void>;
-  static setFontType(fontType: SunmiFontType): Promise<void>;
-  static setSpeed(speed: SunmiSpeed): Promise<void>;
-  static setAlert(enabled: boolean): Promise<void>;
-  static setBootAlert(enabled: boolean): Promise<void>;
-}
-```
-
-<Callout title="This is the only way to get a SunmiPrinter instance" type="info">
-  `SunmiPrinter` has no public constructor exported from this package — the only way to obtain a bound instance
-  is via `onDefaultPrinter` / `onPrinters` in `SunmiPrinter.discover(...)` below. See
-  [Line printing](/docs/sunmi/line-printing) and the other API reference pages for what you can do with the
-  instance once you have it.
-</Callout>
-
-## `discover(handlers)`
-
-Begins watching the device's printer list and returns an unsubscribe function.
+Call `SunmiPrinter.discover(...)` with two callbacks. `onDefaultPrinter` hands you the device's main printer;
+`onPrinters` hands you the full list — the built-in printer plus any LAN, Bluetooth, or USB printer the user
+added under the device's **Settings > SunmiPrinter**. `discover` returns a function you call to stop watching.
 
 ```ts
 import { SunmiPrinter } from '@super-printer/sunmi';
@@ -53,38 +26,49 @@ const stop = SunmiPrinter.discover({
   },
 });
 
-// later
+// later, when you're done watching:
 stop();
 ```
 
-Both callbacks may fire more than once, at any time — the device's printer list changes live as the user adds
-or removes LAN/Bluetooth/USB printers from system settings, independent of anything your app does.
+Both callbacks can fire more than once, at any time — the printer list changes live as the user adds or
+removes printers in system settings, no matter what your app is doing. That's exactly why you print from a
+button, not from inside these callbacks.
 
-`printer.id` is a stable identifier for that printer *on this device only* (it's not portable across devices);
-for a human-readable label, read it with [`printer.getInfo('name')`](/docs/sunmi/status-and-errors) — `SunmiPrinter`
-itself has no `name` property.
+`printer.id` identifies a printer on this one device (it's not the same value on another device). For a name
+you can show the user, read [`printer.getInfo('name')`](/docs/sunmi/status-and-errors) — there's no
+`printer.name`.
+
+<Callout title="This is the only way to get a printer" type="info">
+  You never create a `SunmiPrinter` yourself. The only way to get one is from `onDefaultPrinter` / `onPrinters`
+  here — or from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, which wraps this for you. Once you
+  have a printer, see [Line printing](/docs/sunmi/line-printing) and the other pages for what it can do.
+</Callout>
 
 ## Device settings
 
-The remaining static methods configure the printer at the device level, not per-connection — they affect every
-app on the device that prints through PrinterX, not just yours.
+These change the printer at the device level — they affect every app on the device that prints, not just
+yours. Each one returns a promise.
 
-- **`setLogging(enabled, tag?)`** — toggle PrinterX's own debug logging. `tag` defaults to `'[PrinterX]'`.
-- **`openSystemSettings(item)`** — jump straight to a specific screen in the system printer settings UI instead
-  of asking the user to navigate there manually. `item` is one of `'type'` (switch between line/label/black-mark
-  mode), `'density'`, `'paper'`, `'font'`, or `'all'`. Resolves to a boolean indicating whether the settings
-  screen was opened. Requires the device's print service to be version 6.6.32 or later.
-- **`setDensity(density)`** — print darkness, one of the 13 steps `'p70'` through `'p130'` in increments of 5
-  (70%–130%).
-- **`setFontType(fontType)`** — the built-in font used for line-mode text: `'default'`, `'sunmiFont1'`,
+- **`setDensity(density)`** — how dark the print is, from `'p70'` (lightest) to `'p130'` (darkest), in steps
+  of 5.
+- **`setFontType(fontType)`** — the built-in font for line-mode text: `'default'`, `'sunmiFont1'`,
   `'sunmiFont2'`, or `'sunmiFont3'`.
-- **`setSpeed(speed)`** — print speed, one of `'low'`, `'medium'`, `'high'`. Financial Sunmi devices only —
-  rejects with `SunmiCapabilityError` on other hardware.
-- **`setAlert(enabled)`** — audible alert on events like paper-out.
-- **`setBootAlert(enabled)`** — audible alert on device boot.
+- **`setSpeed(speed)`** — `'low'`, `'medium'`, or `'high'`. Financial Sunmi devices only; other hardware
+  rejects with `SunmiCapabilityError`.
+- **`setAlert(enabled)`** — beep on events like paper running out.
+- **`setBootAlert(enabled)`** — beep when the device boots.
+- **`setLogging(enabled, tag?)`** — turn on the printer service's debug logging. `tag` defaults to
+  `'[PrinterX]'`.
+- **`openSystemSettings(item)`** — open a specific screen of the system printer settings for the user:
+  `'type'` (switch between receipt mode and label/black-mark mode), `'density'`, `'paper'`, `'font'`, or
+  `'all'`. Resolves to whether the screen opened.
 
-<Callout title="Print service version" type="warn">
-  `setDensity`, `setFontType`, `setSpeed`, `setAlert`, and `setBootAlert` require the device's print service to
-  be version 6.11.23 or later. Calling them against an older print service rejects — see
-  [Errors](/docs/sunmi/errors) if you need to branch on device capability at runtime.
+```ts
+await SunmiPrinter.setDensity('p110'); // a little darker than the default
+```
+
+<Callout title="Needs a recent print service" type="warn">
+  `setDensity`, `setFontType`, `setSpeed`, `setAlert`, and `setBootAlert` need the device's print service to be
+  version 6.11.23 or newer (`openSystemSettings` needs 6.6.32 or newer). On older versions the call is
+  rejected — catch it if you need to adapt at runtime. See [Errors](/docs/sunmi/errors).
 </Callout>

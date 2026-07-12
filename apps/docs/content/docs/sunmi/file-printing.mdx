@@ -1,11 +1,12 @@
 ---
 title: File printing
-description: Printing PDF/JPEG files directly to specific supported external printer models.
+description: Send a whole PDF or JPEG file straight to a supported external printer.
 ---
 
-`printer.printFile` submits a file directly to the print service, as opposed to sending line/canvas commands —
-this is the closest thing this package has to a job-based print API. It's an **instance** method on a
-`SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
+Sometimes you already have a finished file to print — a PDF invoice, or a JPEG — and you just want to send it as
+it is. That's what `printFile` does: it hands the whole file to the printer, instead of you building the page
+line by line. It works on a printer you got from [discovery](/docs/sunmi/discovery) or the
+[hook](/docs/sunmi/hooks).
 
 ```ts
 interface SunmiFileStyle {
@@ -29,25 +30,26 @@ class SunmiPrinter {
 
 ## `path`
 
-Accepts three forms:
+Can be any of three forms:
 
-- a local absolute file path (`/storage/emulated/0/Download/invoice.pdf`)
-- a network URL (`https://example.com/invoice.pdf`)
-- a local content URI (`content://...`)
+- a local file path (`/storage/emulated/0/Download/invoice.pdf`)
+- a web URL (`https://example.com/invoice.pdf`)
+- an Android content URI (`content://...`)
 
 ## `style`
 
-- **`copies`** — number of copies to print. Default `1`.
-- **`duplex`** — a `SunmiFileDuplex`: `'single'`, `'doubleShort'`, or `'doubleLong'` (short-edge vs. long-edge
-  double-sided printing). Not a boolean.
+- **`copies`** — how many copies to print. Default `1`.
+- **`duplex`** — a `SunmiFileDuplex`: `'single'`, `'doubleShort'`, or `'doubleLong'` (single-sided, or
+  double-sided flipped on the short or long edge). It's not a boolean.
 - **`rotate`** — a `SunmiCanvasRotate`: `'rotate0'`, `'rotate90'`, `'rotate180'`, or `'rotate270'`. Default
   `'rotate0'`.
-- **`collate`** — for multi-copy PDF jobs, print one full copy at a time instead of collating by page.
-- **`startPage`** / **`endPage`** — page range, `0`-indexed; `0` means the first/last page respectively.
+- **`collate`** — for a multi-copy PDF, print one full copy at a time instead of grouping by page.
+- **`startPage`** / **`endPage`** — the page range, counting from `0`; `0` means the first (or last) page.
 
 ## Usage
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 import type { SunmiPrinter } from '@super-printer/sunmi';
 
@@ -66,16 +68,15 @@ function PrintInvoiceButton() {
 }
 ```
 
-<Callout title="Trigger printing on a user action, not the discovery callback" type="warn">
-  `printInvoice` is called from a button press above, not directly from
-  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter` — that callback can fire more than
-  once as the device's printer list changes, so printing there would re-print every time it does. See
-  [Usage](/docs/sunmi/usage) for more on this pattern.
+<Callout title="Print on a button press, not while discovering" type="warn">
+  `printInvoice` is called from a button above, not from inside
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter`. That callback can run more than once as
+  the printer list changes, so printing there would reprint every time. See [Usage](/docs/sunmi/usage) for more.
 </Callout>
 
-<Callout title="Supported printer models only" type="warn">
-  `printFile` only works with a specific set of external PDF/JPEG printer models connected to the device:
-  **PANTUM P3017D**, **PANTUM CP1100**, **PANTUM BP5126DN**, and **HPRT U100**. Sunmi's own built-in thermal
-  printer does not support file printing — use [line printing](/docs/sunmi/line-printing) or
+<Callout title="Only works with certain external printers" type="warn">
+  `printFile` needs one of a specific set of external PDF/JPEG printers connected to the device: **PANTUM
+  P3017D**, **PANTUM CP1100**, **PANTUM BP5126DN**, or **HPRT U100**. Sunmi's own built-in thermal printer can't
+  print files — use [line printing](/docs/sunmi/line-printing) or
   [canvas printing](/docs/sunmi/canvas-and-labels) for that.
 </Callout>

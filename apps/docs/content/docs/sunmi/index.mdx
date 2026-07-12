@@ -1,41 +1,42 @@
 ---
-title: Getting Started
+title: Overview
 description: Print receipts and labels on Sunmi's Android POS devices, like the Sunmi V2S.
 ---
 
-If you have a Sunmi POS device with a built-in printer, like the Sunmi V2S, `@super-printer/sunmi` talks
-straight to it. It wraps Sunmi's own Android **PrinterX** SDK (`com.sunmi:printerx`) under the hood.
+If you have a Sunmi POS device with a built-in printer, like the Sunmi V2S, `@super-printer/sunmi` prints
+straight to it — no extra hardware, no separate driver to set up. It talks to Sunmi's own printer software for
+you.
 
 ```package-install
 @super-printer/sunmi
 ```
 
-## What it can do
+## What you can do
 
-Get a `SunmiPrinter` instance from [`SunmiPrinter.discover(...)`](/docs/sunmi/discovery), or from the
-[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) React hook if you're inside a component. Then you can:
+First, get a printer. Inside a React component, the easiest way is the
+[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook. Outside one, use
+[`SunmiPrinter.discover(...)`](/docs/sunmi/discovery). Once you have a printer, you can:
 
-- Print a receipt line by line — text, barcodes, QR codes, images. See
+- **Print a receipt, line by line** — text, barcodes, QR codes, and images, top to bottom. See
   [Line printing](/docs/sunmi/line-printing).
-- Print on a label at fixed x/y positions instead of scrolling top to bottom — same content types. See
+- **Print a label** — place text and images at fixed positions instead of a scrolling receipt. See
   [Canvas & labels](/docs/sunmi/canvas-and-labels).
-- Print a file
-- Check the printer's status
-- Open the cash drawer
-- Control the customer-facing LCD screen some Sunmi devices have — it can show text or an image
+- **Print a file** — send a PDF or image straight to the printer. See [File printing](/docs/sunmi/file-printing).
+- **Check the printer's status** — out of paper, cover open, overheated, and so on. See
+  [Status](/docs/sunmi/status-and-errors).
+- **Open the cash drawer** — pop a drawer wired to the printer. See [Cash drawer](/docs/sunmi/cash-drawer).
+- **Show text on the customer display** — the small second screen some Sunmi devices have. See
+  [LCD](/docs/sunmi/lcd).
 
-<Callout title="Don't print inside the discovery callback" type="warn">
-  `onDefaultPrinter`/`onPrinters` — the callbacks you pass to `SunmiPrinter.discover(...)` — can fire more than
-  once. Sunmi pushes a fresh callback in real time whenever a printer is added, removed, or reconfigured. Print
-  directly inside that callback, and the job repeats every time it fires, not just once. The safe pattern:
-  store the printer instance from discovery in state, then trigger printing separately, from a user action like
-  a button tap. Full example on the [Usage](/docs/sunmi/usage) page.
+<Callout title="Print when the user taps — not while discovering" type="warn">
+  The printer you get from `SunmiPrinter.discover(...)` (or from the hook) can refresh more than once — Sunmi
+  updates it whenever a printer is plugged in, removed, or reconfigured. If you print from inside that step,
+  the same receipt prints again every time it refreshes. Instead, save the printer and print from a button
+  tap. Every example in these pages follows that pattern.
 </Callout>
 
 <Callout title="Android only" type="warn">
-  Sunmi doesn't make iOS hardware, so the PrinterX SDK has no iOS version at all. On iOS, every static method
-  on `SunmiPrinter` (`discover`, `setLogging`, `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`,
-  `setAlert`, `setBootAlert`) throws `SunmiPlatformNotSupportedError` immediately, before touching any native
-  code. Since `discover()` is the only way to ever get a `SunmiPrinter` instance, no instance method can ever
-  run on iOS either — there's simply never an instance to call one on.
+  Sunmi only makes Android devices, so `@super-printer/sunmi` runs on Android only. On iOS, every call throws
+  `SunmiPlatformNotSupportedError` right away. If your app also builds for iOS, guard your printing code so it
+  only runs on Android. See [Errors](/docs/sunmi/errors).
 </Callout>

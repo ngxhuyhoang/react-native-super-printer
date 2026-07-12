@@ -1,12 +1,12 @@
 ---
 title: LCD
-description: Điều khiển màn hình LCD hướng khách hàng trên phần cứng Sunmi được hỗ trợ — text, hình ảnh, và số lớn.
+description: Điều khiển màn hình hướng khách hàng trên phần cứng Sunmi được hỗ trợ — text, hình ảnh, và số lớn.
 ---
 
-Một số thiết bị Sunmi có một màn hình thứ hai hướng về phía khách hàng (thường hiển thị tổng tiền trong lúc
-thanh toán), tách biệt với màn hình chính. Đây là các method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinter`](/vi/docs/sunmi/discovery), và điều khiển hai màn hình vật lý khác nhau tuỳ theo
-method:
+Một số thiết bị Sunmi có một màn hình thứ hai hướng về phía khách hàng, tách biệt với màn hình chính — thường
+để hiển thị tổng tiền trong lúc thanh toán. Các hàm này chạy trên một máy in bạn lấy từ
+[tìm máy in](/vi/docs/sunmi/discovery) hoặc từ [hook](/vi/docs/sunmi/hooks), và điều khiển hai loại màn hình
+vật lý khác nhau tuỳ theo hàm:
 
 ```ts
 class SunmiPrinter {
@@ -23,32 +23,31 @@ class SunmiPrinter {
 
 ## `lcdWakeAndInit()`
 
-Đánh thức và khởi tạo màn hình khách hàng — bên trong, hàm này gọi tuần tự `lcdConfig('wake')` rồi
-`lcdConfig('init')`, vì tài liệu của chính Sunmi yêu cầu "wake, rồi init" trước bất kỳ lệnh gọi `lcd*` nào khác.
-Gọi một method `lcd*` khác trước là hành vi không xác định trên màn hình, không đơn thuần là no-op.
+Đánh thức màn hình khách hàng và chuẩn bị sẵn sàng. Hãy gọi nó **trước mọi hàm `lcd*` khác** — tài liệu của
+chính Sunmi yêu cầu "wake, rồi init" trước tiên (bên trong, hàm này chạy `lcdConfig('wake')` rồi
+`lcdConfig('init')`). Bỏ qua bước này thì các lệnh gọi sau có thể hoạt động thất thường.
 
 ## `lcdConfig(command)`
 
-Gửi một lệnh cấu hình thô: `'init'`, `'wake'`, `'sleep'`, hoặc `'clear'` (`SunmiLcdCommand`).
+Gửi một lệnh điều khiển màn hình ở mức thấp: `'init'`, `'wake'`, `'sleep'`, hoặc `'clear'` (`SunmiLcdCommand`).
 
-## Màn hình chấm 128x40: text và hình ảnh
+## Màn hình chấm 128×40: text và hình ảnh
 
 Các hàm này điều khiển màn hình khách hàng dạng ma trận chấm trên **T1 MINI** và **T2 MINI**:
 
 - **`lcdShowText(text, size?, fill?)`** — hiển thị một dòng text. `size` là cỡ chữ tính bằng px, từ `6` đến
-  `40`, mặc định `32`; độ dài text tối đa là `128 / size` ký tự. `fill` mặc định là `false`.
-- **`lcdShowTexts(text, align)`** — hiển thị nhiều dòng cùng lúc. `align[i]` cung cấp tỷ lệ giãn cách cho từng
-  dòng `text[i]`; hai mảng phải khớp nhau theo từng chỉ số.
-- **`lcdShowImage(imageUri)`** — hiển thị một hình ảnh raster. `imageUri` là một đường dẫn `file://`, URI
-  `content://` của Android, hoặc URL `http(s)://` (xem [Làm việc với ảnh](/vi/docs/sunmi/usage#làm-việc-với-ảnh) ở
-  trang Sử dụng); ảnh phải có kích thước **chính xác 128x40px**.
+  `40`, mặc định `32`; độ dài text tối đa vừa được là `128 / size` ký tự. `fill` mặc định là `false`.
+- **`lcdShowTexts(text, align)`** — hiển thị nhiều dòng cùng lúc. `align[i]` đặt giá trị giãn cách cho dòng
+  `text[i]`; hai mảng phải cùng độ dài.
+- **`lcdShowImage(imageUri)`** — hiển thị một tấm ảnh. `imageUri` là đường dẫn `file://`, URI `content://` của
+  Android, hoặc URL `http(s)://` (xem [In một tấm ảnh](/vi/docs/sunmi/usage#in-một-tấm-ảnh)); ảnh phải có kích
+  thước **chính xác 128×40px**.
 
 ## Màn hình đoạn (segment): `lcdShowDigital(digital)`
 
-Hiển thị chữ số cỡ lớn — kiểu hiển thị "số tiền cần thanh toán" thường thấy cho khách hàng lúc thanh toán. Hàm
-này điều khiển một màn hình **khác**, kiểu đoạn (segment), chỉ có trên **D3 MINI/PRO**, không phải màn hình
-chấm 128x40 ở trên. `digital` nhận `0`–`9`, `A`–`Z`, và `.`, tối đa **7 ký tự**; truyền chuỗi dài hơn sẽ ném
-`RangeError` ngay lập tức:
+Hiển thị chữ số cỡ lớn — kiểu "số tiền cần trả" thường thấy cho khách lúc thanh toán. Hàm này điều khiển một màn
+hình **khác**, kiểu số như máy tính bỏ túi, chỉ có trên **D3 MINI/PRO**, không phải màn hình chấm 128×40 ở trên.
+`digital` nhận `0`–`9`, `A`–`Z`, và `.`, tối đa **7 ký tự**; chuỗi dài hơn sẽ ném `RangeError` ngay lập tức:
 
 ```ts
 await printer.lcdShowDigital('12345678'); // ném RangeError: digital phải <= 7 ký tự
@@ -56,19 +55,28 @@ await printer.lcdShowDigital('12345678'); // ném RangeError: digital phải <= 
 
 ## Cách dùng
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+Hãy điều khiển màn hình từ chính logic của app bạn — khi tổng tiền thay đổi, hoặc từ một nút bấm:
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.lcdWakeAndInit();
-    await printer.lcdShowDigital('12.50');
-  },
-});
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
+
+async function showTotal(printer: SunmiPrinter) {
+  await printer.lcdWakeAndInit();
+  await printer.lcdShowDigital('12.50');
+}
+
+function ShowTotalButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Hiện tổng tiền" disabled={!defaultPrinter} onPress={() => showTotal(defaultPrinter!)} />
+  );
+}
 ```
 
 <Callout title="Chỉ một số phần cứng cụ thể" type="warn">
-  API LCD chỉ hoạt động trên phần cứng Sunmi có màn hình hướng khách hàng — **T1 MINI** và **T2 MINI** cho màn
-  hình chấm, và riêng **D3 MINI/PRO** cho màn hình đoạn dùng bởi `lcdShowDigital`. Trên mọi thiết
-  bị khác, các lệnh gọi `lcd*` đều bị reject với `SunmiCapabilityError` — xem [Lỗi](/vi/docs/sunmi/errors).
+  Các hàm LCD chỉ hoạt động trên phần cứng Sunmi có màn hình hướng khách hàng — **T1 MINI** và **T2 MINI** cho
+  màn hình chấm, và **D3 MINI/PRO** cho màn hình đoạn mà `lcdShowDigital` dùng. Trên mọi thiết bị khác, các lệnh
+  gọi `lcd*` sẽ thất bại với `SunmiCapabilityError` — xem [Lỗi](/vi/docs/sunmi/errors).
 </Callout>

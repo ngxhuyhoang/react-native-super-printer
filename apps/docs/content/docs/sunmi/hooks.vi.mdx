@@ -1,10 +1,10 @@
 ---
 title: Hooks
-description: useSunmiPrinterDiscovery và useSunmiStatus — React hook trên API khám phá và theo dõi trạng thái của Sunmi.
+description: useSunmiPrinterDiscovery và useSunmiStatus — React hook để tìm máy in và theo dõi trạng thái.
 ---
 
-`@super-printer/sunmi` có hook React riêng dưới một subpath `/hooks` tách biệt, nên import package chính
-không bao giờ kéo React vào module graph của bạn — chỉ khi import `@super-printer/sunmi/hooks` mới vậy.
+Nếu bạn làm với React — mà trong app React Native thì đúng là vậy — hai hook này là cách dễ nhất để làm việc
+với máy in. Import chúng từ `@super-printer/sunmi/hooks`.
 
 ```package-install
 @super-printer/sunmi
@@ -12,9 +12,11 @@ không bao giờ kéo React vào module graph của bạn — chỉ khi import `
 
 ## useSunmiPrinterDiscovery
 
-Bắt đầu [`SunmiPrinter.discover()`](/vi/docs/sunmi/discovery) khi mount, dừng lại khi unmount:
+Tìm các máy in trên thiết bị và giữ chúng luôn cập nhật. Nó bắt đầu khi component của bạn hiện lên màn hình và
+dừng khi component rời đi, nên bạn không phải tự quản lý việc đó.
 
-```ts
+```tsx
+import { Text } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 
 function SunmiPrinterList() {
@@ -29,16 +31,20 @@ function SunmiPrinterList() {
 }
 ```
 
-`printers`/`defaultPrinter` có thể cập nhật nhiều lần — thiết bị SUNMI đẩy cập nhật theo thời gian thực
-khi máy in được thêm, gỡ, hoặc cấu hình lại. `error` được set nếu bản thân việc bắt đầu discovery ném lỗi
-(ví dụ `SunmiPlatformNotSupportedError` trên iOS, vì Sunmi chỉ chạy Android).
+- **`defaultPrinter`** — máy in chính của thiết bị, hoặc `null` cho tới khi tìm thấy một cái. Đây là máy in bạn
+  dùng để in.
+- **`printers`** — tất cả máy in tìm được. Cả nó lẫn `defaultPrinter` đều có thể cập nhật nhiều hơn một lần, khi
+  máy in được thêm, gỡ, hoặc cấu hình lại.
+- **`error`** — được set nếu việc dò tìm còn không bắt đầu được, ví dụ `SunmiPlatformNotSupportedError` trên iOS.
 
 ## useSunmiStatus
 
-Poll [`SunmiPrinter.watchStatus()`](/vi/docs/sunmi/status-and-errors) theo một khoảng thời gian cho trước:
+Kiểm tra trạng thái máy in theo chu kỳ — tiện cho một nhãn "hết giấy" tự cập nhật liên tục.
 
-```ts
+```tsx
+import { Text } from 'react-native';
 import { useSunmiStatus } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
 function SunmiStatusBadge({ printer }: { printer: SunmiPrinter | null }) {
   const { status, error } = useSunmiStatus(printer, 5000);
@@ -46,5 +52,6 @@ function SunmiStatusBadge({ printer }: { printer: SunmiPrinter | null }) {
 }
 ```
 
-`status` giữ nguyên `null` cho tới khi lần poll đầu tiên hoàn tất, và reset về `null` mỗi khi `printer`
-thay đổi. Ngừng poll khi `printer` là `null` hoặc khi unmount.
+Tham số thứ hai là chu kỳ kiểm tra, tính bằng mili-giây — ở đây là mỗi 5 giây. `status` là `null` cho tới khi
+lần kiểm tra đầu tiên xong, và quay lại `null` mỗi khi `printer` thay đổi. Việc kiểm tra dừng khi component rời
+khỏi màn hình, hoặc khi `printer` là `null`.

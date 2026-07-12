@@ -1,7 +1,12 @@
 ---
-title: Ngăn kéo tiền (Cash drawer)
-description: Mở và truy vấn ngăn kéo tiền kết nối với máy in Sunmi.
+title: Ngăn kéo tiền
+description: Mở ngăn kéo tiền được nối vào máy in Sunmi, và kiểm tra xem nó có đang mở không.
 ---
+
+Nhiều máy in hoá đơn có một cổng để cắm ngăn kéo tiền: máy in phát một xung điện ngắn và ngăn kéo bật mở.
+`openCashDrawer()` phát xung đó. `isCashDrawerOpen()` đọc cảm biến của ngăn kéo để cho bạn biết ngay lúc này nó
+đang mở hay đóng. Cả hai đều chạy trên một máy in bạn lấy từ [tìm máy in](/vi/docs/sunmi/discovery) hoặc từ
+[hook](/vi/docs/sunmi/hooks).
 
 ```ts
 class SunmiPrinter {
@@ -10,27 +15,38 @@ class SunmiPrinter {
 }
 ```
 
-Cả hai đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinter`](/vi/docs/sunmi/discovery). `openCashDrawer()` gửi xung điện mở ngăn kéo tiền được đấu
-vào cổng kick ngăn kéo của máy in. `isCashDrawerOpen()` đọc cảm biến của ngăn kéo để báo xem nó đang mở hay
-đóng.
+Hãy mở ngăn kéo từ một hành động của người dùng — ví dụ một nút "Bán tiền mặt" — chứ đừng mở lúc app còn đang
+tìm máy in:
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.openCashDrawer();
+async function openDrawer(printer: SunmiPrinter) {
+  await printer.openCashDrawer();
 
-    if (await printer.isCashDrawerOpen()) {
-      // nhắc thu ngân đóng ngăn kéo trước khi bán tiếp
-    }
-  },
-});
+  if (await printer.isCashDrawerOpen()) {
+    // nhắc thu ngân đóng ngăn kéo trước khi bán tiếp
+  }
+}
+
+function OpenDrawerButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Mở ngăn kéo tiền" disabled={!defaultPrinter} onPress={() => openDrawer(defaultPrinter!)} />
+  );
+}
 ```
 
-<Callout title="Yêu cầu phần cứng kick ngăn kéo" type="info">
-  Cả hai method đều yêu cầu một ngăn kéo tiền được đấu nối vật lý với máy in. Trên phần cứng không có cổng kick
-  ngăn kéo hoặc không có ngăn kéo nào được nối, các lệnh gọi này sẽ thất bại với một `Sunmi*Error` — xem
-  [Lỗi](/vi/docs/sunmi/errors).
+<Callout title="Mở khi bấm nút, đừng mở lúc đang dò tìm" type="warn">
+  Hãy gọi `openCashDrawer` từ một hành động của người dùng, không phải từ bên trong `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery). Callback đó có thể chạy nhiều hơn một lần khi danh sách
+  máy in thay đổi — mở ngăn kéo ở đó thì nó sẽ bật ra mỗi lần như vậy. Xem [Sử dụng](/vi/docs/sunmi/usage) để
+  biết thêm.
+</Callout>
+
+<Callout title="Cần một ngăn kéo tiền nối vào máy in" type="info">
+  Cả hai hàm đều cần một ngăn kéo tiền được nối vật lý với máy in. Trên phần cứng không có cổng ngăn kéo, hoặc
+  không nối gì cả, các lệnh gọi này sẽ thất bại với một `Sunmi*Error` — xem [Lỗi](/vi/docs/sunmi/errors).
 </Callout>

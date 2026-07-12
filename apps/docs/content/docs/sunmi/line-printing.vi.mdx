@@ -1,12 +1,11 @@
 ---
-title: In theo dòng (Line printing)
-description: API line-mode của SunmiPrinter cho hoá đơn nhiệt kiểu ESC/POS thông thường — text, mã vạch, mã QR, và hình ảnh.
+title: In theo dòng
+description: In hoá đơn theo từng dòng — text, cột, mã vạch, mã QR, và hình ảnh.
 ---
 
-Line mode là phiên bản tích hợp sẵn của Sunmi tương đương với in hoá đơn theo dòng kiểu ESC/POS: text, cột,
-mã vạch, mã QR, và hình ảnh, in từ trên xuống dưới theo đúng thứ tự bạn gọi. Mọi method dưới đây đều là
-method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery) — không có API `SunmiPrinter` tĩnh nào cả.
+Line mode in hoá đơn theo cách quen thuộc: hết dòng này tới dòng khác, từ trên xuống dưới, theo đúng thứ tự bạn
+gọi các hàm — text, cột, mã vạch, mã QR, và hình ảnh. Mọi hàm ở đây đều chạy trên một máy in bạn lấy từ
+[tìm máy in](/vi/docs/sunmi/discovery) hoặc từ [hook](/vi/docs/sunmi/hooks).
 
 ```ts
 class SunmiPrinter {
@@ -30,29 +29,29 @@ class SunmiPrinter {
 
 ## `initLine(style)`
 
-Đưa máy in về chế độ line mode và xoá mọi trạng thái line-mode còn tồn đọng. Gọi hàm này một lần trước lần in
-đầu tiên của phiên làm việc, hoặc sau khi chuyển khỏi chế độ canvas — xem
-[Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
+Đưa máy in vào chế độ line mode và xoá mọi thứ còn sót lại từ trước. Gọi nó một lần trước lần in đầu tiên, hoặc
+sau khi bạn vừa dùng chế độ canvas — xem [Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
 
-`style` là tham số bắt buộc (khác với hầu hết các tham số style khác trong trang này), nhưng từng trường của nó
-— `width`, `height`, `align`, `renderColor`, `posX`, `rotate` — đều tùy chọn, nên bạn có thể truyền `{}` nếu chỉ
-muốn dùng mặc định của máy in.
+`style` là bắt buộc, nhưng mọi trường bên trong nó — `width`, `height`, `align`, `renderColor`, `posX`,
+`rotate` — đều tuỳ chọn. Truyền `{}` nếu chỉ muốn dùng mặc định của máy in.
 
 ## Text: `addText` và `printText`
 
-`addText(text, style?)` đệm text mà không in — lệnh gọi *cuối cùng* trong một chuỗi `addText` phải kết thúc
-bằng một ký tự xuống dòng để đẩy phần đã đệm ra. `printText(text, style?)` in một dòng trực tiếp. Cả hai đều
-nhận một `SunmiTextStyle` tùy chọn (kích thước, in đậm/gạch chân/gạch ngang/in nghiêng, font tuỳ chỉnh, và
-nhiều thuộc tính khác).
+- **`printText(text, style?)`** in một dòng ngay lập tức. Đây là hàm bạn sẽ dùng trong hầu hết trường hợp.
+- **`addText(text, style?)`** thêm text nhưng giữ lại chứ chưa in ngay. Lệnh `addText` cuối cùng trong một chuỗi
+  phải kết thúc bằng ký tự xuống dòng (`\n`) để đẩy phần đang giữ ra.
+
+Cả hai đều nhận một `SunmiTextStyle` tuỳ chọn — kích thước, in đậm, gạch chân, gạch ngang, in nghiêng, font
+tuỳ chỉnh, và nhiều thứ khác.
 
 ## `printColumns(text, colsWidthRatio, styles?)`
 
-In một hàng text dạng cột — `text[i]` được đặt trong một ô có kích thước theo `colsWidthRatio[i]`, kiểu bố cục
-hoá đơn phổ biến cho các hàng "tên món / số lượng / giá". `styles[i]` là một `SunmiColumnTextStyle` tuỳ chọn
-cho mỗi cột, nhưng chỉ trường `align` của nó được tôn trọng (và chỉ khi print service &gt;= 6.5.0).
+In một hàng chia thành nhiều cột — `text[i]` nằm trong ô có kích thước theo `colsWidthRatio[i]`. Đây là hàng
+"tên món / số lượng / giá" quen thuộc trên hoá đơn. `styles[i]` là một `SunmiColumnTextStyle` tuỳ chọn cho mỗi
+cột, nhưng chỉ trường `align` được dùng (và chỉ với print service 6.5.0 trở lên).
 
-`text` và `colsWidthRatio` phải có cùng độ dài — nếu lệch nhau sẽ ném `RangeError` ngay lập tức, trước khi có
-bất kỳ lệnh gọi native nào:
+`text` và `colsWidthRatio` phải có cùng độ dài. Nếu không, bạn sẽ nhận `RangeError` ngay lập tức, trước khi có
+bất cứ thứ gì tới được máy in:
 
 ```ts
 printer.printColumns(['Coffee', '$8.00'], [12, 4, 8]); // ném RangeError: độ dài không khớp
@@ -60,35 +59,34 @@ printer.printColumns(['Coffee', '$8.00'], [12, 4, 8]); // ném RangeError: độ
 
 ## Mã vạch, mã QR, và hình ảnh
 
-- **`printBarcode(code, style?)`** — in một mã vạch 1D mã hoá `code`. `style` (`SunmiBarcodeStyle`) điều khiển
-  độ rộng chấm, chiều cao vạch, vị trí hiển thị text đọc được, và symbology (mặc định `'code128'`, cùng nhiều
-  loại khác).
-- **`printQrCode(code, style?)`** — in một mã QR mã hoá `code`. `style` (`SunmiQrStyle`) điều khiển kích thước
-  chấm và mức sửa lỗi (`'l'`/`'m'`/`'q'`/`'h'`, mặc định `'l'`).
-- **`printImage(imageUri, style?)`** — in một hình ảnh raster. `imageUri` là một đường dẫn `file://`, URI
-  `content://` của Android, hoặc URL `http(s)://` — xem [Làm việc với ảnh](/vi/docs/sunmi/usage#làm-việc-với-ảnh) ở
-  trang Sử dụng. Ảnh cần nền không trong suốt, vì nền trong suốt sẽ in ra màu đen. `style` (`SunmiBitmapStyle`)
-  có thể yêu cầu nhị phân hoá (binarization) hoặc dithering.
+- **`printBarcode(code, style?)`** — in mã vạch 1D của `code`. `style` (`SunmiBarcodeStyle`) đặt độ rộng vạch,
+  chiều cao, vị trí chữ đọc được, và loại mã vạch (mặc định `'code128'`, cùng nhiều loại khác).
+- **`printQrCode(code, style?)`** — in mã QR của `code`. `style` (`SunmiQrStyle`) đặt kích thước chấm và mức sửa
+  lỗi (`'l'`/`'m'`/`'q'`/`'h'`, mặc định `'l'`).
+- **`printImage(imageUri, style?)`** — in một tấm ảnh. `imageUri` là đường dẫn `file://`, URI `content://` của
+  Android, hoặc URL `http(s)://` — xem [In một tấm ảnh](/vi/docs/sunmi/usage#in-một-tấm-ảnh). Dùng ảnh có nền
+  đặc; nền trong suốt sẽ in ra màu đen. `style` (`SunmiBitmapStyle`) có thể bật binarization hoặc dithering (hai
+  cách chuyển ảnh về đen-trắng thuần).
 
 ## `printDividingLine(style, offsetPx?)`
 
-In một đường kẻ ngang, thường dùng để phân tách phần đầu hoá đơn khỏi các dòng chi tiết. `style` là một
-`SunmiDividingLineStyle` bắt buộc — `{ kind: 'empty' | 'solid' | 'dotted' }`. `offsetPx` mặc định là `0`.
+In một đường kẻ ngang, tiện để tách phần đầu hoá đơn khỏi các dòng chi tiết. `style` là bắt buộc —
+`{ kind: 'empty' | 'solid' | 'dotted' }`. `offsetPx` mặc định là `0`.
 
 ## `feedAndCut()`
 
-Đẩy giấy tới để ra khỏi máy và tự động cắt nếu máy in có dao cắt. **Không nhận tham số nào** — không có cách nào
-để chỉ định khoảng cách đẩy giấy.
+Đẩy giấy ra và tự cắt nếu máy in có dao cắt. Hàm này **không nhận tham số** — bạn không đặt được khoảng cách đẩy
+giấy.
 
 ## `transaction(body)`
 
-Chạy `body` với mọi lệnh gọi line-mode bên trong được đệm lại, sau đó đẩy toàn bộ xuống máy in như một print job
-duy nhất — ít round trip qua native bridge hơn so với gọi từng method line-mode một, và cả hoá đơn hoặc in trọn
-vẹn hoặc không in gì cả.
+Chạy mọi thứ trong `body` như một lệnh in duy nhất: các dòng được gom lại và gửi tới máy in trong một lượt thay
+vì gửi từng lệnh một. Cả hoá đơn hoặc in trọn vẹn, hoặc không in gì cả.
 
-## Cách dùng: một hoá đơn đơn giản
+## Một hoá đơn đơn giản
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 import type { SunmiPrinter } from '@super-printer/sunmi';
 
@@ -112,21 +110,19 @@ function PrintReceiptButton() {
 }
 ```
 
-<Callout title="Ưu tiên transaction() cho mọi thứ trừ một dòng đơn lẻ" type="info">
-  Gọi các method line-mode ngoài `transaction()` vẫn hoạt động — mỗi lệnh gọi trở thành một round trip native
-  riêng. Hãy bọc các print job nhiều dòng trong `transaction()` để hoá đơn được lắp ráp một lần và gửi đi như
-  một job duy nhất.
+<Callout title="Dùng transaction() cho mọi thứ dài hơn một dòng" type="info">
+  Gọi các hàm line-mode ngoài `transaction()` vẫn chạy — mỗi lệnh chỉ được gửi riêng lẻ. Hãy bọc các hoá đơn
+  nhiều dòng trong `transaction()` để cả tờ được lắp ráp một lần và gửi đi như một lệnh in duy nhất.
 </Callout>
 
-<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
-  `printReceipt` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
-  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
-  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
-  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
+<Callout title="Hãy in khi bấm nút, đừng in lúc đang dò tìm" type="warn">
+  `printReceipt` được gọi từ một nút bấm ở trên, không phải từ bên trong `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery). Callback đó có thể chạy nhiều hơn một lần khi danh sách
+  máy in thay đổi, nên in ở đó sẽ in lại mỗi lần. Xem [Sử dụng](/vi/docs/sunmi/usage) để biết thêm.
 </Callout>
 
-<Callout title="Lỗi validate là RangeError thuần, không phải PrinterError" type="info">
-  Việc kiểm tra độ dài của `printColumns` là validate tham số phía client chạy trước bất kỳ lệnh gọi native
-  nào, nên nó ném một `RangeError` JS thuần ngay lập tức thay vì một trong các class `Sunmi*Error` được tài
-  liệu hoá ở [Lỗi](/vi/docs/sunmi/errors) — các class đó chỉ bao phủ lỗi báo về từ phía native.
+<Callout title="Lệch độ dài chỉ là RangeError thường" type="info">
+  Việc kiểm tra độ dài của `printColumns` chạy trong JavaScript trước khi gửi bất cứ thứ gì, nên lệch nhau sẽ
+  ném một `RangeError` thường — không phải một trong các class `Sunmi*Error` ở [Lỗi](/vi/docs/sunmi/errors), vốn
+  chỉ bao gồm những sự cố do chính máy in báo về.
 </Callout>

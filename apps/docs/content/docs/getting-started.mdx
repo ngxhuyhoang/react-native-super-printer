@@ -1,53 +1,45 @@
 ---
 title: Getting Started
-description: Install the right packages for your use case and send your first print job.
+description: Install the right package for your printer and print your first receipt.
 ---
 
-New to `react-native-super-printer`? This page gets you from zero to a printed page: which packages to
-install for your printer, and a complete working example.
+This page takes you from zero to a printed receipt: pick your package, install it, and run a small example.
 
-## Prerequisites
+## Which package do I need?
 
-- **Bare React Native vs. Expo.** Every `@super-printer/*` package ships a
-  [Nitro Modules](https://nitro.margelo.com) native module, so it needs a
-  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) (or a bare RN app) — none
-  of them run inside plain Expo Go.
-- **`react-native-nitro-modules`.** Every `@super-printer/*` package peer-depends on it. Install it once,
-  alongside whichever package(s) you pick below.
-- **Versions.** This library is developed and tested against React Native `0.86.0` and
-  `react-native-nitro-modules ^0.36.1`. Its own peer dependency ranges are open (`"*"`); iOS deployment target
-  follows your app's own React Native template, and Android's `minSdkVersion` does too — falling back to `24`
-  only if your app doesn't set one itself.
-
-## Which packages do I need?
-
-| Use case | Install | Notes |
+| Your printer | Package | Status |
 |---|---|---|
-| Sunmi built-in printer | `sunmi` | `SunmiPrinter` — line-mode receipts, canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
-| Bluetooth Classic receipt printer (Android only) | `bluetooth-classic` | **Planned, not shipped yet.** |
-| Bluetooth LE receipt/label printer | `ble` | **Planned, not shipped yet.** |
+| A Sunmi device with a built-in printer (e.g. Sunmi V2S) | `@super-printer/sunmi` | Ready to use |
+| A Bluetooth Classic receipt printer (Android) | `@super-printer/bluetooth-classic` | Planned, not out yet |
+| A Bluetooth LE receipt or label printer | `@super-printer/ble` | Planned, not out yet |
 
 <Callout title="Sunmi hardware only, for now" type="warn">
-  Right now `react-native-super-printer` only supports Sunmi's own POS hardware, through
-  `@super-printer/sunmi`'s native line/canvas API. If your printer isn't a Sunmi device, there's no supported
-  way to print to it with this library yet — Bluetooth Classic and Bluetooth LE support for other printer
-  brands are planned but not built.
+  Today this library only prints to Sunmi's own POS hardware. If your printer isn't a Sunmi device, there's no
+  way to print to it with this library yet — support for other brands over Bluetooth is on the way.
 </Callout>
 
 ## Install
+
+Install the package together with `react-native-nitro-modules` (every `@super-printer/*` package needs it):
 
 ```package-install
 @super-printer/sunmi react-native-nitro-modules
 ```
 
-`react-native-nitro-modules` is required alongside every `@super-printer/*` package.
+<Callout title="Won't run in Expo Go" type="info">
+  These packages contain native code, so they don't run in the Expo Go app. You need a
+  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) or a bare React Native
+  app. The library is built and tested against React Native 0.86, and runs on Android only.
+</Callout>
 
 ## Your first print job
 
-Get a printer instance from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print on a user
-action — not directly inside the discovery callback, which can fire more than once:
+Get a printer with the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print when the user taps a
+button. Don't print inside discovery itself — it can run more than once, and your receipt would reprint every
+time.
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
@@ -69,8 +61,10 @@ function PrintButton() {
 }
 ```
 
-See [`@super-printer/sunmi`](/docs/sunmi/usage) for the full API.
+That's the whole flow: tapping the button prints a centered "Hello!" and cuts the paper. The `disabled` check
+keeps the button off until a printer is found.
 
 ## Next steps
 
-- [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, via its full native SDK (`SunmiPrinter`).
+- [Sunmi printer overview](/docs/sunmi) — everything `SunmiPrinter` can do.
+- [Usage](/docs/sunmi/usage) — the common receipt-printing recipes, ready to copy.

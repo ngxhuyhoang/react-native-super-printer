@@ -1,46 +1,30 @@
 ---
 title: Errors
-description: The Sunmi-specific error hierarchy, all extending SunmiError.
+description: The errors @super-printer/sunmi can throw, and when to expect each one.
 ---
 
-`@super-printer/sunmi` throws its own error hierarchy. Every error it throws extends `SunmiError`, so
-`error instanceof SunmiError` catches anything the package can throw:
+When something goes wrong, `@super-printer/sunmi` throws one of a few error types. They all extend a base
+`SunmiError`, so one check catches anything from the library:
 
 ```ts
 import { SunmiError } from '@super-printer/sunmi';
 
-class SunmiConnectionError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiPlatformNotSupportedError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiCapabilityError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiPrintJobError extends SunmiError {
-  constructor(message: string, resultCode?: number, cause?: unknown);
-  readonly resultCode?: number;
-}
-
-class SunmiNativeError extends SunmiError {
-  constructor(message: string, cause?: unknown);
+try {
+  await printer.printText('Hello!');
+} catch (error) {
+  if (error instanceof SunmiError) {
+    // something in @super-printer/sunmi failed
+  }
 }
 ```
 
-Native (Kotlin) exceptions cross into JS with only their message preserved, so this package classifies which
-error to throw by inspecting that message rather than by catching a native exception subtype — which of these
-you get depends on what actually failed, not on which method you called.
+Which one you get depends on what actually failed, not on which method you called. Here's how to read them.
 
-## `SunmiConnectionError`
+## The printer lost its connection → `SunmiConnectionError`
 
-The printer's underlying Android binder connection is dead. There's no unsolicited "connection lost" event in
-this SDK — this is the only channel that surfaces it, thrown from any `SunmiPrinter` instance method call once
-the native side reports it. See [Status & errors](/docs/sunmi/status-and-errors) if you need to actively detect
-a dead connection instead of waiting for a call to fail (`watchStatus`'s `'offline'`/`'commError'` values).
+The connection to the printer has died. There's no separate "connection lost" event to subscribe to — you find
+out when a call fails with this error. If you'd rather notice ahead of time, watch the status and look for
+`'offline'` or `'commError'` (see [Status](/docs/sunmi/status-and-errors)).
 
 ```ts
 import { SunmiConnectionError } from '@super-printer/sunmi';
@@ -49,29 +33,26 @@ try {
   await printer.printText('Hello!');
 } catch (error) {
   if (error instanceof SunmiConnectionError) {
-    alert('Lost the connection to the printer — try discovering it again.');
+    // lost the printer — ask the user to reconnect, then discover again
   }
 }
 ```
 
-## `SunmiPlatformNotSupportedError`
+## You're running on iOS → `SunmiPlatformNotSupportedError`
 
-Thrown on iOS. Sunmi manufactures Android-only hardware, so every method in this package throws this on any
-platform other than Android.
+Sunmi hardware is Android-only, so every call throws this on iOS (or anything that isn't Android).
 
-## `SunmiCapabilityError`
+## The printer can't do that → `SunmiCapabilityError`
 
-The capability you called isn't supported by the current printer or hardware — for example, calling
-[`SunmiPrinter.setSpeed`](/docs/sunmi/discovery) outside financial devices, any `lcd*` method (see
-[LCD](/docs/sunmi/lcd)) on a device without the right customer-facing display, or a device setting that
-requires a newer print service than the device has.
+You called something this particular printer or device doesn't support — for example
+[`setSpeed`](/docs/sunmi/discovery) on a non-financial device, an `lcd*` method on a device without a customer
+display (see [LCD](/docs/sunmi/lcd)), or a setting that needs a newer print service than the device has.
 
-## `SunmiPrintJobError`
+## A print job failed → `SunmiPrintJobError`
 
-A print job — `transaction()`'s flush, `printCanvas`, `printFile`, or `openCashDrawer` — completed with the
-native side reporting a result code less than `0`. The numeric code is available as `error.resultCode` (it may
-be `undefined` if the native failure couldn't be parsed for a code) for callers that need to branch on the
-specific native failure.
+A print job — a `transaction()`, `printCanvas`, `printFile`, or `openCashDrawer` — came back with a failure from
+the printer. If you need to know exactly what failed, the numeric code is on `error.resultCode` (it can be
+`undefined` if the code couldn't be read):
 
 ```ts
 import { SunmiPrintJobError } from '@super-printer/sunmi';
@@ -85,13 +66,12 @@ try {
 }
 ```
 
-## `SunmiNativeError`
+## Anything else → `SunmiNativeError`
 
-Catch-all for native failures that don't map to a more specific error above — an unclassified exception
-surfaced from the PrinterX SDK.
+A catch-all for other failures from the printer that don't fit the categories above.
 
-<Callout title="Not every thrown error is a SunmiError" type="info">
-  Some methods validate their arguments client-side before making any native call, and throw a plain JS
-  `RangeError` synchronously instead — see [`printColumns`](/docs/sunmi/line-printing),
-  [`printCanvas`](/docs/sunmi/canvas-and-labels), and [`lcdShowDigital`](/docs/sunmi/lcd).
+<Callout title="Not every error is a SunmiError" type="info">
+  A few methods check their arguments first and throw a plain JavaScript `RangeError` before anything reaches the
+  printer — see [`printColumns`](/docs/sunmi/line-printing), [`printCanvas`](/docs/sunmi/canvas-and-labels), and
+  [`lcdShowDigital`](/docs/sunmi/lcd). Those aren't `SunmiError`s.
 </Callout>

@@ -1,46 +1,30 @@
 ---
-title: Lỗi (Errors)
-description: Hệ thống lỗi riêng của Sunmi, tất cả đều kế thừa SunmiError.
+title: Lỗi
+description: Các lỗi mà @super-printer/sunmi có thể ném ra, và khi nào gặp từng loại.
 ---
 
-`@super-printer/sunmi` ném ra hệ thống lỗi riêng của mình. Mọi lỗi package này ném ra đều kế thừa
-`SunmiError`, nên `error instanceof SunmiError` bắt được mọi lỗi mà package có thể ném ra:
+Khi có gì đó trục trặc, `@super-printer/sunmi` ném ra một trong vài loại lỗi. Tất cả đều kế thừa từ một lỗi gốc
+`SunmiError`, nên chỉ một phép kiểm tra là bắt được mọi lỗi từ thư viện:
 
 ```ts
 import { SunmiError } from '@super-printer/sunmi';
 
-class SunmiConnectionError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiPlatformNotSupportedError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiCapabilityError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
-class SunmiPrintJobError extends SunmiError {
-  constructor(message: string, resultCode?: number, cause?: unknown);
-  readonly resultCode?: number;
-}
-
-class SunmiNativeError extends SunmiError {
-  constructor(message: string, cause?: unknown);
+try {
+  await printer.printText('Xin chào!');
+} catch (error) {
+  if (error instanceof SunmiError) {
+    // có gì đó trong @super-printer/sunmi bị lỗi
+  }
 }
 ```
 
-Exception native (Kotlin) đi qua ranh giới sang JS chỉ giữ lại `message`, nên package này phân loại lỗi cần ném
-ra bằng cách xem xét message đó, thay vì bắt một subtype exception native cụ thể — bạn nhận được loại nào trong
-số này phụ thuộc vào thứ thực sự đã thất bại, không phải method bạn đã gọi.
+Bạn gặp loại nào là tuỳ vào thứ thực sự bị lỗi, không phải hàm bạn đã gọi. Cách hiểu từng loại như sau.
 
-## `SunmiConnectionError`
+## Máy in mất kết nối → `SunmiConnectionError`
 
-Kết nối binder Android bên dưới của máy in đã chết. Không có sự kiện "mất kết nối" chủ động nào trong SDK này
-— đây là kênh duy nhất phản ánh điều đó, ném ra từ bất kỳ lệnh gọi instance method nào của `SunmiPrinter` một
-khi phía native báo lỗi đó. Xem [Trạng thái & lỗi](/vi/docs/sunmi/status-and-errors) nếu bạn cần chủ động phát
-hiện kết nối chết thay vì chờ một lệnh gọi thất bại (giá trị `'offline'`/`'commError'` của `watchStatus`).
+Kết nối tới máy in đã đứt. Không có sự kiện "mất kết nối" riêng để đăng ký nghe — bạn chỉ biết khi một lệnh gọi
+thất bại với lỗi này. Nếu muốn biết trước, hãy theo dõi trạng thái và để ý các giá trị `'offline'` hoặc
+`'commError'` (xem [Trạng thái](/vi/docs/sunmi/status-and-errors)).
 
 ```ts
 import { SunmiConnectionError } from '@super-printer/sunmi';
@@ -49,28 +33,27 @@ try {
   await printer.printText('Xin chào!');
 } catch (error) {
   if (error instanceof SunmiConnectionError) {
-    alert('Mất kết nối tới máy in — hãy thử discovery lại.');
+    // mất máy in — nhờ người dùng kết nối lại, rồi dò tìm lại
   }
 }
 ```
 
-## `SunmiPlatformNotSupportedError`
+## Bạn đang chạy trên iOS → `SunmiPlatformNotSupportedError`
 
-Ném ra trên iOS. Sunmi chỉ sản xuất phần cứng Android, nên mọi method trong package này ném ra lỗi này trên
-bất kỳ nền tảng nào khác ngoài Android.
+Phần cứng Sunmi chỉ dành cho Android, nên mọi lệnh gọi đều ném lỗi này trên iOS (hoặc bất cứ nền tảng nào không
+phải Android).
 
-## `SunmiCapabilityError`
+## Máy in không làm được việc đó → `SunmiCapabilityError`
 
-Khả năng bạn vừa gọi không được hỗ trợ trên máy in hoặc phần cứng hiện tại — ví dụ gọi
-[`SunmiPrinter.setSpeed`](/vi/docs/sunmi/discovery) trên thiết bị không phải tài chính, bất kỳ method
-`lcd*` nào (xem [LCD](/vi/docs/sunmi/lcd)) trên thiết bị không có đúng loại màn hình hướng khách hàng, hoặc một
-thiết lập thiết bị yêu cầu print service mới hơn phiên bản thiết bị đang có.
+Bạn vừa gọi một thứ mà máy in hoặc thiết bị hiện tại không hỗ trợ — ví dụ
+[`setSpeed`](/vi/docs/sunmi/discovery) trên thiết bị không phải loại tài chính, một hàm `lcd*` trên thiết bị
+không có màn hình cho khách (xem [LCD](/vi/docs/sunmi/lcd)), hoặc một thiết lập cần print service mới hơn thứ
+thiết bị đang có.
 
-## `SunmiPrintJobError`
+## Một lệnh in thất bại → `SunmiPrintJobError`
 
-Một print job — lần flush của `transaction()`, `printCanvas`, `printFile`, hoặc `openCashDrawer` — hoàn tất
-nhưng phía native báo mã kết quả nhỏ hơn `0`. Mã số này có sẵn ở `error.resultCode` (có thể là `undefined` nếu
-không phân tích được mã từ lỗi native) cho những nơi gọi cần rẽ nhánh theo lỗi native cụ thể.
+Một lệnh in — `transaction()`, `printCanvas`, `printFile`, hoặc `openCashDrawer` — trả về thất bại từ máy in.
+Nếu cần biết chính xác lỗi gì, mã số nằm ở `error.resultCode` (có thể là `undefined` nếu không đọc được mã):
 
 ```ts
 import { SunmiPrintJobError } from '@super-printer/sunmi';
@@ -79,18 +62,17 @@ try {
   await printer.printCanvas();
 } catch (error) {
   if (error instanceof SunmiPrintJobError) {
-    console.log('print job thất bại với mã', error.resultCode);
+    console.log('lệnh in thất bại với mã', error.resultCode);
   }
 }
 ```
 
-## `SunmiNativeError`
+## Mọi lỗi khác → `SunmiNativeError`
 
-Lỗi bắt tất cả cho các thất bại native không khớp với loại lỗi cụ thể nào ở trên — một exception chưa được
-phân loại xuất phát từ PrinterX SDK.
+Loại bắt tất cả cho những thất bại khác từ máy in không thuộc các nhóm ở trên.
 
-<Callout title="Không phải mọi lỗi ném ra đều là SunmiError" type="info">
-  Một số method validate tham số ở phía client trước khi gọi native, và ném ra một `RangeError` JS thuần ngay
-  lập tức thay vào đó — xem [`printColumns`](/vi/docs/sunmi/line-printing),
-  [`printCanvas`](/vi/docs/sunmi/canvas-and-labels), và [`lcdShowDigital`](/vi/docs/sunmi/lcd).
+<Callout title="Không phải lỗi nào cũng là SunmiError" type="info">
+  Một vài hàm kiểm tra tham số trước và ném ra một `RangeError` thường của JavaScript trước khi có gì tới được
+  máy in — xem [`printColumns`](/vi/docs/sunmi/line-printing), [`printCanvas`](/vi/docs/sunmi/canvas-and-labels),
+  và [`lcdShowDigital`](/vi/docs/sunmi/lcd). Những cái đó không phải `SunmiError`.
 </Callout>

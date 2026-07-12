@@ -1,11 +1,12 @@
 ---
-title: In file (File printing)
-description: In trực tiếp file PDF/JPEG trên một số model máy in ngoài được hỗ trợ cụ thể.
+title: In file
+description: Gửi thẳng cả một file PDF hoặc JPEG tới một máy in ngoài được hỗ trợ.
 ---
 
-`printer.printFile` gửi thẳng một file tới print service, khác với việc gửi lệnh line/canvas — đây là thứ gần
-nhất mà package này có với một API in dạng job. Đây là method **instance**
-trên một `SunmiPrinter` lấy từ [`SunmiPrinter`](/vi/docs/sunmi/discovery).
+Đôi khi bạn đã có sẵn một file hoàn chỉnh để in — một hoá đơn PDF, hay một ảnh JPEG — và chỉ muốn gửi nó đi
+nguyên như vậy. `printFile` làm đúng việc đó: nó đưa cả file cho máy in, thay vì bạn phải dựng trang theo từng
+dòng. Nó chạy trên một máy in bạn lấy từ [tìm máy in](/vi/docs/sunmi/discovery) hoặc từ
+[hook](/vi/docs/sunmi/hooks).
 
 ```ts
 interface SunmiFileStyle {
@@ -14,11 +15,11 @@ interface SunmiFileStyle {
   duplex?: SunmiFileDuplex;
   /** Mặc định 'rotate0'. */
   rotate?: SunmiCanvasRotate;
-  /** In nhiều bản PDF: in trọn một bản mỗi lần thay vì gộp theo trang. */
+  /** PDF nhiều bản: in trọn từng bản một thay vì gom theo trang. */
   collate?: boolean;
-  /** 0 = trang đầu tiên. */
+  /** 0 = trang đầu. */
   startPage?: number;
-  /** 0 = trang cuối cùng. */
+  /** 0 = trang cuối. */
   endPage?: number;
 }
 
@@ -29,25 +30,26 @@ class SunmiPrinter {
 
 ## `path`
 
-Nhận 3 dạng:
+Có thể là một trong ba dạng:
 
-- đường dẫn file tuyệt đối cục bộ (`/storage/emulated/0/Download/invoice.pdf`)
-- URL mạng (`https://example.com/invoice.pdf`)
-- content URI cục bộ (`content://...`)
+- đường dẫn file cục bộ (`/storage/emulated/0/Download/invoice.pdf`)
+- một URL web (`https://example.com/invoice.pdf`)
+- một content URI của Android (`content://...`)
 
 ## `style`
 
 - **`copies`** — số bản in. Mặc định `1`.
-- **`duplex`** — một `SunmiFileDuplex`: `'single'`, `'doubleShort'`, hoặc `'doubleLong'` (in hai mặt lật theo
-  cạnh ngắn hay cạnh dài). Không phải boolean.
+- **`duplex`** — một `SunmiFileDuplex`: `'single'`, `'doubleShort'`, hoặc `'doubleLong'` (một mặt, hoặc hai mặt
+  lật theo cạnh ngắn hay cạnh dài). Không phải boolean.
 - **`rotate`** — một `SunmiCanvasRotate`: `'rotate0'`, `'rotate90'`, `'rotate180'`, hoặc `'rotate270'`. Mặc định
   `'rotate0'`.
-- **`collate`** — với job PDF nhiều bản, in trọn một bản mỗi lần thay vì gộp theo trang.
-- **`startPage`** / **`endPage`** — phạm vi trang, đánh số từ `0`; `0` nghĩa là trang đầu/cuối tương ứng.
+- **`collate`** — với PDF nhiều bản, in trọn từng bản một thay vì gom theo trang.
+- **`startPage`** / **`endPage`** — khoảng trang, đếm từ `0`; `0` nghĩa là trang đầu (hoặc trang cuối).
 
 ## Cách dùng
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 import type { SunmiPrinter } from '@super-printer/sunmi';
 
@@ -66,16 +68,15 @@ function PrintInvoiceButton() {
 }
 ```
 
-<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
-  `printInvoice` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
-  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
-  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
-  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
+<Callout title="Hãy in khi bấm nút, đừng in lúc đang dò tìm" type="warn">
+  `printInvoice` được gọi từ một nút bấm ở trên, không phải từ bên trong `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery). Callback đó có thể chạy nhiều hơn một lần khi danh sách
+  máy in thay đổi, nên in ở đó sẽ in lại mỗi lần. Xem [Sử dụng](/vi/docs/sunmi/usage) để biết thêm.
 </Callout>
 
-<Callout title="Chỉ các model máy in được hỗ trợ" type="warn">
-  `printFile` chỉ hoạt động với một tập model máy in PDF/JPEG ngoài cụ thể được kết nối với thiết bị: **PANTUM
-  P3017D**, **PANTUM CP1100**, **PANTUM BP5126DN**, và **HPRT U100**. Máy in nhiệt tích hợp sẵn của Sunmi không
-  hỗ trợ in file — dùng [in theo dòng](/vi/docs/sunmi/line-printing) hoặc
-  [in canvas](/vi/docs/sunmi/canvas-and-labels) thay thế.
+<Callout title="Chỉ hoạt động với một số máy in ngoài" type="warn">
+  `printFile` cần một trong những máy in PDF/JPEG ngoài cụ thể được nối vào thiết bị: **PANTUM P3017D**,
+  **PANTUM CP1100**, **PANTUM BP5126DN**, hoặc **HPRT U100**. Máy in nhiệt tích hợp của chính Sunmi không in
+  được file — hãy dùng [in theo dòng](/vi/docs/sunmi/line-printing) hoặc
+  [in canvas](/vi/docs/sunmi/canvas-and-labels) cho việc đó.
 </Callout>

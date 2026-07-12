@@ -1,7 +1,12 @@
 ---
 title: Cash drawer
-description: Opening and querying a cash drawer connected to a Sunmi printer.
+description: Open a cash drawer wired to a Sunmi printer, and check whether it's open.
 ---
+
+Lots of receipt printers have a port for a cash drawer: the printer sends a quick electrical pulse and the
+drawer pops open. `openCashDrawer()` sends that pulse. `isCashDrawerOpen()` reads the drawer's sensor to tell
+you whether it's open right now. Both work on a printer you got from [discovery](/docs/sunmi/discovery) or the
+[hook](/docs/sunmi/hooks).
 
 ```ts
 class SunmiPrinter {
@@ -10,26 +15,38 @@ class SunmiPrinter {
 }
 ```
 
-Both are **instance** methods on a `SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
-`openCashDrawer()` sends the pulse that opens a cash drawer wired to the printer's drawer-kick port.
-`isCashDrawerOpen()` reads the drawer's own sensor to report whether it's currently open or closed.
+Open the drawer from a user action — a "Cash sale" button, for example — not while the app is still finding
+printers:
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.openCashDrawer();
+async function openDrawer(printer: SunmiPrinter) {
+  await printer.openCashDrawer();
 
-    if (await printer.isCashDrawerOpen()) {
-      // remind the cashier to close it before the next sale
-    }
-  },
-});
+  if (await printer.isCashDrawerOpen()) {
+    // remind the cashier to close it before the next sale
+  }
+}
+
+function OpenDrawerButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Open cash drawer" disabled={!defaultPrinter} onPress={() => openDrawer(defaultPrinter!)} />
+  );
+}
 ```
 
-<Callout title="Requires drawer-kick hardware" type="info">
-  Both methods require a cash drawer physically wired to the printer. On hardware without a drawer-kick port or
-  without a drawer connected, expect these calls to fail with a `Sunmi*Error` — see
-  [Errors](/docs/sunmi/errors).
+<Callout title="Open on a button press, not while discovering" type="warn">
+  Call `openCashDrawer` from a user action, not from inside
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter`. That callback can run more than once as
+  the printer list changes — open the drawer there and it pops open again every single time. See
+  [Usage](/docs/sunmi/usage) for more.
+</Callout>
+
+<Callout title="Needs a cash drawer wired to the printer" type="info">
+  Both methods need a cash drawer physically connected to the printer. On hardware with no drawer port, or with
+  nothing connected, these calls fail with a `Sunmi*Error` — see [Errors](/docs/sunmi/errors).
 </Callout>

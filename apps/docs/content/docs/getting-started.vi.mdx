@@ -1,53 +1,45 @@
 ---
 title: Bắt đầu
-description: Cài đúng package cho trường hợp sử dụng của bạn và gửi lệnh in đầu tiên.
+description: Cài đúng package cho máy in của bạn và in thử hoá đơn đầu tiên.
 ---
 
-Mới dùng `react-native-super-printer`? Trang này đưa bạn từ con số 0 tới một bản in hoàn chỉnh: cần cài package
-nào cho loại máy in của bạn, và một ví dụ chạy được ngay.
-
-## Yêu cầu trước khi bắt đầu
-
-- **Bare React Native hay Expo.** Mọi package `@super-printer/*` đều đóng gói một native module
-  [Nitro Modules](https://nitro.margelo.com), nên cần một
-  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) (hoặc app RN bare) —
-  không package nào chạy được trong Expo Go thông thường.
-- **`react-native-nitro-modules`.** Mọi package `@super-printer/*` đều peer-depend package này. Cài một lần,
-  cùng với (các) package bạn chọn bên dưới.
-- **Phiên bản.** Thư viện này được phát triển và kiểm thử trên React Native `0.86.0` và
-  `react-native-nitro-modules ^0.36.1`. Khoảng peer dependency của chính thư viện để mở (`"*"`); iOS deployment
-  target theo template React Native của app bạn, và `minSdkVersion` của Android cũng vậy — chỉ rơi về mặc định
-  `24` nếu app bạn chưa tự đặt.
+Trang này đưa bạn từ con số 0 tới một tờ hoá đơn in ra: chọn package, cài đặt, rồi chạy thử một ví dụ nhỏ.
 
 ## Bạn cần cài package nào?
 
-| Trường hợp sử dụng | Cần cài | Ghi chú |
+| Máy in của bạn | Package | Tình trạng |
 |---|---|---|
-| Máy in tích hợp Sunmi | `sunmi` | `SunmiPrinter` — in hoá đơn line-mode, canvas/tem nhãn, trạng thái, ngăn kéo tiền, LCD. Xem [Sunmi](/vi/docs/sunmi). |
-| Máy in hoá đơn Bluetooth Classic (chỉ Android) | `bluetooth-classic` | **Đang lên kế hoạch, chưa phát hành.** |
-| Máy in hoá đơn/tem Bluetooth LE | `ble` | **Đang lên kế hoạch, chưa phát hành.** |
+| Thiết bị Sunmi có máy in tích hợp (ví dụ Sunmi V2S) | `@super-printer/sunmi` | Sẵn sàng dùng |
+| Máy in hoá đơn Bluetooth Classic (Android) | `@super-printer/bluetooth-classic` | Đang lên kế hoạch, chưa ra mắt |
+| Máy in hoá đơn/nhãn Bluetooth LE | `@super-printer/ble` | Đang lên kế hoạch, chưa ra mắt |
 
 <Callout title="Hiện chỉ hỗ trợ phần cứng Sunmi" type="warn">
-  Hiện tại `react-native-super-printer` chỉ hỗ trợ phần cứng POS của riêng Sunmi, qua API line/canvas native
-  của `@super-printer/sunmi`. Nếu máy in của bạn không phải thiết bị Sunmi, hiện chưa có cách nào được hỗ trợ
-  để in tới nó bằng thư viện này — hỗ trợ Bluetooth Classic và Bluetooth LE cho các hãng máy in khác đang được
-  lên kế hoạch, chưa xây dựng xong.
+  Hiện tại thư viện này chỉ in ra phần cứng POS của riêng Sunmi. Nếu máy in của bạn không phải thiết bị Sunmi
+  thì chưa có cách nào in tới nó bằng thư viện này — việc hỗ trợ các hãng khác qua Bluetooth đang được làm.
 </Callout>
 
 ## Cài đặt
+
+Cài package cùng với `react-native-nitro-modules` (mọi package `@super-printer/*` đều cần nó):
 
 ```package-install
 @super-printer/sunmi react-native-nitro-modules
 ```
 
-`react-native-nitro-modules` là bắt buộc đi kèm với mọi package `@super-printer/*`.
+<Callout title="Không chạy được trong Expo Go" type="info">
+  Các package này có chứa code native, nên không chạy trong ứng dụng Expo Go. Bạn cần một
+  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) hoặc một app React Native
+  bare. Thư viện được phát triển và kiểm thử trên React Native 0.86, và chỉ chạy trên Android.
+</Callout>
 
 ## Lệnh in đầu tiên
 
-Lấy một instance máy in từ hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), rồi in khi người dùng thực
-hiện một hành động — không phải ngay trong callback discovery, vì callback đó có thể được gọi nhiều hơn 1 lần:
+Lấy máy in bằng hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), rồi in khi người dùng bấm nút. Đừng in
+ngay trong lúc dò tìm máy in — quá trình dò tìm có thể chạy nhiều hơn một lần, và hoá đơn sẽ bị in lại mỗi lần
+như vậy.
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
@@ -69,8 +61,10 @@ function PrintButton() {
 }
 ```
 
-Xem [`@super-printer/sunmi`](/vi/docs/sunmi/usage) để biết đầy đủ API.
+Toàn bộ quy trình chỉ có vậy: bấm nút là in ra dòng "Xin chào!" căn giữa rồi cắt giấy. Phần `disabled` giữ cho
+nút bị khoá cho tới khi tìm thấy máy in.
 
 ## Bước tiếp theo
 
-- [`@super-printer/sunmi`](/vi/docs/sunmi) — máy in tích hợp Sunmi, qua SDK native đầy đủ (`SunmiPrinter`).
+- [Tổng quan máy in Sunmi](/vi/docs/sunmi) — tất cả những gì `SunmiPrinter` làm được.
+- [Sử dụng](/vi/docs/sunmi/usage) — các công thức in hoá đơn thường gặp, sao chép là chạy.

@@ -1,42 +1,41 @@
 ---
-title: Giới thiệu
+title: Tổng quan
 description: In hoá đơn và nhãn trên thiết bị POS Android của Sunmi, ví dụ Sunmi V2S.
 ---
 
-Nếu bạn có một thiết bị POS của Sunmi với máy in tích hợp sẵn, ví dụ Sunmi V2S, `@super-printer/sunmi` sẽ
-giao tiếp trực tiếp với nó. Bên dưới, package này bọc quanh **PrinterX** SDK Android của chính Sunmi
-(`com.sunmi:printerx`).
+Nếu bạn có một thiết bị POS Sunmi với máy in tích hợp sẵn, ví dụ Sunmi V2S, thì `@super-printer/sunmi` in
+thẳng ra nó — không cần thêm phần cứng, không phải cài driver riêng. Package sẽ thay bạn giao tiếp với phần mềm
+máy in của chính Sunmi.
 
 ```package-install
 @super-printer/sunmi
 ```
 
-## Những gì bạn có thể làm
+## Bạn làm được những gì
 
-Lấy một instance `SunmiPrinter` từ [`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery), hoặc từ hook React
-[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks) nếu bạn đang ở trong component. Sau đó bạn có thể:
+Trước hết, hãy lấy máy in. Nếu đang ở trong một component React, cách dễ nhất là dùng hook
+[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks). Nếu ở ngoài component, dùng
+[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery). Có máy in rồi, bạn có thể:
 
-- In hoá đơn theo từng dòng — text, mã vạch, mã QR, ảnh. Xem
+- **In hoá đơn theo từng dòng** — chữ, mã vạch, mã QR và ảnh, lần lượt từ trên xuống. Xem
   [In theo dòng](/vi/docs/sunmi/line-printing).
-- In lên nhãn ở vị trí x/y cố định thay vì cuộn từ trên xuống — cùng các loại nội dung đó. Xem
+- **In nhãn** — đặt chữ và ảnh vào vị trí cố định thay vì cuộn như hoá đơn. Xem
   [Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
-- In file
-- Kiểm tra trạng thái máy in
-- Mở ngăn kéo tiền
-- Điều khiển màn hình LCD hướng khách hàng có trên một số thiết bị Sunmi — có thể hiển thị text hoặc ảnh
+- **In file** — gửi thẳng một file PDF hoặc ảnh ra máy in. Xem [In file](/vi/docs/sunmi/file-printing).
+- **Kiểm tra trạng thái máy in** — hết giấy, mở nắp, quá nóng, v.v. Xem [Trạng thái](/vi/docs/sunmi/status-and-errors).
+- **Mở ngăn kéo tiền** — bật ngăn kéo được nối vào máy in. Xem [Ngăn kéo tiền](/vi/docs/sunmi/cash-drawer).
+- **Hiển thị chữ lên màn hình cho khách** — màn hình phụ nhỏ có trên một số thiết bị Sunmi. Xem
+  [LCD](/vi/docs/sunmi/lcd).
 
-<Callout title="Đừng in ngay trong callback discovery" type="warn">
-  `onDefaultPrinter`/`onPrinters` — các callback bạn truyền vào `SunmiPrinter.discover(...)` — có thể được gọi
-  nhiều hơn 1 lần. Sunmi push một callback mới theo thời gian thực mỗi khi máy in được thêm, gỡ, hoặc cấu hình
-  lại. Nếu bạn in ngay trong callback đó, lệnh in sẽ lặp lại mỗi lần callback được gọi, không chỉ 1 lần. Cách
-  an toàn: lưu instance máy in từ discovery vào state, rồi kích hoạt việc in riêng biệt, từ một hành động của
-  người dùng như bấm nút. Xem ví dụ đầy đủ ở trang [Sử dụng](/vi/docs/sunmi/usage).
+<Callout title="Hãy in khi người dùng bấm nút — đừng in lúc đang dò tìm" type="warn">
+  Máy in mà bạn nhận được từ `SunmiPrinter.discover(...)` (hoặc từ hook) có thể được làm mới nhiều hơn một lần —
+  Sunmi cập nhật lại mỗi khi có máy in được cắm vào, gỡ ra, hoặc cấu hình lại. Nếu bạn in ngay trong bước đó,
+  cùng một hoá đơn sẽ được in lại mỗi lần làm mới. Thay vào đó, hãy lưu máy in lại rồi in từ một cú bấm nút.
+  Mọi ví dụ trong các trang này đều theo cách đó.
 </Callout>
 
-<Callout title="Chỉ hỗ trợ Android" type="warn">
-  Sunmi không sản xuất phần cứng iOS, nên PrinterX SDK không có phiên bản iOS. Trên iOS, mọi static method của
-  `SunmiPrinter` (`discover`, `setLogging`, `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`,
-  `setAlert`, `setBootAlert`) đều ném `SunmiPlatformNotSupportedError` ngay lập tức, trước khi chạm vào bất kỳ
-  đoạn code native nào. Vì `discover()` là cách duy nhất để có được một instance `SunmiPrinter`, nên cũng không
-  có instance method nào chạy được trên iOS — đơn giản là không bao giờ có instance để gọi.
+<Callout title="Chỉ chạy trên Android" type="warn">
+  Sunmi chỉ sản xuất thiết bị Android, nên `@super-printer/sunmi` chỉ chạy trên Android. Trên iOS, mọi lệnh gọi
+  đều ném lỗi `SunmiPlatformNotSupportedError` ngay lập tức. Nếu app của bạn có build cả cho iOS, hãy bọc phần
+  code in lại để nó chỉ chạy trên Android. Xem [Lỗi](/vi/docs/sunmi/errors).
 </Callout>

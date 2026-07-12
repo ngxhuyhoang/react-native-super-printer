@@ -1,20 +1,17 @@
 ---
 title: Usage
-description: Print with SunmiPrinter's line-mode API — the fastest path for common use cases.
+description: The fastest path to printing a receipt with SunmiPrinter.
 ---
 
-`@super-printer/sunmi` gives you one API, `SunmiPrinter`, covered on the [Getting Started](/docs/sunmi) page.
-This page shows the fastest path for its common use cases — see the linked reference pages for everything
-else.
+Say you want to print a receipt when the cashier taps a button. That's the most common thing you'll do with
+`@super-printer/sunmi`, and it takes about fifteen lines.
 
-## Printing with SunmiPrinter's own line-mode API
-
-Use the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook to get a `SunmiPrinter` instance, then print
-directly with its line-mode methods — on a user action, like a button press, not inside the discovery callback
-itself (discovery can fire more than once as the device's printer list changes, so printing there would
-mean re-printing every time it does):
+Get a printer with the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print from the button's
+`onPress`. Print from a user action, not while the app is still finding printers — that step can run more than
+once, so printing there would reprint the receipt each time.
 
 ```tsx
+import { Button } from 'react-native';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
@@ -36,29 +33,38 @@ function PrintButton() {
 }
 ```
 
-`useSunmiPrinterDiscovery` starts discovery on mount and stops it on unmount, keeping `defaultPrinter`
-up to date in the background — see [Hooks](/docs/sunmi/hooks). Not using React, or want the raw API? See
-[`SunmiPrinter.discover`](/docs/sunmi/discovery). For the rest of the line-mode API — barcodes, QR codes,
-images, columns, and more on `transaction()` — see [Line printing](/docs/sunmi/line-printing). Sunmi
-printers also support a canvas/label mode for fixed-position layouts; see [Canvas & labels](/docs/sunmi/canvas-and-labels).
+What's happening here:
 
-## Working with images
+- The hook finds the printer and keeps `defaultPrinter` up to date. It's `null` until a printer is found,
+  which is why the button stays `disabled` until then. See [Hooks](/docs/sunmi/hooks).
+- `transaction(...)` groups all the lines into one print job so they come out together. More on
+  [Line printing](/docs/sunmi/line-printing).
+- Not using React? Get the printer from [`SunmiPrinter.discover`](/docs/sunmi/discovery) instead.
 
-`printImage` ([Line printing](/docs/sunmi/line-printing)), `renderImage` ([Canvas & labels](/docs/sunmi/canvas-and-labels)),
-and `lcdShowImage` ([LCD](/docs/sunmi/lcd)) all just take a **URI string** — a `file://` path (e.g. a photo from
-the camera or an image picker), an Android `content://` URI, or an `http(s)://` URL:
+From here:
+
+- **[Line printing](/docs/sunmi/line-printing)** — text styling, columns, barcodes, QR codes, and images.
+- **[Canvas & labels](/docs/sunmi/canvas-and-labels)** — print labels with fields at fixed positions.
+
+## Printing an image
+
+Every image method — `printImage` on a receipt, `renderImage` on a label, `lcdShowImage` on the customer
+display — takes a **URI string**. You never deal with the image bytes yourself. The URI can be:
+
+- a `file://` path — a photo from the camera or an image picker,
+- an Android `content://` URI, or
+- an `http(s)://` URL.
 
 ```ts
 await printer.printImage('file:///data/user/0/.../cache/photo.jpg');
 await printer.printImage('https://example.com/logo.png');
 ```
 
-You never touch bytes yourself — internally, the facade `fetch`es the URI and decodes the PNG/JPEG-encoded
-response into what the native side needs. If the URI can't be fetched (bad path, missing permission, ...), that
-error propagates as-is; it isn't wrapped in one of this package's own error classes, since it's an input/IO
-problem rather than a printer operation failure.
+The library downloads and decodes the image for you. If the URI can't be loaded — wrong path, missing
+permission, no network — that original error comes straight through, so you can tell it apart from a printing
+problem.
 
 <Callout title="Android only" type="warn">
-  Sunmi's PrinterX SDK has no iOS counterpart. On iOS, every `SunmiPrinter` static rejects/throws
-  `SunmiPlatformNotSupportedError` — see [Errors](/docs/sunmi/errors) for the full error hierarchy.
+  Sunmi printers are Android-only. On iOS, every call throws `SunmiPlatformNotSupportedError`. See
+  [Errors](/docs/sunmi/errors).
 </Callout>
