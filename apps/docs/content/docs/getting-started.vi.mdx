@@ -27,7 +27,7 @@ nào cho loại máy in của bạn, và một ví dụ chạy được ngay.
 | Trường hợp sử dụng | Cần cài | Ghi chú |
 |---|---|---|
 | In PDF / ảnh / HTML văn phòng (AirPrint / `PrintManager` của Android) | `system-print` | Mở hộp thoại in của hệ điều hành — chạy được trên mọi thiết bị Android/iOS, không cần loại máy in cụ thể nào. Ví dụ bên dưới. |
-| Máy in tích hợp Sunmi, qua escpos/tspl | `sunmi` + `escpos`/`tspl` | `SunmiConnection` có cùng hình dạng `connect`/`write`/`disconnect` như mọi transport khác trong thư viện này, nên code `escpos`/`tspl` viết giống nhau bất kể transport nào. |
+| Máy in tích hợp Sunmi, qua escpos/tspl | `sunmi` + `escpos`/`tspl` | `SunmiPrinter` phơi bày một kênh gửi lệnh thô ESC/POS/TSPL/ZPL (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) nhận thẳng byte từ `escpos`/`tspl`. |
 | Máy in tích hợp Sunmi, dùng toàn bộ tính năng native | chỉ `sunmi` | `SunmiPrinter` — canvas/tem nhãn, trạng thái, ngăn kéo tiền, LCD. Xem [Sunmi](/vi/docs/sunmi). |
 | Máy in hoá đơn Bluetooth Classic (chỉ Android) | `escpos` + `bluetooth-classic` | **Đang lên kế hoạch, chưa phát hành.** |
 | Máy in hoá đơn/tem Bluetooth LE | `escpos`/`tspl` + `ble` | **Đang lên kế hoạch, chưa phát hành.** |
@@ -36,10 +36,10 @@ Mọi package ở trên đều là một nhánh (leaf) độc lập — chỉ c�
 kém. Xem [vì sao](/vi/docs) thư viện lại chia thành nhiều package như vậy.
 
 <Callout title="Hiện chưa có transport WiFi/Bluetooth dùng chung" type="warn">
-  Hiện tại chưa có transport nào gửi byte ESC/POS hoặc TSPL thô tới một máy in bên thứ ba bất kỳ — transport
-  duy nhất gửi byte thô đã phát hành là `@super-printer/sunmi`, và nó chỉ nói chuyện được với phần cứng của
-  Sunmi. Nếu máy in của bạn không phải thiết bị Sunmi, `@super-printer/system-print` (in PDF/ảnh/HTML qua hộp
-  thoại in hệ điều hành) là lựa chọn đa nền tảng khả dụng ngay lúc này.
+  Hiện tại chưa có cách nào để gửi byte ESC/POS hoặc TSPL thô tới một máy in bên thứ ba bất kỳ — package duy
+  nhất nhận byte thô đã phát hành là `@super-printer/sunmi`, và nó chỉ nói chuyện được với phần cứng của Sunmi.
+  Nếu máy in của bạn không phải thiết bị Sunmi, `@super-printer/system-print` (in PDF/ảnh/HTML qua hộp thoại
+  in hệ điều hành) là lựa chọn đa nền tảng khả dụng ngay lúc này.
 </Callout>
 
 ## Cài đặt
@@ -70,21 +70,29 @@ Vậy là xong — hộp thoại in của hệ điều hành tự hiện ra, tr�
 lệnh in.
 
 <Callout title="Dùng phần cứng Sunmi? In hoá đơn ESC/POS thay vào đó" type="info">
-  `SunmiConnection` cho bạn cùng hình dạng `connect`/`write`/`disconnect` như mọi transport khác trong thư viện
-  này, xây trên nền PrinterX SDK của Sunmi:
+  `SunmiPrinter` phơi bày một kênh gửi lệnh ESC/POS thô, xây trên nền PrinterX SDK của Sunmi. Lấy một instance
+  từ hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), rồi gửi byte khi người dùng thực hiện một hành
+  động — không phải ngay trong callback discovery, vì callback đó có thể được gọi nhiều hơn 1 lần:
 
-  ```ts
-  import { SunmiConnection } from '@super-printer/sunmi';
+  ```tsx
+  import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
   import { EscPosBuilder } from '@super-printer/escpos';
 
-  const connection = new SunmiConnection({ mode: 'escpos' });
+  function PrintButton() {
+    const { defaultPrinter } = useSunmiPrinterDiscovery();
+    const bytes = new EscPosBuilder().init().line('Xin chào!').cut().build();
 
-  await connection.connect();
-  await connection.write(new EscPosBuilder().init().line('Xin chào!').cut().build());
-  await connection.disconnect();
+    return (
+      <Button
+        title="In"
+        disabled={!defaultPrinter}
+        onPress={() => defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer)}
+      />
+    );
+  }
   ```
 
-  Xem [`@super-printer/sunmi`](/vi/docs/sunmi/printer-connection) để biết đầy đủ API của `SunmiConnection`.
+  Xem [`@super-printer/sunmi`](/vi/docs/sunmi/usage) để biết đầy đủ API.
 </Callout>
 
 ## Bước tiếp theo
@@ -92,4 +100,4 @@ lệnh in.
 - [`@super-printer/system-print`](/vi/docs/system-print) — in PDF, ảnh, hoặc HTML qua hộp thoại in hệ điều hành.
 - [`@super-printer/escpos`](/vi/docs/escpos) — dựng byte hoá đơn: chữ, barcode, QR code, ảnh.
 - [`@super-printer/tspl`](/vi/docs/tspl) — dựng byte tem nhãn: cùng loại nội dung, đặt vị trí trên tem.
-- [`@super-printer/sunmi`](/vi/docs/sunmi) — máy in tích hợp Sunmi, cả qua `SunmiConnection` lẫn qua SDK native đầy đủ.
+- [`@super-printer/sunmi`](/vi/docs/sunmi) — máy in tích hợp Sunmi, qua SDK native đầy đủ (`SunmiPrinter`).

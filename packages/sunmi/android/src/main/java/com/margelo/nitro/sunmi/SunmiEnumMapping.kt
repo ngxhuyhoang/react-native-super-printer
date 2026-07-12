@@ -52,9 +52,9 @@ fun SunmiCanvasRotate.toNative(): Rotate = when (this) {
 
 fun SunmiHumanReadable.toNative(): HumanReadable = when (this) {
   SunmiHumanReadable.HIDE -> HumanReadable.HIDE
-  SunmiHumanReadable.TOP -> HumanReadable.POS_ONE
-  SunmiHumanReadable.BOTTOM -> HumanReadable.POS_TWO
-  SunmiHumanReadable.BOTH -> HumanReadable.POS_THREE
+  SunmiHumanReadable.POSONE -> HumanReadable.POS_ONE
+  SunmiHumanReadable.POSTWO -> HumanReadable.POS_TWO
+  SunmiHumanReadable.POSTHREE -> HumanReadable.POS_THREE
 }
 
 fun SunmiBarcodeSymbology.toNative(): Symbology = when (this) {

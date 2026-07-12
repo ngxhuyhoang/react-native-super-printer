@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { SystemPrinter } from './SystemPrinter';
-import type { SystemPrintOptions } from './SystemPrinter';
+import { SystemPrinter } from './system-printer';
+import type { SystemPrintOptions } from './system-printer';
 
 export type SystemPrintStatus = 'idle' | 'printing' | 'error';
 

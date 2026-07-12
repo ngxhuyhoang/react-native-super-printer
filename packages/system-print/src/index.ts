@@ -1,5 +1,5 @@
-export { SystemPrinter } from './SystemPrinter';
-export type { SystemPrintOptions } from './SystemPrinter';
+export { SystemPrinter } from './system-printer';
+export type { SystemPrintOptions } from './system-printer';
 
 export {
   SystemPrintError,

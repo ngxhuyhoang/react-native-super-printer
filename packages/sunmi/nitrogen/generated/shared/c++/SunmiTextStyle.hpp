@@ -30,10 +30,13 @@
 
 // Forward declaration of `SunmiCanvasRotate` to properly resolve imports.
 namespace margelo::nitro::sunmi { enum class SunmiCanvasRotate; }
+// Forward declaration of `SunmiAlign` to properly resolve imports.
+namespace margelo::nitro::sunmi { enum class SunmiAlign; }
 
 #include <optional>
 #include <string>
 #include "SunmiCanvasRotate.hpp"
+#include "SunmiAlign.hpp"
 
 namespace margelo::nitro::sunmi {
 
@@ -58,10 +61,11 @@ namespace margelo::nitro::sunmi {
     std::optional<double> width     SWIFT_PRIVATE;
     std::optional<double> height     SWIFT_PRIVATE;
     std::optional<SunmiCanvasRotate> rotate     SWIFT_PRIVATE;
+    std::optional<SunmiAlign> align     SWIFT_PRIVATE;
 
   public:
     SunmiTextStyle() = default;
-    explicit SunmiTextStyle(std::optional<double> textSize, std::optional<double> textWidthRatio, std::optional<double> textHeightRatio, std::optional<double> textSpace, std::optional<bool> bold, std::optional<bool> underline, std::optional<bool> strikethrough, std::optional<bool> italics, std::optional<bool> invert, std::optional<bool> antiColor, std::optional<std::string> font, std::optional<double> posX, std::optional<double> posY, std::optional<double> width, std::optional<double> height, std::optional<SunmiCanvasRotate> rotate): textSize(textSize), textWidthRatio(textWidthRatio), textHeightRatio(textHeightRatio), textSpace(textSpace), bold(bold), underline(underline), strikethrough(strikethrough), italics(italics), invert(invert), antiColor(antiColor), font(font), posX(posX), posY(posY), width(width), height(height), rotate(rotate) {}
+    explicit SunmiTextStyle(std::optional<double> textSize, std::optional<double> textWidthRatio, std::optional<double> textHeightRatio, std::optional<double> textSpace, std::optional<bool> bold, std::optional<bool> underline, std::optional<bool> strikethrough, std::optional<bool> italics, std::optional<bool> invert, std::optional<bool> antiColor, std::optional<std::string> font, std::optional<double> posX, std::optional<double> posY, std::optional<double> width, std::optional<double> height, std::optional<SunmiCanvasRotate> rotate, std::optional<SunmiAlign> align): textSize(textSize), textWidthRatio(textWidthRatio), textHeightRatio(textHeightRatio), textSpace(textSpace), bold(bold), underline(underline), strikethrough(strikethrough), italics(italics), invert(invert), antiColor(antiColor), font(font), posX(posX), posY(posY), width(width), height(height), rotate(rotate), align(align) {}
 
   public:
     friend bool operator==(const SunmiTextStyle& lhs, const SunmiTextStyle& rhs) = default;
@@ -92,7 +96,8 @@ namespace margelo::nitro {
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "posY"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width"))),
         JSIConverter<std::optional<double>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height"))),
-        JSIConverter<std::optional<margelo::nitro::sunmi::SunmiCanvasRotate>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "rotate")))
+        JSIConverter<std::optional<margelo::nitro::sunmi::SunmiCanvasRotate>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "rotate"))),
+        JSIConverter<std::optional<margelo::nitro::sunmi::SunmiAlign>>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "align")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::sunmi::SunmiTextStyle& arg) {
@@ -113,6 +118,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "width"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.width));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "height"), JSIConverter<std::optional<double>>::toJSI(runtime, arg.height));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "rotate"), JSIConverter<std::optional<margelo::nitro::sunmi::SunmiCanvasRotate>>::toJSI(runtime, arg.rotate));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "align"), JSIConverter<std::optional<margelo::nitro::sunmi::SunmiAlign>>::toJSI(runtime, arg.align));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -139,6 +145,7 @@ namespace margelo::nitro {
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "width")))) return false;
       if (!JSIConverter<std::optional<double>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "height")))) return false;
       if (!JSIConverter<std::optional<margelo::nitro::sunmi::SunmiCanvasRotate>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "rotate")))) return false;
+      if (!JSIConverter<std::optional<margelo::nitro::sunmi::SunmiAlign>>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "align")))) return false;
       return true;
     }
   };

@@ -5,7 +5,6 @@ import {
   SunmiNativeError,
   SunmiPlatformNotSupportedError,
   SunmiPrintJobError,
-  SunmiWriteError,
 } from '../errors';
 
 describe('sunmi error hierarchy', () => {
@@ -13,7 +12,6 @@ describe('sunmi error hierarchy', () => {
     [SunmiCapabilityError, 'SunmiCapabilityError'],
     [SunmiConnectionError, 'SunmiConnectionError'],
     [SunmiNativeError, 'SunmiNativeError'],
-    [SunmiWriteError, 'SunmiWriteError'],
   ])('%p is a SunmiError named %s', (ErrorClass, name) => {
     const error = new ErrorClass('boom');
     expect(error).toBeInstanceOf(SunmiError);

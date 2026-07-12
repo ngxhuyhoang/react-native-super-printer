@@ -20,7 +20,7 @@ Bluetooth.
 <Cards>
   <Card title="@super-printer/escpos" href="/vi/docs/escpos" description="Bộ dựng byte ESC/POS TypeScript thuần cho hoá đơn nhiệt/POS — chữ, barcode, QR code, ảnh." />
   <Card title="@super-printer/tspl" href="/vi/docs/tspl" description="Bộ dựng byte TSPL TypeScript thuần cho máy in tem nhãn — chữ, barcode, QR code, ảnh." />
-  <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi, kèm một class kết nối độc lập." />
+  <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi." />
   <Card title="@super-printer/system-print" href="/vi/docs/system-print" description="In PDF, ảnh, hoặc HTML qua hộp thoại in của hệ điều hành (AirPrint / PrintManager)." />
 </Cards>
 
@@ -29,19 +29,18 @@ Bluetooth.
 - **Protocol builder** (`@super-printer/escpos`, `@super-printer/tspl`) — bộ mã hoá byte TypeScript thuần cho
   ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native, không có dependency nào cả — mỗi package chỉ dựng
   ra `Uint8Array`, không có khái niệm kết nối/I-O nào để cần phụ thuộc thứ khác.
-- **Transport** (`@super-printer/sunmi`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
-  `@super-printer/system-print`) — package native [Nitro Modules](https://nitro.margelo.com), mỗi loại kết nối
-  một package riêng, hoàn toàn độc lập với nhau: không có interface kết nối dùng chung nào ràng buộc chúng lại.
-  `SunmiConnection` và các class còn lại đều tự phơi bày `connect()` / `disconnect()` / `isConnected()` /
-  `write()` / `onDisconnect()` riêng (thêm `onData()` ở những transport hỗ trợ đọc dữ liệu trả về —
-  `SunmiConnection` thì không, vì command API của Sunmi chỉ gửi một chiều) — cùng tên method theo quy ước, chứ
-  không phải vì cùng kế thừa một base class hay interface chung — và mỗi package tự định nghĩa hệ thống lỗi
-  riêng (ví dụ `SunmiError` / `SunmiConnectionError` cho `sunmi`) thay vì kế thừa từ một lớp lỗi dùng chung.
-  `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM cho thiết bị Bluetooth Classic chưa
-  chứng nhận MFi.
+- **Package native** (`@super-printer/sunmi`, `@super-printer/system-print`, và sau này là `@super-printer/ble` /
+  `@super-printer/bluetooth-classic`) — package native [Nitro Modules](https://nitro.margelo.com), mỗi loại máy
+  in/kết nối một package riêng. Mỗi package hoàn toàn độc lập, với API và hệ thống lỗi riêng — không có
+  interface kết nối dùng chung nào ràng buộc chúng lại, nên hình dạng của mỗi package phản ánh đúng thứ mà
+  phần cứng/SDK đó thực sự cung cấp, thay vì giả vờ có một hợp đồng đồng nhất. Ví dụ, `SunmiPrinter` của
+  `@super-printer/sunmi` là một facade native dựa trên discovery (`SunmiPrinter.discover(...)`), không phải một
+  class kiểu connect/write/disconnect — nó cũng phơi bày một kênh gửi lệnh thô ESC/POS/TSPL/ZPL để byte từ
+  `@super-printer/escpos`/`tspl` có thể nhắm tới. `bluetooth-classic` chỉ chạy trên Android: iOS không có API
+  SPP/RFCOMM cho thiết bị Bluetooth Classic chưa chứng nhận MFi.
 
-Mọi package đều cài đặt và hoạt động độc lập — chỉ cần chọn đúng (các) transport và (các) protocol builder mà
-app của bạn cần. Chỉ cài `escpos` + `sunmi` cho app chỉ in ra máy in Sunmi sẽ không kéo theo bất kỳ dòng code
+Mọi package đều cài đặt và hoạt động độc lập — chỉ cần chọn đúng (các) package native và (các) protocol builder
+mà app của bạn cần. Chỉ cài `escpos` + `sunmi` cho app chỉ in ra máy in Sunmi sẽ không kéo theo bất kỳ dòng code
 Bluetooth nào, và không cần thêm package trung tâm nào khác.
 
 ## Tình trạng dự án

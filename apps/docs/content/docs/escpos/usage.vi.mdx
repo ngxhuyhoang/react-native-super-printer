@@ -24,16 +24,16 @@ const bytes = new EscPosBuilder()
 
 ## Gửi tới máy in
 
-`bytes` là một `Uint8Array` — đưa nó vào `write()` của một transport đã kết nối, ví dụ
-[`SunmiConnection`](/vi/docs/sunmi/printer-connection) (máy in tích hợp Sunmi hiện là transport duy nhất đã
-phát hành nhận byte ESC/POS thô):
+`bytes` là một `Uint8Array` — đưa nó vào bất kỳ API nhận byte thô nào mà package máy in của bạn cung cấp. Máy
+in tích hợp Sunmi hiện là mục tiêu duy nhất đã phát hành trong thư viện này, qua `sendEscCommand` của một
+instance `SunmiPrinter` (lấy instance đó từ [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) hoặc hook
+[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks) — xem [Sử dụng Sunmi](/vi/docs/sunmi/usage) để biết đầy đủ
+luồng dựa trên discovery):
 
 ```ts
-import { SunmiConnection } from '@super-printer/sunmi';
+declare const printer: SunmiPrinter; // từ SunmiPrinter.discover(...) hoặc useSunmiPrinterDiscovery()
 
-const connection = new SunmiConnection({ mode: 'escpos' });
-await connection.connect();
-await connection.write(bytes);
+await printer.sendEscCommand(bytes.buffer as ArrayBuffer); // build() luôn trả về ArrayBuffer mới
 ```
 
 ## Định dạng chữ

@@ -67,6 +67,7 @@ fun SunmiTextStyle?.toNative(): TextStyle {
   width?.let { style = style.setWidth(it.toInt()) }
   height?.let { style = style.setHeight(it.toInt()) }
   rotate?.let { style = style.setRotate(it.toNative()) }
+  align?.let { style = style.setAlign(it.toNative()) }
   return style
 }
 

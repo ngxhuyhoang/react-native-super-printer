@@ -20,7 +20,17 @@ export type SunmiAlign = 'default' | 'left' | 'center' | 'right';
 export type SunmiRenderColor = 'black' | 'red';
 export type SunmiLineRotate = 'rotate0' | 'rotate180';
 export type SunmiCanvasRotate = 'rotate0' | 'rotate90' | 'rotate180' | 'rotate270';
-export type SunmiHumanReadable = 'hide' | 'top' | 'bottom' | 'both';
+/**
+ * `com.sunmi.printerx.enums.HumanReadable` — ONE native enum, reused as-is by both
+ * `SunmiPrinter.printBarcode` (line mode) and `renderBarcode` (canvas/label mode), but its
+ * visual meaning is mode-dependent (confirmed against both SDK docs pages, not guessed):
+ * - Line mode: `'posOne'` = above the barcode, `'posTwo'` = below, `'posThree'` = both above and below.
+ * - Canvas/label mode: `'posOne'` = bottom-left, `'posTwo'` = bottom-center, `'posThree'` = bottom-right.
+ * Named after the native enum (not either mode's specific meaning) precisely because of that
+ * split — see `SunmiPrinter.printBarcode`/`renderBarcode`'s own doc comments for the per-mode
+ * reminder at the call site.
+ */
+export type SunmiHumanReadable = 'hide' | 'posOne' | 'posTwo' | 'posThree';
 export type SunmiBarcodeSymbology =
   | 'upcA'
   | 'upcE'
@@ -149,6 +159,8 @@ export interface SunmiTextStyle {
   height?: number;
   /** Canvas mode only. */
   rotate?: SunmiCanvasRotate;
+  /** Canvas mode only — line mode's `TextStyle.setAlign` is documented "Unavailable". Default 'default'. */
+  align?: SunmiAlign;
 }
 
 /** Per-column style for `SunmiLineApi.printTexts` — only `align` is honored (service >= 6.5.0). */
@@ -161,6 +173,7 @@ export interface SunmiBarcodeStyle {
   dotWidth?: number;
   /** px, 1-255, default 162. */
   barHeight?: number;
+  /** See `SunmiHumanReadable`'s own doc comment — its meaning depends on which mode's style this is. */
   readable?: SunmiHumanReadable;
   /** Default 'code128'. */
   symbology?: SunmiBarcodeSymbology;

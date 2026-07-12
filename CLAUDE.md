@@ -86,25 +86,25 @@ field is read from the root `package.json` only, never a workspace member's). Th
 | Package | Native? | Nitro? | Platforms | Role |
 |---|---|---|---|---|
 | `@super-printer/escpos` | no | no | both | Pure-TS ESC/POS command builder → `Uint8Array` (thermal + POS receipts: text formatting, cut, cash drawer, 9 barcode symbologies, QR code, raster image via Floyd–Steinberg dithering). **Zero dependencies** — no `peerDependencies` at all — it has no connection/I/O concept, only `options → Uint8Array`; validation failures throw plain `RangeError` (same precedent as `sunmi`'s client-side argument validation). |
-| `@super-printer/tspl` | no | no | both | Pure-TS TSPL command builder → `Uint8Array` (label/"tem" printing: size/gap/black-mark setup, text formatting, 9 barcode symbologies, QR code, raster bitmap via the same Floyd–Steinberg dithering as `escpos`). **Zero dependencies**, same reasoning as `escpos`. TSPL commands are ASCII text lines terminated by CRLF, not binary opcodes — `ByteWriter` gained a `pushLine()` primitive `escpos`'s never needed. **Gotcha**: TSPL's `BITMAP` bit polarity is the OPPOSITE of ESC/POS's raster command (`0`=black vs `1`=black) — confirmed against independent real-world TSPL implementations, not the (unparseable) official manual PDF; handled internally via an auto-flip (`invert: true` to skip it), flagged loudly in `TsplBitmap.ts` and the docs. |
+| `@super-printer/tspl` | no | no | both | Pure-TS TSPL command builder → `Uint8Array` (label/"tem" printing: size/gap/black-mark setup, text formatting, 9 barcode symbologies, QR code, raster bitmap via the same Floyd–Steinberg dithering as `escpos`). **Zero dependencies**, same reasoning as `escpos`. TSPL commands are ASCII text lines terminated by CRLF, not binary opcodes — `ByteWriter` gained a `pushLine()` primitive `escpos`'s never needed. **Gotcha**: TSPL's `BITMAP` bit polarity is the OPPOSITE of ESC/POS's raster command (`0`=black vs `1`=black) — confirmed against independent real-world TSPL implementations, not the (unparseable) official manual PDF; handled internally via an auto-flip (`invert: true` to skip it), flagged loudly in `tspl-bitmap.ts` and the docs. |
 | `@super-printer/ble` | yes | yes | both | Bluetooth LE transport (CoreBluetooth / BluetoothGatt). |
 | `@super-printer/bluetooth-classic` | yes | yes | **Android only** | Bluetooth Classic SPP/RFCOMM. iOS has no SPP API for non-MFi accessories — the iOS side is a stub that throws `PlatformNotSupportedError`, never native code. |
 | `@super-printer/system-print` | yes | yes | both | AirPrint (`UIPrintInteractionController`) / Android `PrintManager`. Job-based (`printPdf`/`printImage`/`printHtml`), not a byte stream — has its own job-submission facade, not a connect/write byte-stream API. |
-| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. Two surfaces: `SunmiConnection` (backed by `commandApi().sendEscCommand/sendTsplCommand/sendZplCommand`) exposes `connect`/`disconnect`/`isConnected`/`write`/`onDisconnect`/`onData` by convention so `escpos`/`tspl` can target it like any other transport; `SunmiPrinter` exposes the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) that doesn't fit that raw-bytes contract — its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances, its instance side is the bound printer itself. Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 7 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
+| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) plus a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`, backed by `commandApi()`) so `escpos`/`tspl` bytes can target it directly — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 7 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
 | `@super-printer/config` | no | no | — | Private, unpublished. Shared `tsconfig.base.json`, shared `eslint.config.js`, and the `check-nitro-uniqueness` script. |
 
 Dependency rules, and why:
 
 - **There is no shared runtime package — every package is a fully independent leaf.** `@super-printer/sunmi`
-  and `@super-printer/system-print` each define their own local connection class and
+  and `@super-printer/system-print` each define their own local API shape and
   their own local error taxonomy (e.g. `sunmi`: `SunmiError` base with `SunmiConnectionError`/
-  `SunmiPlatformNotSupportedError`/`SunmiCapabilityError`/`SunmiPrintJobError`/`SunmiWriteError`/
-  `SunmiNativeError`; `system-print`: `SystemPrintError` base with a `SystemPrintNativeError` catch-all) rather
-  than peer-depping a shared base to get there — the same "duplication over coupling" model
-  `@super-printer/escpos` and `@super-printer/tspl` use for `ByteWriter.ts`/`internal/assert.ts`, applied
+  `SunmiPlatformNotSupportedError`/`SunmiCapabilityError`/`SunmiPrintJobError`/`SunmiNativeError`; `system-print`:
+  `SystemPrintError` base with a `SystemPrintNativeError` catch-all) rather than peer-depping a shared base to
+  get there — the same "duplication over coupling" model
+  `@super-printer/escpos` and `@super-printer/tspl` use for `byte-writer.ts`/`internal/assert.ts`, applied
   repo-wide. `escpos` and `tspl` have no `peerDependencies` at all — a pure command-byte builder has no
   connection/I/O concept, so both throw plain `RangeError` for argument validation. `tspl` duplicates (does
-  not import from) `escpos`'s `ImageEncoder.ts`/`ByteWriter.ts`/`internal/assert.ts` for the same reason —
+  not import from) `escpos`'s `image-encoder.ts`/`byte-writer.ts`/`internal/assert.ts` for the same reason —
   each protocol package stays a fully independent, zero-dependency leaf.
 - `@super-printer/system-print` has its own job-submission facade instead of a connect/write API — it has no
   connect/write/raw-bytes concept at all.
@@ -124,9 +124,14 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
 
 - There is no shared `PrinterConnection` interface, so there's nothing to worry about turning into a
   HybridObject by mistake — each native package just defines its own uniquely-named HybridObject and a thin
-  same-package TS adapter exposing matching method names by convention (`connect`/`disconnect`/`isConnected`/
-  `write`/`onDisconnect`/`onData`), converting `ArrayBuffer <-> Uint8Array` internally. That naming convention
-  is enforced by nothing but convention itself — there's no shared type for it to satisfy, by design.
+  same-package TS adapter around it. A `connect`/`disconnect`/`isConnected`/`write`/`onDisconnect`/`onData`
+  method-name convention (converting `ArrayBuffer <-> Uint8Array` internally) is the expected shape for a
+  future package wrapping a real byte-stream socket (`ble`, `bluetooth-classic`) — enforced by nothing but
+  convention itself, since there's no shared type for it to satisfy, by design. Neither currently-shipped
+  native package follows it: `sunmi`'s `SunmiPrinter` is discovery-based (`SunmiPrinter.discover(...)`, no
+  socket to connect/disconnect), and `system-print` is a job-submission facade with no byte-stream concept at
+  all — both shapes reflect what their underlying SDK actually offers rather than conforming to a convention
+  that doesn't fit.
 - Run `yarn check:nitro` after adding or renaming any `nitro.json` or `*.nitro.ts` spec — it scans every
   package for exactly these collisions.
 - **HybridObject composition is supported and the preferred shape for a package with several related native
@@ -141,8 +146,16 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
 
 ### Nitro package conventions (harvested from `create-react-native-library --type nitro-module`, not guessed)
 
-- `*.nitro.ts` spec files live directly under `src/` (e.g. `src/SunmiPrinterModule.nitro.ts`), **not** under
-  `src/specs/`.
+- `*.nitro.ts` spec files live directly under `src/` (e.g. `src/sunmi-printer-module.nitro.ts`), **not** under
+  `src/specs/`. The scaffold tool's default file-naming casing (PascalCase, matching the HybridObject interface
+  name) was intentionally overridden repo-wide to kebab-case (`sunmi-printer-module.nitro.ts`, not
+  `SunmiPrinterModule.nitro.ts`) — nitrogen only cares about the `src/**/*.nitro.ts` glob and each file's
+  exported interface name, never the filename itself (confirmed by renaming one and re-running `specs`), so
+  this is purely a repo-wide TS/TSX file-naming convention with no effect on codegen. The exported
+  class/interface/type identifiers inside each file keep their original PascalCase names (`class SunmiPrinter`,
+  `interface SunmiPrinterModule`, ...) — only the file on disk is kebab-case. This does **not** extend to
+  hand-written native code (`android/**/*.kt`, `ios/**/*.swift`), which keeps PascalCase filenames matching
+  their class names, per Kotlin/Swift's own strong convention.
 - Each package declares its own uniquely-named Metro/TS source export condition in `package.json` `exports`
   (pattern: `<slug>-source`, e.g. `super-printer-sunmi-source`) and in `tsconfig.json`'s `customConditions` — this
   is what lets Metro resolve a sibling workspace package's `src/` directly in dev without a rebuild. The shared

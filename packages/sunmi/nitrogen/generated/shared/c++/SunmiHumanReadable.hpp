@@ -30,9 +30,9 @@ namespace margelo::nitro::sunmi {
    */
   enum class SunmiHumanReadable {
     HIDE      SWIFT_NAME(hide) = 0,
-    TOP      SWIFT_NAME(top) = 1,
-    BOTTOM      SWIFT_NAME(bottom) = 2,
-    BOTH      SWIFT_NAME(both) = 3,
+    POSONE      SWIFT_NAME(posone) = 1,
+    POSTWO      SWIFT_NAME(postwo) = 2,
+    POSTHREE      SWIFT_NAME(posthree) = 3,
   } CLOSED_ENUM;
 
 } // namespace margelo::nitro::sunmi
@@ -46,9 +46,9 @@ namespace margelo::nitro {
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, arg);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
         case hashString("hide"): return margelo::nitro::sunmi::SunmiHumanReadable::HIDE;
-        case hashString("top"): return margelo::nitro::sunmi::SunmiHumanReadable::TOP;
-        case hashString("bottom"): return margelo::nitro::sunmi::SunmiHumanReadable::BOTTOM;
-        case hashString("both"): return margelo::nitro::sunmi::SunmiHumanReadable::BOTH;
+        case hashString("posOne"): return margelo::nitro::sunmi::SunmiHumanReadable::POSONE;
+        case hashString("posTwo"): return margelo::nitro::sunmi::SunmiHumanReadable::POSTWO;
+        case hashString("posThree"): return margelo::nitro::sunmi::SunmiHumanReadable::POSTHREE;
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum SunmiHumanReadable - invalid value!");
       }
@@ -56,9 +56,9 @@ namespace margelo::nitro {
     static inline jsi::Value toJSI(jsi::Runtime& runtime, margelo::nitro::sunmi::SunmiHumanReadable arg) {
       switch (arg) {
         case margelo::nitro::sunmi::SunmiHumanReadable::HIDE: return JSIConverter<std::string>::toJSI(runtime, "hide");
-        case margelo::nitro::sunmi::SunmiHumanReadable::TOP: return JSIConverter<std::string>::toJSI(runtime, "top");
-        case margelo::nitro::sunmi::SunmiHumanReadable::BOTTOM: return JSIConverter<std::string>::toJSI(runtime, "bottom");
-        case margelo::nitro::sunmi::SunmiHumanReadable::BOTH: return JSIConverter<std::string>::toJSI(runtime, "both");
+        case margelo::nitro::sunmi::SunmiHumanReadable::POSONE: return JSIConverter<std::string>::toJSI(runtime, "posOne");
+        case margelo::nitro::sunmi::SunmiHumanReadable::POSTWO: return JSIConverter<std::string>::toJSI(runtime, "posTwo");
+        case margelo::nitro::sunmi::SunmiHumanReadable::POSTHREE: return JSIConverter<std::string>::toJSI(runtime, "posThree");
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert SunmiHumanReadable to JS - invalid value: "
                                     + std::to_string(static_cast<int>(arg)) + "!");
@@ -71,9 +71,9 @@ namespace margelo::nitro {
       std::string unionValue = JSIConverter<std::string>::fromJSI(runtime, value);
       switch (hashString(unionValue.c_str(), unionValue.size())) {
         case hashString("hide"):
-        case hashString("top"):
-        case hashString("bottom"):
-        case hashString("both"):
+        case hashString("posOne"):
+        case hashString("posTwo"):
+        case hashString("posThree"):
           return true;
         default:
           return false;

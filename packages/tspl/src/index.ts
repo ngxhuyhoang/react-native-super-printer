@@ -1,4 +1,4 @@
-export { TsplBuilder } from './TsplBuilder';
+export { TsplBuilder } from './tspl-builder';
 export type {
   BarcodeOptions,
   BarcodeSymbology,
@@ -11,6 +11,6 @@ export type {
   TextOptions,
 } from './types';
 
-// Deliberately NOT exported: TsplCommands/TsplBarcode/TsplQrCode/TsplBitmap/ImageEncoder/
-// ByteWriter — implementation detail behind TsplBuilder's fluent API. App code should only ever
+// Deliberately NOT exported: tspl-commands/tspl-barcode/tspl-qr-code/tspl-bitmap/image-encoder/
+// byte-writer — implementation detail behind TsplBuilder's fluent API. App code should only ever
 // touch TsplBuilder and the option/enum types above.

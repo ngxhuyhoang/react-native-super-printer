@@ -65,7 +65,10 @@ data class SunmiTextStyle(
   val height: Double?,
   @DoNotStrip
   @Keep
-  val rotate: SunmiCanvasRotate?
+  val rotate: SunmiCanvasRotate?,
+  @DoNotStrip
+  @Keep
+  val align: SunmiAlign?
 ) {
   /* primary constructor */
 
@@ -88,6 +91,7 @@ data class SunmiTextStyle(
       && Objects.deepEquals(this.width, other.width)
       && Objects.deepEquals(this.height, other.height)
       && Objects.deepEquals(this.rotate, other.rotate)
+      && Objects.deepEquals(this.align, other.align)
   }
 
   override fun hashCode(): Int {
@@ -107,7 +111,8 @@ data class SunmiTextStyle(
       posY,
       width,
       height,
-      rotate
+      rotate,
+      align
     ).contentDeepHashCode()
   }
 
@@ -119,8 +124,8 @@ data class SunmiTextStyle(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(textSize: Double?, textWidthRatio: Double?, textHeightRatio: Double?, textSpace: Double?, bold: Boolean?, underline: Boolean?, strikethrough: Boolean?, italics: Boolean?, invert: Boolean?, antiColor: Boolean?, font: String?, posX: Double?, posY: Double?, width: Double?, height: Double?, rotate: SunmiCanvasRotate?): SunmiTextStyle {
-      return SunmiTextStyle(textSize, textWidthRatio, textHeightRatio, textSpace, bold, underline, strikethrough, italics, invert, antiColor, font, posX, posY, width, height, rotate)
+    private fun fromCpp(textSize: Double?, textWidthRatio: Double?, textHeightRatio: Double?, textSpace: Double?, bold: Boolean?, underline: Boolean?, strikethrough: Boolean?, italics: Boolean?, invert: Boolean?, antiColor: Boolean?, font: String?, posX: Double?, posY: Double?, width: Double?, height: Double?, rotate: SunmiCanvasRotate?, align: SunmiAlign?): SunmiTextStyle {
+      return SunmiTextStyle(textSize, textWidthRatio, textHeightRatio, textSpace, bold, underline, strikethrough, italics, invert, antiColor, font, posX, posY, width, height, rotate, align)
     }
   }
 }

@@ -24,16 +24,16 @@ const bytes = new EscPosBuilder()
 
 ## Sending it to a printer
 
-`bytes` is a `Uint8Array` — hand it to a connected transport's `write()`, e.g.
-[`SunmiConnection`](/docs/sunmi/printer-connection) (Sunmi's built-in printer is currently the only shipped
-transport that takes raw ESC/POS bytes):
+`bytes` is a `Uint8Array` — hand it to whatever raw-bytes API your printer package exposes. Sunmi's built-in
+printer is currently the only shipped target in this library, via a `SunmiPrinter` instance's
+`sendEscCommand` (get one from [`SunmiPrinter.discover`](/docs/sunmi/discovery) or the
+[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook — see [Sunmi usage](/docs/sunmi/usage) for the full,
+discovery-based flow):
 
 ```ts
-import { SunmiConnection } from '@super-printer/sunmi';
+declare const printer: SunmiPrinter; // from SunmiPrinter.discover(...) or useSunmiPrinterDiscovery()
 
-const connection = new SunmiConnection({ mode: 'escpos' });
-await connection.connect();
-await connection.write(bytes);
+await printer.sendEscCommand(bytes.buffer as ArrayBuffer); // build() always returns a fresh ArrayBuffer
 ```
 
 ## Formatting text

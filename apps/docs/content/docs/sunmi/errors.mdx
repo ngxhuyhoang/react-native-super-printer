@@ -26,10 +26,6 @@ class SunmiPrintJobError extends SunmiError {
   readonly resultCode?: number;
 }
 
-class SunmiWriteError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
 class SunmiNativeError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
@@ -41,19 +37,19 @@ you get depends on what actually failed, not on which method you called.
 
 ## `SunmiConnectionError`
 
-Couldn't connect, or the connection dropped. Thrown when [`SunmiConnection`](/docs/sunmi/printer-connection)
-can't reach a printer, or `write()`/`disconnect()` is called with no active connection. There's no separate
-timeout error class — if [`SunmiPrinter.discover`](/docs/sunmi/discovery) doesn't find a printer within
-`connectTimeoutMs`, that also surfaces as `SunmiConnectionError`.
+The printer's underlying Android binder connection is dead. There's no unsolicited "connection lost" event in
+this SDK — this is the only channel that surfaces it, thrown from any `SunmiPrinter` instance method call once
+the native side reports it. See [Status & errors](/docs/sunmi/status-and-errors) if you need to actively detect
+a dead connection instead of waiting for a call to fail (`watchStatus`'s `'offline'`/`'commError'` values).
 
 ```ts
 import { SunmiConnectionError } from '@super-printer/sunmi';
 
 try {
-  await connection.connect();
+  await printer.printText('Hello!');
 } catch (error) {
   if (error instanceof SunmiConnectionError) {
-    alert('Could not reach the printer — check it is powered on and paired.');
+    alert('Lost the connection to the printer — try discovering it again.');
   }
 }
 ```
@@ -89,16 +85,10 @@ try {
 }
 ```
 
-## `SunmiWriteError`
-
-Sending bytes over [`SunmiConnection`](/docs/sunmi/printer-connection) failed — thrown when the connection
-drops mid-write (the printer was disconnected/turned off while printing).
-
 ## `SunmiNativeError`
 
 Catch-all for native failures that don't map to a more specific error above — an unclassified exception
-surfaced from the PrinterX SDK. A failed `write()` on `SunmiConnection` specifically falls back to
-`SunmiWriteError` (not `SunmiNativeError`) when the native failure isn't one of the classified cases above.
+surfaced from the PrinterX SDK.
 
 <Callout title="Not every thrown error is a SunmiError" type="info">
   Some methods validate their arguments client-side before making any native call, and throw a plain JS

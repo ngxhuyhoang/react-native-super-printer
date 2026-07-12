@@ -45,15 +45,15 @@ namespace margelo::nitro::sunmi {
         case SunmiHumanReadable::HIDE:
           static const auto fieldHIDE = clazz->getStaticField<JSunmiHumanReadable>("HIDE");
           return clazz->getStaticFieldValue(fieldHIDE);
-        case SunmiHumanReadable::TOP:
-          static const auto fieldTOP = clazz->getStaticField<JSunmiHumanReadable>("TOP");
-          return clazz->getStaticFieldValue(fieldTOP);
-        case SunmiHumanReadable::BOTTOM:
-          static const auto fieldBOTTOM = clazz->getStaticField<JSunmiHumanReadable>("BOTTOM");
-          return clazz->getStaticFieldValue(fieldBOTTOM);
-        case SunmiHumanReadable::BOTH:
-          static const auto fieldBOTH = clazz->getStaticField<JSunmiHumanReadable>("BOTH");
-          return clazz->getStaticFieldValue(fieldBOTH);
+        case SunmiHumanReadable::POSONE:
+          static const auto fieldPOSONE = clazz->getStaticField<JSunmiHumanReadable>("POSONE");
+          return clazz->getStaticFieldValue(fieldPOSONE);
+        case SunmiHumanReadable::POSTWO:
+          static const auto fieldPOSTWO = clazz->getStaticField<JSunmiHumanReadable>("POSTWO");
+          return clazz->getStaticFieldValue(fieldPOSTWO);
+        case SunmiHumanReadable::POSTHREE:
+          static const auto fieldPOSTHREE = clazz->getStaticField<JSunmiHumanReadable>("POSTHREE");
+          return clazz->getStaticFieldValue(fieldPOSTHREE);
         default:
           std::string stringValue = std::to_string(static_cast<int>(value));
           throw std::invalid_argument("Invalid enum value (" + stringValue + "!");

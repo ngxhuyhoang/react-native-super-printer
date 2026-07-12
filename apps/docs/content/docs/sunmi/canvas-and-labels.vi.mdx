@@ -43,6 +43,9 @@ cho chế độ canvas (`SunmiBitmapStyle` của `renderImage` và `SunmiAreaSty
   `renderBarcode`/`renderQrCode`/`renderImage`, nơi `style` là tuỳ chọn.
 - **`renderBarcode(code, style?)`** / **`renderQrCode(text, style?)`** — dùng chung kiểu `SunmiBarcodeStyle` /
   `SunmiQrStyle` với in theo dòng; các trường `posX`/`posY`/`rotate` của chúng chỉ áp dụng ở chế độ canvas.
+  Giá trị của `SunmiBarcodeStyle.readable` mang ý nghĩa khác ở đây so với [in theo dòng](/vi/docs/sunmi/line-printing)
+  — `'posOne'`/`'posTwo'`/`'posThree'` đặt chữ đọc được ở vị trí dưới-trái/dưới-giữa/dưới-phải của mã vạch trong
+  chế độ canvas, không phải trên/dưới/cả hai như ở chế độ dòng.
 - **`renderImage(imageUri, style?)`** — `imageUri` là một đường dẫn `file://`, URI `content://` của Android,
   hoặc URL `http(s)://`, giống `printImage` của in theo dòng — xem [Làm việc với
   ảnh](/vi/docs/sunmi#làm-việc-với-ảnh) ở trang Giới thiệu.

@@ -17,8 +17,9 @@ const bytes = new TsplBuilder()
   .print(1) // print 1 label
   .build();
 
-// bytes is a Uint8Array — hand it to a transport's write():
-// await printer.write(bytes);
+// bytes is a Uint8Array — hand it to whatever raw-bytes API your printer package exposes, e.g.
+// @super-printer/sunmi's SunmiPrinter.sendTsplCommand:
+// await printer.sendTsplCommand(bytes.buffer as ArrayBuffer);
 ```
 
 ## Positioning things on the label

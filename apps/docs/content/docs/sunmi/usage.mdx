@@ -1,36 +1,16 @@
 ---
 title: Usage
-description: Connect and print with SunmiConnection, or print with SunmiPrinter's own line-mode API — the fastest path for each.
+description: Print with SunmiPrinter's line-mode API, or pair it with escpos/tspl bytes — the fastest path for each.
 ---
 
-`@super-printer/sunmi` gives you two ways to print, as covered on the [Getting Started](/docs/sunmi) page.
-This page shows the fastest path for each — see the linked reference pages for everything else.
+`@super-printer/sunmi` gives you one API, `SunmiPrinter`, covered on the [Getting Started](/docs/sunmi) page.
+This page shows the fastest path for its two common use cases — see the linked reference pages for everything
+else.
 
-## Path 1: SunmiConnection + escpos/tspl
+## Printing with SunmiPrinter's own line-mode API
 
-If you're already building print content with `@super-printer/escpos` or `@super-printer/tspl` — say, because
-you also print over another transport elsewhere in your app — `SunmiConnection` lets you reuse that same code on
-Sunmi hardware. Connect, write the bytes, disconnect:
-
-```ts
-import { SunmiConnection } from '@super-printer/sunmi';
-import { EscPosBuilder } from '@super-printer/escpos';
-
-const connection = new SunmiConnection({ mode: 'escpos' });
-
-await connection.connect();
-await connection.write(new EscPosBuilder().init().line('Hello!').cut().build());
-await connection.disconnect();
-```
-
-See [`SunmiConnection`](/docs/sunmi/printer-connection) for the full API — `onDisconnect`, the discovery-based
-connect lifecycle, and the `SunmiConnectionError`/`SunmiWriteError` types it throws.
-
-## Path 2: SunmiPrinter's own line-mode API
-
-If you're only targeting Sunmi hardware and don't need `escpos`/`tspl`, use the
-[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook to get a `SunmiPrinter` instance, then print directly
-with its line-mode methods — on a user action, like a button press, not inside the discovery callback
+Use the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook to get a `SunmiPrinter` instance, then print
+directly with its line-mode methods — on a user action, like a button press, not inside the discovery callback
 itself (discovery can fire more than once as the device's printer list changes, so printing there would
 mean re-printing every time it does):
 
@@ -62,16 +42,25 @@ up to date in the background — see [Hooks](/docs/sunmi/hooks). Not using React
 images, columns, and more on `transaction()` — see [Line printing](/docs/sunmi/line-printing). Sunmi
 printers also support a canvas/label mode for fixed-position layouts; see [Canvas & labels](/docs/sunmi/canvas-and-labels).
 
-## Which one should I use?
+## Pairing with escpos/tspl
 
-- Already printing over another transport elsewhere in your app? Use `SunmiConnection` — your printing code
-  stays the same regardless of which transport it's on.
-- Only using Sunmi hardware, and want its full feature set (canvas/label mode, status, cash drawer, the
-  customer-facing LCD)? Use `SunmiPrinter` directly — those capabilities have no equivalent through
-  `SunmiConnection`.
+If you're already building print content with `@super-printer/escpos` or `@super-printer/tspl` — say, because
+you also print over another package elsewhere in your app — `SunmiPrinter` exposes a raw command passthrough
+that those bytes go straight into, once you have an instance from discovery:
+
+```ts
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const bytes = new EscPosBuilder().init().line('Hello!').cut().build();
+await defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer); // build() always returns a fresh ArrayBuffer
+```
+
+`sendTsplCommand`/`sendZplCommand` work the same way, for `@super-printer/tspl` bytes or hand-built ZPL. Unlike
+the line-mode API above, these don't queue concurrent calls for you — if your app can issue overlapping print
+calls, serialize them yourself before calling these. See [Errors](/docs/sunmi/errors) for the
+`SunmiConnectionError`/`SunmiNativeError` types a failed call can throw.
 
 <Callout title="Android only" type="warn">
-  Sunmi's PrinterX SDK has no iOS counterpart. On iOS, `SunmiConnection.connect()` and every
-  `SunmiPrinter` static reject/throw `SunmiPlatformNotSupportedError` — see [Errors](/docs/sunmi/errors)
-  for the full error hierarchy.
+  Sunmi's PrinterX SDK has no iOS counterpart. On iOS, every `SunmiPrinter` static rejects/throws
+  `SunmiPlatformNotSupportedError` — see [Errors](/docs/sunmi/errors) for the full error hierarchy.
 </Callout>

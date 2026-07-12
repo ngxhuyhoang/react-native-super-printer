@@ -26,7 +26,7 @@ install for your printer, and a complete working example.
 | Use case | Install | Notes |
 |---|---|---|
 | Office PDF / image / HTML printing (AirPrint / Android `PrintManager`) | `system-print` | Opens the OS print dialog — works on any Android/iOS device, no specific printer hardware required. The example below. |
-| Sunmi built-in printer, via escpos/tspl | `sunmi` + `escpos`/`tspl` | `SunmiConnection` has the same `connect`/`write`/`disconnect` shape as any other transport in this library, so `escpos`/`tspl` code is written the same way regardless of transport. |
+| Sunmi built-in printer, via escpos/tspl | `sunmi` + `escpos`/`tspl` | `SunmiPrinter` exposes a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) that takes `escpos`/`tspl` bytes directly. |
 | Sunmi built-in printer, full native feature set | `sunmi` only | `SunmiPrinter` — canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
 | Bluetooth Classic receipt printer (Android only) | `escpos` + `bluetooth-classic` | **Planned, not shipped yet.** |
 | Bluetooth LE receipt/label printer | `escpos`/`tspl` + `ble` | **Planned, not shipped yet.** |
@@ -35,10 +35,10 @@ Every package above is a standalone leaf — install exactly what your printer n
 [why](/docs) the library is split this way.
 
 <Callout title="No generic WiFi/Bluetooth transport right now" type="warn">
-  There's currently no transport that sends raw ESC/POS or TSPL bytes to an arbitrary third-party printer —
-  the only raw-bytes transport shipped today is `@super-printer/sunmi`, and it only talks to Sunmi's own
-  hardware. If your printer isn't a Sunmi device, `@super-printer/system-print` (PDF/image/HTML through the OS
-  print dialog) is the cross-platform option that works today.
+  There's currently no way to send raw ESC/POS or TSPL bytes to an arbitrary third-party printer — the only
+  package that accepts them today is `@super-printer/sunmi`, and only for Sunmi's own hardware. If your printer
+  isn't a Sunmi device, `@super-printer/system-print` (PDF/image/HTML through the OS print dialog) is the
+  cross-platform option that works today.
 </Callout>
 
 ## Install
@@ -69,21 +69,29 @@ That's it — the OS print dialog appears on its own, on both Android and iOS. S
 print job.
 
 <Callout title="On Sunmi hardware? Print ESC/POS receipts instead" type="info">
-  `SunmiConnection` gives you the same `connect`/`write`/`disconnect` shape any transport in this library uses,
-  built on Sunmi's PrinterX SDK:
+  `SunmiPrinter` exposes a raw ESC/POS command passthrough built on Sunmi's PrinterX SDK. Get an instance from
+  the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then send bytes on a user action — not directly
+  inside the discovery callback, which can fire more than once:
 
-  ```ts
-  import { SunmiConnection } from '@super-printer/sunmi';
+  ```tsx
+  import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
   import { EscPosBuilder } from '@super-printer/escpos';
 
-  const connection = new SunmiConnection({ mode: 'escpos' });
+  function PrintButton() {
+    const { defaultPrinter } = useSunmiPrinterDiscovery();
+    const bytes = new EscPosBuilder().init().line('Hello!').cut().build();
 
-  await connection.connect();
-  await connection.write(new EscPosBuilder().init().line('Hello!').cut().build());
-  await connection.disconnect();
+    return (
+      <Button
+        title="Print"
+        disabled={!defaultPrinter}
+        onPress={() => defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer)}
+      />
+    );
+  }
   ```
 
-  See [`@super-printer/sunmi`](/docs/sunmi/printer-connection) for the full `SunmiConnection` API.
+  See [`@super-printer/sunmi`](/docs/sunmi/usage) for the full API.
 </Callout>
 
 ## Next steps
@@ -91,4 +99,4 @@ print job.
 - [`@super-printer/system-print`](/docs/system-print) — print a PDF, image, or HTML through the OS print dialog.
 - [`@super-printer/escpos`](/docs/escpos) — build receipt bytes: text, barcodes, QR codes, images.
 - [`@super-printer/tspl`](/docs/tspl) — build label bytes: same content types, positioned on a label.
-- [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, both via `SunmiConnection` and via its full native SDK.
+- [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, via its full native SDK (`SunmiPrinter`).

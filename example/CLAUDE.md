@@ -49,22 +49,26 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   outside a component" / null-hook error shows up in a package's tests after adding a dependency, suspect this
   before anything else — check `ls <pkg>/node_modules/react` and root `node_modules/*/node_modules/react` for
   duplicates; this check is identical regardless of which linker produced the tree.
-- `App.tsx` has no `@super-printer/core`-facade smoke test any more (that package, and the `Printer` wrapper
-  class it provided, no longer exist) — each remaining smoke test now calls its package's own connection class
-  directly (`connect`/`isConnected`/`write`/`disconnect`), wrapped in `try { ... } finally { if
-  (connection.isConnected()) await connection.disconnect(); ... }` so disconnect always runs if the connection
-  was actually opened, even when an earlier `await` threw. The first button (rendered on both platforms, not
-  gated) exercises `@super-printer/sunmi`'s `SunmiConnection` against the real native module — since sunmi is
-  Android-only, this surfaces the expected `SunmiPlatformNotSupportedError` on iOS instead of being hidden. A
-  second button exercises `@super-printer/system-print`'s `SystemPrinter.printHtml()` — both platforms are
-  genuinely supported here, so there's no expected-error path, just confirming the native print sheet/dialog
-  appears. Per standing user preference, these buttons are verified by real Gradle/Xcode compilation and
-  `yarn typecheck` only — do not boot an emulator/simulator or launch the app to actually tap them unless
-  explicitly asked. Extend this pattern as further packages land.
-- Below the two smoke-test buttons, `SunmiDiscoveryHooksDemo` demonstrates `@super-printer/sunmi/hooks`' —
-  the only hooks source left in this app now that `@super-printer/hooks` (and its `usePrinter`) no longer
-  exists. It calls `useSunmiPrinterDiscovery()` with **no button at all** — discovery starts on mount and is
-  always-on reactive state, unlike every button-driven demo above it, which is itself the point being
-  demonstrated. It pushes into the same shared `log` panel (via a `useEffect` keyed on the hook's state,
-  calling an `appendLog` callback passed down from `App`) so that panel stays the audit trail for every demo in
-  this file, even though the hook's own live state is now also rendered inline.
+- `app.tsx` has no `@super-printer/core`-facade smoke test any more (that package, and the `Printer` wrapper
+  class it provided, no longer exist), and no `SunmiConnection`-based one either — that class was removed from
+  `@super-printer/sunmi` entirely (see root `CLAUDE.md`); `SunmiPrinter` is now this package's only API. The
+  `@super-printer/system-print` smoke test calls its
+  package's own facade directly (`SystemPrinter.printHtml()`) — both platforms are genuinely supported here, so
+  there's no expected-error path, just confirming the native print sheet/dialog appears. Per standing user
+  preference, this is verified by real Gradle/Xcode compilation and `yarn typecheck` only — do not boot an
+  emulator/simulator or launch the app to actually tap it unless explicitly asked. Extend this pattern as
+  further packages land.
+- `SunmiDiscoveryHooksDemo` is both the `@super-printer/sunmi/hooks` demo and the `@super-printer/sunmi` smoke
+  test — the only hooks source left in this app now that `@super-printer/hooks` (and its `usePrinter`) no
+  longer exists. It calls `useSunmiPrinterDiscovery()` with **no button** to start discovery — discovery starts
+  on mount and is always-on reactive state. Sending print bytes, though, IS gated behind a button
+  ("Send ESC/POS test bytes...", disabled until `defaultPrinter` is non-null): calling
+  `defaultPrinter.sendEscCommand(...)` (bytes built with `@super-printer/escpos`, `SunmiPrinter`'s only
+  raw-bytes entry point) directly inside the discovery callback would re-print every time the callback fires,
+  since Sunmi devices push discovery updates in real time — this is the same "don't print inside the discovery
+  callback" pattern the docs site enforces (`apps/docs/content/docs/sunmi/usage.mdx`). Since sunmi is
+  Android-only, tapping that button on iOS surfaces `defaultPrinter` staying `null` forever (discovery's
+  `error` state carries the `SunmiPlatformNotSupportedError` instead) rather than the button ever becoming
+  enabled. Discovery state pushes into the same shared `log` panel used by the system-print smoke test (via a
+  `useEffect` keyed on the hook's state, calling an `appendLog` callback passed down from `App`), and the send
+  button's own result appends to that log too, so the panel stays the audit trail for everything in this file.

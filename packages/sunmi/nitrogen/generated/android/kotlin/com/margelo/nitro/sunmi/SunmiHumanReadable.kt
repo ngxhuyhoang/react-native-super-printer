@@ -17,9 +17,9 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class SunmiHumanReadable(@DoNotStrip @Keep val value: Int) {
   HIDE(0),
-  TOP(1),
-  BOTTOM(2),
-  BOTH(3);
+  POSONE(1),
+  POSTWO(2),
+  POSTHREE(3);
 
   companion object
 }

@@ -17,8 +17,9 @@ const bytes = new TsplBuilder()
   .print(1) // in 1 tem
   .build();
 
-// bytes là một Uint8Array — đưa nó vào write() của transport:
-// await printer.write(bytes);
+// bytes là một Uint8Array — đưa nó vào bất kỳ API nhận byte thô nào của package máy in, ví dụ
+// SunmiPrinter.sendTsplCommand của @super-printer/sunmi:
+// await printer.sendTsplCommand(bytes.buffer as ArrayBuffer);
 ```
 
 ## Định vị trên tem

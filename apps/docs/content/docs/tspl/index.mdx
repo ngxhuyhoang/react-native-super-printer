@@ -7,9 +7,9 @@ Label printers ("máy in tem") — the kind that print shipping labels, product 
 a command language called TSPL. Like [`@super-printer/escpos`](/docs/escpos) does for receipt printers,
 `@super-printer/tspl` builds those commands for you.
 
-This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a transport
-to actually send those bytes — for example, [`@super-printer/sunmi`](/docs/sunmi)'s `SunmiConnection` on
-Sunmi hardware.
+This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a way to
+actually send those bytes — for example, [`@super-printer/sunmi`](/docs/sunmi)'s `SunmiPrinter.sendTsplCommand`
+on Sunmi hardware.
 
 ```package-install
 @super-printer/tspl

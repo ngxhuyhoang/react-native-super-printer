@@ -5,9 +5,10 @@ export class SunmiError extends Error {
   }
 }
 
-/** Not connected / discovery-session lifecycle failure, including a discovery timeout — Sunmi has
- *  no native timeout signal to distinguish from a generic connect failure (the SDK documents no
- *  timeout for getPrinter), so this is intentionally one class, not two. */
+/** The printer's underlying Android binder connection is dead — surfaces from any `SunmiPrinter`
+ *  instance method call once the native side reports `SUNMI_NOT_CONNECTED`. There is no
+ *  unsolicited "connection lost" signal in this SDK (see `SunmiPrinter.discover`'s doc comment),
+ *  so app code only learns about this from a failed call, not a proactive event. */
 export class SunmiConnectionError extends SunmiError {
   constructor(message: string, cause?: unknown) {
     super(message, cause);
@@ -46,16 +47,6 @@ export class SunmiPrintJobError extends SunmiError {
   ) {
     super(message, cause);
     this.name = 'SunmiPrintJobError';
-  }
-}
-
-/** Writing to an already-bound printer failed. The only channel that surfaces a dead AIDL binder —
- *  onDisconnect never fires unsolicited in this SDK, so app code should treat this as "possibly
- *  disconnected" and consider calling disconnect()/connect() again. */
-export class SunmiWriteError extends SunmiError {
-  constructor(message: string, cause?: unknown) {
-    super(message, cause);
-    this.name = 'SunmiWriteError';
   }
 }
 

@@ -26,10 +26,6 @@ class SunmiPrintJobError extends SunmiError {
   readonly resultCode?: number;
 }
 
-class SunmiWriteError extends SunmiError {
-  constructor(message: string, cause?: unknown);
-}
-
 class SunmiNativeError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
@@ -41,19 +37,19 @@ số này phụ thuộc vào thứ thực sự đã thất bại, không phải 
 
 ## `SunmiConnectionError`
 
-Không kết nối được, hoặc kết nối bị rớt. Ném ra khi [`SunmiConnection`](/vi/docs/sunmi/printer-connection)
-không tiếp cận được máy in, hoặc gọi `write()`/`disconnect()` khi không có kết nối nào đang mở. Không có class
-lỗi timeout riêng — nếu [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) không tìm thấy máy in nào trong
-`connectTimeoutMs`, trường hợp đó cũng hiện ra dưới dạng `SunmiConnectionError`.
+Kết nối binder Android bên dưới của máy in đã chết. Không có sự kiện "mất kết nối" chủ động nào trong SDK này
+— đây là kênh duy nhất phản ánh điều đó, ném ra từ bất kỳ lệnh gọi instance method nào của `SunmiPrinter` một
+khi phía native báo lỗi đó. Xem [Trạng thái & lỗi](/vi/docs/sunmi/status-and-errors) nếu bạn cần chủ động phát
+hiện kết nối chết thay vì chờ một lệnh gọi thất bại (giá trị `'offline'`/`'commError'` của `watchStatus`).
 
 ```ts
 import { SunmiConnectionError } from '@super-printer/sunmi';
 
 try {
-  await connection.connect();
+  await printer.printText('Xin chào!');
 } catch (error) {
   if (error instanceof SunmiConnectionError) {
-    alert('Không kết nối được tới máy in — kiểm tra máy đã bật và đã ghép đôi chưa.');
+    alert('Mất kết nối tới máy in — hãy thử discovery lại.');
   }
 }
 ```
@@ -88,17 +84,10 @@ try {
 }
 ```
 
-## `SunmiWriteError`
-
-Gửi byte qua [`SunmiConnection`](/vi/docs/sunmi/printer-connection) thất bại — ném ra khi kết nối bị rớt giữa
-chừng lúc đang gửi (máy in bị ngắt kết nối/tắt nguồn trong lúc in).
-
 ## `SunmiNativeError`
 
 Lỗi bắt tất cả cho các thất bại native không khớp với loại lỗi cụ thể nào ở trên — một exception chưa được
-phân loại xuất phát từ PrinterX SDK. Một lệnh `write()` thất bại trên `SunmiConnection` cụ thể sẽ rơi về
-`SunmiWriteError` (không phải `SunmiNativeError`) khi lỗi native không khớp với các trường hợp đã phân loại ở
-trên.
+phân loại xuất phát từ PrinterX SDK.
 
 <Callout title="Không phải mọi lỗi ném ra đều là SunmiError" type="info">
   Một số method validate tham số ở phía client trước khi gọi native, và ném ra một `RangeError` JS thuần ngay

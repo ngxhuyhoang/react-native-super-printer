@@ -1,7 +1,7 @@
 {
   "title": "Sunmi Printers",
   "pages": [
-    "---Guide---", "index", "usage", "printer-connection", "discovery", "hooks",
+    "---Guide---", "index", "usage", "discovery", "hooks",
     "---API Reference---", "line-printing", "canvas-and-labels", "file-printing",
     "status-and-errors", "cash-drawer", "lcd", "errors", "limitations"
   ]

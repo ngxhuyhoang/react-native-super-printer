@@ -7,9 +7,9 @@ Thermal/POS receipt printers (XPrinter and most similar hardware) don't understa
 a command language called ESC/POS: raw bytes that say things like "print this text," "make it bold," "cut the
 paper." `@super-printer/escpos` builds those bytes for you, so you don't have to look up hex codes yourself.
 
-This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a transport
-to actually send those bytes — for example, [`@super-printer/sunmi`](/docs/sunmi)'s `SunmiConnection` on
-Sunmi hardware.
+This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a way to
+actually send those bytes — for example, [`@super-printer/sunmi`](/docs/sunmi)'s `SunmiPrinter.sendEscCommand`
+on Sunmi hardware.
 
 ```package-install
 @super-printer/escpos

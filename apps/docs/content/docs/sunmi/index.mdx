@@ -1,6 +1,6 @@
 ---
 title: Getting Started
-description: A full wrapper of Sunmi's PrinterX SDK for Sunmi Android printers, plus a standalone connection class for the rest of the ecosystem.
+description: A full wrapper of Sunmi's PrinterX SDK for Sunmi Android printers.
 ---
 
 `@super-printer/sunmi` wraps Sunmi's Android **PrinterX** SDK (`com.sunmi:printerx`) for Sunmi's own line of
@@ -10,20 +10,16 @@ Android devices with a built-in printer, such as the Sunmi V2S.
 @super-printer/sunmi
 ```
 
-## Two ways to use this package
+## `SunmiPrinter`
 
-**`SunmiConnection`** — a standalone connect/write/disconnect class. Build print content with
-`@super-printer/escpos` or `@super-printer/tspl` and pass the bytes straight to `write()` — swap in a
-different transport later (eventually `@super-printer/bluetooth-classic`) without touching the rest of your
-printing code. See [`SunmiConnection`](/docs/sunmi/printer-connection).
-
-**`SunmiPrinter`** — a full native facade exposing every Sunmi-specific capability
-the PrinterX SDK offers: line-mode receipt printing (text, barcodes, QR codes, **images**), canvas/label
-printing (same content types, positioned on a label), file printing, status queries, the cash drawer, and the
-customer-facing LCD display (which can also show an image). Use this when you want direct access to Sunmi's own
-APIs instead of assembling bytes yourself. `SunmiPrinter` is an **instance** class — you never construct one
-directly; instances are handed to you by [`SunmiPrinter.discover(...)`](/docs/sunmi/discovery) or the
-[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) React hook.
+`SunmiPrinter` is this package's one API surface: a full native facade exposing every Sunmi-specific capability
+the PrinterX SDK offers — line-mode receipt printing (text, barcodes, QR codes, **images**), canvas/label
+printing (same content types, positioned on a label), file printing, status queries, the cash drawer, the
+customer-facing LCD display (which can also show an image), and a raw ESC/POS/TSPL/ZPL command passthrough for
+pairing with `@super-printer/escpos` or `@super-printer/tspl` bytes. `SunmiPrinter` is an **instance** class —
+you never construct one directly; instances are handed to you by
+[`SunmiPrinter.discover(...)`](/docs/sunmi/discovery) or the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks)
+React hook.
 
 <Callout title="Don't print inside the discovery callback" type="warn">
   `onDefaultPrinter`/`onPrinters` can fire more than once — Sunmi devices push updates as printers are added,
@@ -49,12 +45,9 @@ error propagates as-is; it isn't wrapped in one of this package's own error clas
 problem rather than a printer operation failure.
 
 <Callout title="Android only" type="warn">
-  Sunmi's PrinterX SDK has no iOS counterpart — Sunmi doesn't ship iOS hardware. On iOS, only the entry points
-  that acquire the native module as their first synchronous action throw `SunmiPlatformNotSupportedError`:
-  `SunmiConnection.connect()`, and every `SunmiPrinter` static (`discover`, `setLogging`,
-  `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`, `setAlert`, `setBootAlert`) — the same pattern
-  `@super-printer/bluetooth-classic` uses for its iOS stub. The rest of `SunmiConnection` doesn't throw that
-  error at all, since a connection can simply never succeed on iOS: `isConnected()` just returns `false`,
-  `disconnect()` and `onDisconnect()` are no-ops (there's no live handle or discovery to tear down), and
-  `write()` rejects asynchronously with `SunmiConnectionError` instead.
+  Sunmi's PrinterX SDK has no iOS counterpart — Sunmi doesn't ship iOS hardware. On iOS, every `SunmiPrinter`
+  static (`discover`, `setLogging`, `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`, `setAlert`,
+  `setBootAlert`) throws `SunmiPlatformNotSupportedError` synchronously, before any native call — the same
+  pattern `@super-printer/bluetooth-classic` uses for its iOS stub. Since `discover()` is how you'd ever obtain
+  a `SunmiPrinter` instance in the first place, there's no scenario where an instance method runs on iOS at all.
 </Callout>

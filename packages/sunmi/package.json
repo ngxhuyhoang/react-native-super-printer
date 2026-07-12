@@ -97,7 +97,7 @@
     "testEnvironment": "node",
     "testPathIgnorePatterns": [
       "<rootDir>/lib/",
-      "testUtils"
+      "test-utils"
     ]
   }
 }

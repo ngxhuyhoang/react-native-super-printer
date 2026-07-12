@@ -10,7 +10,9 @@
 #include <fbjni/fbjni.h>
 #include "SunmiTextStyle.hpp"
 
+#include "JSunmiAlign.hpp"
 #include "JSunmiCanvasRotate.hpp"
+#include "SunmiAlign.hpp"
 #include "SunmiCanvasRotate.hpp"
 #include <optional>
 #include <string>
@@ -66,6 +68,8 @@ namespace margelo::nitro::sunmi {
       jni::local_ref<jni::JDouble> height = this->getFieldValue(fieldHeight);
       static const auto fieldRotate = clazz->getField<JSunmiCanvasRotate>("rotate");
       jni::local_ref<JSunmiCanvasRotate> rotate = this->getFieldValue(fieldRotate);
+      static const auto fieldAlign = clazz->getField<JSunmiAlign>("align");
+      jni::local_ref<JSunmiAlign> align = this->getFieldValue(fieldAlign);
       return SunmiTextStyle(
         textSize != nullptr ? std::make_optional(textSize->value()) : std::nullopt,
         textWidthRatio != nullptr ? std::make_optional(textWidthRatio->value()) : std::nullopt,
@@ -82,7 +86,8 @@ namespace margelo::nitro::sunmi {
         posY != nullptr ? std::make_optional(posY->value()) : std::nullopt,
         width != nullptr ? std::make_optional(width->value()) : std::nullopt,
         height != nullptr ? std::make_optional(height->value()) : std::nullopt,
-        rotate != nullptr ? std::make_optional(rotate->toCpp()) : std::nullopt
+        rotate != nullptr ? std::make_optional(rotate->toCpp()) : std::nullopt,
+        align != nullptr ? std::make_optional(align->toCpp()) : std::nullopt
       );
     }
 
@@ -92,7 +97,7 @@ namespace margelo::nitro::sunmi {
      */
     [[maybe_unused]]
     static jni::local_ref<JSunmiTextStyle::javaobject> fromCpp(const SunmiTextStyle& value) {
-      using JSignature = JSunmiTextStyle(jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<JSunmiCanvasRotate>);
+      using JSignature = JSunmiTextStyle(jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JBoolean>, jni::alias_ref<jni::JString>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<jni::JDouble>, jni::alias_ref<JSunmiCanvasRotate>, jni::alias_ref<JSunmiAlign>);
       static const auto clazz = javaClassStatic();
       static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
       return create(
@@ -112,7 +117,8 @@ namespace margelo::nitro::sunmi {
         value.posY.has_value() ? jni::JDouble::valueOf(value.posY.value()) : nullptr,
         value.width.has_value() ? jni::JDouble::valueOf(value.width.value()) : nullptr,
         value.height.has_value() ? jni::JDouble::valueOf(value.height.value()) : nullptr,
-        value.rotate.has_value() ? JSunmiCanvasRotate::fromCpp(value.rotate.value()) : nullptr
+        value.rotate.has_value() ? JSunmiCanvasRotate::fromCpp(value.rotate.value()) : nullptr,
+        value.align.has_value() ? JSunmiAlign::fromCpp(value.align.value()) : nullptr
       );
     }
   };

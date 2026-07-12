@@ -1,4 +1,4 @@
-export { EscPosBuilder } from './EscPosBuilder';
+export { EscPosBuilder } from './esc-pos-builder';
 export type {
   Alignment,
   BarcodeOptions,

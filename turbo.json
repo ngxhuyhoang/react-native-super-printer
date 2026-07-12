@@ -2,7 +2,7 @@
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
     "specs": {
-      "inputs": ["src/**/*.nitro.ts", "nitro.json"],
+      "inputs": ["src/**/*.ts", "nitro.json"],
       "outputs": ["nitrogen/generated/**"]
     },
     "build": {

@@ -43,6 +43,10 @@ fields (`renderImage`'s `SunmiBitmapStyle` and `renderArea`'s `SunmiAreaStyle` h
   `renderBarcode`/`renderQrCode`/`renderImage`, whose `style` is optional.
 - **`renderBarcode(code, style?)`** / **`renderQrCode(text, style?)`** — same `SunmiBarcodeStyle` /
   `SunmiQrStyle` types used by line printing; their `posX`/`posY`/`rotate` fields only apply in canvas mode.
+  `SunmiBarcodeStyle.readable`'s values mean something different here than in
+  [line printing](/docs/sunmi/line-printing) — `'posOne'`/`'posTwo'`/`'posThree'` position the human-readable
+  text bottom-left/bottom-center/bottom-right of the barcode in canvas mode, not above/below/both like they do
+  in line mode.
 - **`renderImage(imageUri, style?)`** — `imageUri` is a `file://` path, Android `content://` URI, or
   `http(s)://` URL, same as line printing's `printImage` — see [Working with
   images](/docs/sunmi#working-with-images) on the Getting Started page.
