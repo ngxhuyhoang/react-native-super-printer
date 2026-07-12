@@ -17,7 +17,6 @@ function createFakeHandle(id: string): SunmiPrinterHandle {
     queryApi: {},
     cashDrawerApi: {},
     lcdApi: {},
-    commandApi: {},
   } as unknown as SunmiPrinterHandle;
 }
 

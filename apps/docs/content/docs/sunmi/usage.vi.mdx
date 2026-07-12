@@ -1,10 +1,10 @@
 ---
 title: Sử dụng
-description: In bằng API line-mode riêng của SunmiPrinter, hoặc kết hợp với byte escpos/tspl — cách nhanh nhất cho từng trường hợp.
+description: In bằng API line-mode riêng của SunmiPrinter — cách nhanh nhất cho các trường hợp phổ biến.
 ---
 
 `@super-printer/sunmi` cho bạn một API duy nhất, `SunmiPrinter`, như đã nói ở trang [Giới thiệu](/vi/docs/sunmi).
-Trang này chỉ cho bạn con đường nhanh nhất cho hai trường hợp phổ biến — xem các trang tham chiếu được liên kết
+Trang này chỉ cho bạn con đường nhanh nhất cho các trường hợp phổ biến — xem các trang tham chiếu được liên kết
 bên dưới để biết đầy đủ.
 
 ## In bằng API line-mode riêng của SunmiPrinter
@@ -43,24 +43,21 @@ hình ảnh, cột, và nhiều thứ khác trong `transaction()` — xem [In th
 Máy in Sunmi cũng hỗ trợ chế độ canvas/nhãn cho các layout đặt ở vị trí cố định; xem
 [Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
 
-## Kết hợp với escpos/tspl
+## Làm việc với ảnh
 
-Nếu bạn đã dựng nội dung in bằng `@super-printer/escpos` hoặc `@super-printer/tspl` — chẳng hạn vì bạn cũng in
-qua một package khác ở đâu đó trong app — `SunmiPrinter` cung cấp một kênh gửi lệnh thô nhận thẳng những byte
-đó, một khi bạn đã có instance từ discovery:
+`printImage` ([In theo dòng](/vi/docs/sunmi/line-printing)), `renderImage` ([Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels)),
+và `lcdShowImage` ([LCD](/vi/docs/sunmi/lcd)) chỉ nhận một **chuỗi URI** — đường dẫn `file://` (ví dụ ảnh chụp từ
+camera hoặc chọn từ thư viện), URI `content://` của Android, hoặc URL `http(s)://`:
 
 ```ts
-import { EscPosBuilder } from '@super-printer/escpos';
-
-const bytes = new EscPosBuilder().init().line('Xin chào!').cut().build();
-await defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer); // build() luôn trả về ArrayBuffer mới
+await printer.printImage('file:///data/user/0/.../cache/photo.jpg');
+await printer.printImage('https://example.com/logo.png');
 ```
 
-`sendTsplCommand`/`sendZplCommand` hoạt động tương tự, cho byte từ `@super-printer/tspl` hoặc ZPL tự dựng.
-Khác với API line-mode ở trên, các hàm này không tự xếp hàng đợi cho những lệnh gọi đồng thời — nếu app của
-bạn có thể phát ra các lệnh in chồng lấn nhau, hãy tự xếp hàng đợi trước khi gọi các hàm này. Xem
-[Lỗi](/vi/docs/sunmi/errors) để biết hai error type `SunmiConnectionError`/`SunmiNativeError` mà một lệnh gọi
-thất bại có thể ném ra.
+Bạn không cần tự xử lý bytes gì cả — bên trong, facade tự `fetch` URI đó và giải mã dữ liệu PNG/JPEG trả về
+thành thứ mà tầng native cần. Nếu URI không fetch được (path sai, thiếu quyền, ...), lỗi đó sẽ được ném nguyên
+văn — không bọc lại thành một trong các error class riêng của package, vì đây là vấn đề input/IO chứ không
+phải lỗi thao tác in ấn.
 
 <Callout title="Chỉ hỗ trợ Android" type="warn">
   PrinterX SDK của Sunmi không có phiên bản iOS tương ứng. Trên iOS, mọi static method của `SunmiPrinter` đều

@@ -38,9 +38,7 @@
   "keywords": [
     "react-native",
     "printer",
-    "sunmi",
-    "escpos",
-    "tspl"
+    "sunmi"
   ],
   "repository": {
     "type": "git",

@@ -47,10 +47,6 @@ abstract class HybridSunmiPrinterHandleSpec: HybridObject() {
   
   @get:DoNotStrip
   @get:Keep
-  abstract val commandApi: HybridSunmiCommandApiSpec
-  
-  @get:DoNotStrip
-  @get:Keep
   abstract val cashDrawerApi: HybridSunmiCashDrawerApiSpec
   
   @get:DoNotStrip

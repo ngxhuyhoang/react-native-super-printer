@@ -55,7 +55,6 @@ namespace margelo::nitro::sunmi {
     std::shared_ptr<HybridSunmiCanvasApiSpec> getCanvasApi() override;
     std::shared_ptr<HybridSunmiFileApiSpec> getFileApi() override;
     std::shared_ptr<HybridSunmiQueryApiSpec> getQueryApi() override;
-    std::shared_ptr<HybridSunmiCommandApiSpec> getCommandApi() override;
     std::shared_ptr<HybridSunmiCashDrawerApiSpec> getCashDrawerApi() override;
     std::shared_ptr<HybridSunmiLcdApiSpec> getLcdApi() override;
 

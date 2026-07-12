@@ -11,9 +11,8 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
 
 - `metro.config.js` uses `react-native-monorepo-config`'s `withMetroConfig({root, dirname, conditions})` —
   `conditions` must list **every** installed package's `<slug>-source` export condition (currently
-  `super-printer-escpos-source`, `super-printer-sunmi-source`, `super-printer-system-print-source`,
-  and `super-printer-tspl-source`); add the new one whenever a package is wired in
-  here. Note a package's `/hooks` subpath (e.g. `@super-printer/sunmi/hooks`) reuses that package's own
+  `super-printer-sunmi-source` and `super-printer-system-print-source`); add the new one whenever a package is
+  wired in here. Note a package's `/hooks` subpath (e.g. `@super-printer/sunmi/hooks`) reuses that package's own
   `-source` condition — it does not need a separate entry.
 - `react-native.config.js` exists (added once `@super-printer/sunmi`, the first package with actual native
   Android code, was wired in) — declares `platforms: { ios: null }` for `@super-printer/sunmi` since it ships
@@ -61,14 +60,15 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
 - `SunmiDiscoveryHooksDemo` is both the `@super-printer/sunmi/hooks` demo and the `@super-printer/sunmi` smoke
   test — the only hooks source left in this app now that `@super-printer/hooks` (and its `usePrinter`) no
   longer exists. It calls `useSunmiPrinterDiscovery()` with **no button** to start discovery — discovery starts
-  on mount and is always-on reactive state. Sending print bytes, though, IS gated behind a button
-  ("Send ESC/POS test bytes...", disabled until `defaultPrinter` is non-null): calling
-  `defaultPrinter.sendEscCommand(...)` (bytes built with `@super-printer/escpos`, `SunmiPrinter`'s only
-  raw-bytes entry point) directly inside the discovery callback would re-print every time the callback fires,
-  since Sunmi devices push discovery updates in real time — this is the same "don't print inside the discovery
-  callback" pattern the docs site enforces (`apps/docs/content/docs/sunmi/usage.mdx`). Since sunmi is
-  Android-only, tapping that button on iOS surfaces `defaultPrinter` staying `null` forever (discovery's
-  `error` state carries the `SunmiPlatformNotSupportedError` instead) rather than the button ever becoming
-  enabled. Discovery state pushes into the same shared `log` panel used by the system-print smoke test (via a
-  `useEffect` keyed on the hook's state, calling an `appendLog` callback passed down from `App`), and the send
-  button's own result appends to that log too, so the panel stays the audit trail for everything in this file.
+  on mount and is always-on reactive state. Printing, though, IS gated behind a button ("Print test
+  receipt...", disabled until `defaultPrinter` is non-null): calling `printer.transaction(...)` (via
+  `SunmiPrinter`'s own line-mode API — `initLine`/`printText`/`feedAndCut`, the only print surface this
+  package has left now that its raw ESC/POS/TSPL/ZPL command passthrough has been removed) directly inside the
+  discovery callback would re-print every time the callback fires, since Sunmi devices push discovery updates
+  in real time — this is the same "don't print inside the discovery callback" pattern the docs site enforces
+  (`apps/docs/content/docs/sunmi/usage.mdx`). Since sunmi is Android-only, tapping that button on iOS surfaces
+  `defaultPrinter` staying `null` forever (discovery's `error` state carries the
+  `SunmiPlatformNotSupportedError` instead) rather than the button ever becoming enabled. Discovery state
+  pushes into the same shared `log` panel used by the system-print smoke test (via a `useEffect` keyed on the
+  hook's state, calling an `appendLog` callback passed down from `App`), and the print button's own result
+  appends to that log too, so the panel stays the audit trail for everything in this file.

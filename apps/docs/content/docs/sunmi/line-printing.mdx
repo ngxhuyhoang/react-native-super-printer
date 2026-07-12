@@ -64,8 +64,8 @@ printer.printColumns(['Coffee', '$8.00'], [12, 4, 8]); // throws RangeError: len
 - **`printQrCode(code, style?)`** — prints a QR code encoding `code`. `style` (`SunmiQrStyle`) controls dot size
   and error-correction level (`'l'`/`'m'`/`'q'`/`'h'`, default `'l'`).
 - **`printImage(imageUri, style?)`** — prints a raster image. `imageUri` is a `file://` path, Android
-  `content://` URI, or `http(s)://` URL — see [Working with images](/docs/sunmi#working-with-images) on the
-  Getting Started page. It needs an opaque background, since a transparent one prints as black. `style`
+  `content://` URI, or `http(s)://` URL — see [Working with images](/docs/sunmi/usage#working-with-images) on the
+  Usage page. It needs an opaque background, since a transparent one prints as black. `style`
   (`SunmiBitmapStyle`) can request binarization or dithering.
 
 ## `printDividingLine(style, offsetPx?)`

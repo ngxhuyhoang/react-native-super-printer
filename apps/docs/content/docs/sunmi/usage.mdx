@@ -1,10 +1,10 @@
 ---
 title: Usage
-description: Print with SunmiPrinter's line-mode API, or pair it with escpos/tspl bytes — the fastest path for each.
+description: Print with SunmiPrinter's line-mode API — the fastest path for common use cases.
 ---
 
 `@super-printer/sunmi` gives you one API, `SunmiPrinter`, covered on the [Getting Started](/docs/sunmi) page.
-This page shows the fastest path for its two common use cases — see the linked reference pages for everything
+This page shows the fastest path for its common use cases — see the linked reference pages for everything
 else.
 
 ## Printing with SunmiPrinter's own line-mode API
@@ -42,23 +42,21 @@ up to date in the background — see [Hooks](/docs/sunmi/hooks). Not using React
 images, columns, and more on `transaction()` — see [Line printing](/docs/sunmi/line-printing). Sunmi
 printers also support a canvas/label mode for fixed-position layouts; see [Canvas & labels](/docs/sunmi/canvas-and-labels).
 
-## Pairing with escpos/tspl
+## Working with images
 
-If you're already building print content with `@super-printer/escpos` or `@super-printer/tspl` — say, because
-you also print over another package elsewhere in your app — `SunmiPrinter` exposes a raw command passthrough
-that those bytes go straight into, once you have an instance from discovery:
+`printImage` ([Line printing](/docs/sunmi/line-printing)), `renderImage` ([Canvas & labels](/docs/sunmi/canvas-and-labels)),
+and `lcdShowImage` ([LCD](/docs/sunmi/lcd)) all just take a **URI string** — a `file://` path (e.g. a photo from
+the camera or an image picker), an Android `content://` URI, or an `http(s)://` URL:
 
 ```ts
-import { EscPosBuilder } from '@super-printer/escpos';
-
-const bytes = new EscPosBuilder().init().line('Hello!').cut().build();
-await defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer); // build() always returns a fresh ArrayBuffer
+await printer.printImage('file:///data/user/0/.../cache/photo.jpg');
+await printer.printImage('https://example.com/logo.png');
 ```
 
-`sendTsplCommand`/`sendZplCommand` work the same way, for `@super-printer/tspl` bytes or hand-built ZPL. Unlike
-the line-mode API above, these don't queue concurrent calls for you — if your app can issue overlapping print
-calls, serialize them yourself before calling these. See [Errors](/docs/sunmi/errors) for the
-`SunmiConnectionError`/`SunmiNativeError` types a failed call can throw.
+You never touch bytes yourself — internally, the facade `fetch`es the URI and decodes the PNG/JPEG-encoded
+response into what the native side needs. If the URI can't be fetched (bad path, missing permission, ...), that
+error propagates as-is; it isn't wrapped in one of this package's own error classes, since it's an input/IO
+problem rather than a printer operation failure.
 
 <Callout title="Android only" type="warn">
   Sunmi's PrinterX SDK has no iOS counterpart. On iOS, every `SunmiPrinter` static rejects/throws

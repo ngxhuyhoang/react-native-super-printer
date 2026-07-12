@@ -21,8 +21,6 @@ namespace margelo::nitro::sunmi { class HybridSunmiCanvasApiSpec; }
 namespace margelo::nitro::sunmi { class HybridSunmiFileApiSpec; }
 // Forward declaration of `HybridSunmiQueryApiSpec` to properly resolve imports.
 namespace margelo::nitro::sunmi { class HybridSunmiQueryApiSpec; }
-// Forward declaration of `HybridSunmiCommandApiSpec` to properly resolve imports.
-namespace margelo::nitro::sunmi { class HybridSunmiCommandApiSpec; }
 // Forward declaration of `HybridSunmiCashDrawerApiSpec` to properly resolve imports.
 namespace margelo::nitro::sunmi { class HybridSunmiCashDrawerApiSpec; }
 // Forward declaration of `HybridSunmiLcdApiSpec` to properly resolve imports.
@@ -34,7 +32,6 @@ namespace margelo::nitro::sunmi { class HybridSunmiLcdApiSpec; }
 #include "HybridSunmiCanvasApiSpec.hpp"
 #include "HybridSunmiFileApiSpec.hpp"
 #include "HybridSunmiQueryApiSpec.hpp"
-#include "HybridSunmiCommandApiSpec.hpp"
 #include "HybridSunmiCashDrawerApiSpec.hpp"
 #include "HybridSunmiLcdApiSpec.hpp"
 
@@ -70,7 +67,6 @@ namespace margelo::nitro::sunmi {
       virtual std::shared_ptr<HybridSunmiCanvasApiSpec> getCanvasApi() = 0;
       virtual std::shared_ptr<HybridSunmiFileApiSpec> getFileApi() = 0;
       virtual std::shared_ptr<HybridSunmiQueryApiSpec> getQueryApi() = 0;
-      virtual std::shared_ptr<HybridSunmiCommandApiSpec> getCommandApi() = 0;
       virtual std::shared_ptr<HybridSunmiCashDrawerApiSpec> getCashDrawerApi() = 0;
       virtual std::shared_ptr<HybridSunmiLcdApiSpec> getLcdApi() = 0;
 

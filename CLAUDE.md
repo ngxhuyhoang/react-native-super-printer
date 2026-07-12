@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 `react-native-super-printer` is a React Native printing library (Android + iOS) supporting multiple printer
-connection types (Bluetooth Classic, Bluetooth LE, OS system print) and multiple print languages
-(ESC/POS for thermal/POS receipts, TSPL for labels, system print for regular/office documents).
+connection types: Sunmi's own Android POS hardware (thermal receipts and canvas/label printing, via its native
+PrinterX SDK), OS system print (regular/office documents, via AirPrint / Android `PrintManager`), and — planned
+— Bluetooth Classic / Bluetooth LE.
 
 It is a **Yarn v4 (Berry) workspace monorepo of many small packages** under the `@super-printer/*` scope, in
 the same scoped-multi-package style as `@react-navigation/*` and `@react-native-firebase/*`: pure-TS protocol
@@ -15,11 +16,14 @@ between them — so an app that only uses OS system print never compiles Bluetoo
 runtime permissions. Native modules use **Nitro Modules** (`react-native-nitro-modules` + `nitrogen`), not
 classic TurboModules.
 
-**Current build status**: `packages/escpos`, `packages/tspl`, `packages/sunmi`,
-`packages/system-print` (see below), the internal `packages/config` tooling package, the `apps/docs`
-documentation site (Fumadocs), and the shared `example` RN app exist. Everything else described below (`ble`,
-`bluetooth-classic`) is the target architecture, not yet implemented — check `packages/`, `apps/`, `example/`,
-and the root `package.json`'s `workspaces` array before assuming a package exists.
+**Current build status**: `packages/sunmi`, `packages/system-print` (see below), the internal `packages/config`
+tooling package, the `apps/docs` documentation site (Fumadocs), and the shared `example` RN app exist.
+Everything else described below (`ble`, `bluetooth-classic`) is the target architecture, not yet implemented —
+check `packages/`, `apps/`, `example/`, and the root `package.json`'s `workspaces` array before assuming a
+package exists. `@super-printer/escpos` (ESC/POS byte builder) and `@super-printer/tspl` (TSPL byte builder)
+existed briefly as pure-TS protocol builders but were removed from the monorepo entirely once their only
+in-repo consumer — `SunmiPrinter`'s raw command passthrough — was also removed; there is currently no
+general-purpose byte-protocol builder in this library at all.
 
 ## Commands
 
@@ -56,8 +60,8 @@ Scope any command to one package with `yarn workspace <name>`:
 ```sh
 yarn workspace @super-printer/sunmi run test
 yarn workspace @super-printer/sunmi run lint
-yarn workspace @super-printer/escpos run jest src/__tests__/EscPosBuilder.test.ts   # single test file
-yarn workspace @super-printer/escpos run jest -t "cut() defaults to full"           # single test by name
+yarn workspace @super-printer/sunmi run jest src/__tests__/sunmi-printer.test.ts   # single test file
+yarn workspace @super-printer/sunmi run jest -t "printColumns"                     # single test by name
 ```
 
 (Yarn's `run` resolves either a matching `package.json` script or, failing that, a binary exposed by that
@@ -85,27 +89,20 @@ field is read from the root `package.json` only, never a workspace member's). Th
 
 | Package | Native? | Nitro? | Platforms | Role |
 |---|---|---|---|---|
-| `@super-printer/escpos` | no | no | both | Pure-TS ESC/POS command builder → `Uint8Array` (thermal + POS receipts: text formatting, cut, cash drawer, 9 barcode symbologies, QR code, raster image via Floyd–Steinberg dithering). **Zero dependencies** — no `peerDependencies` at all — it has no connection/I/O concept, only `options → Uint8Array`; validation failures throw plain `RangeError` (same precedent as `sunmi`'s client-side argument validation). |
-| `@super-printer/tspl` | no | no | both | Pure-TS TSPL command builder → `Uint8Array` (label/"tem" printing: size/gap/black-mark setup, text formatting, 9 barcode symbologies, QR code, raster bitmap via the same Floyd–Steinberg dithering as `escpos`). **Zero dependencies**, same reasoning as `escpos`. TSPL commands are ASCII text lines terminated by CRLF, not binary opcodes — `ByteWriter` gained a `pushLine()` primitive `escpos`'s never needed. **Gotcha**: TSPL's `BITMAP` bit polarity is the OPPOSITE of ESC/POS's raster command (`0`=black vs `1`=black) — confirmed against independent real-world TSPL implementations, not the (unparseable) official manual PDF; handled internally via an auto-flip (`invert: true` to skip it), flagged loudly in `tspl-bitmap.ts` and the docs. |
 | `@super-printer/ble` | yes | yes | both | Bluetooth LE transport (CoreBluetooth / BluetoothGatt). |
 | `@super-printer/bluetooth-classic` | yes | yes | **Android only** | Bluetooth Classic SPP/RFCOMM. iOS has no SPP API for non-MFi accessories — the iOS side is a stub that throws `PlatformNotSupportedError`, never native code. |
 | `@super-printer/system-print` | yes | yes | both | AirPrint (`UIPrintInteractionController`) / Android `PrintManager`. Job-based (`printPdf`/`printImage`/`printHtml`), not a byte stream — has its own job-submission facade, not a connect/write byte-stream API. |
-| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) plus a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`, backed by `commandApi()`) so `escpos`/`tspl` bytes can target it directly — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 7 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
+| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. It also used to expose a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) for pairing with `@super-printer/escpos`/`tspl` bytes — removed along with those two packages once nothing in this repo consumed them any more (see "Current build status" above). Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 6 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
 | `@super-printer/config` | no | no | — | Private, unpublished. Shared `tsconfig.base.json`, shared `eslint.config.js`, and the `check-nitro-uniqueness` script. |
 
 Dependency rules, and why:
 
 - **There is no shared runtime package — every package is a fully independent leaf.** `@super-printer/sunmi`
-  and `@super-printer/system-print` each define their own local API shape and
-  their own local error taxonomy (e.g. `sunmi`: `SunmiError` base with `SunmiConnectionError`/
-  `SunmiPlatformNotSupportedError`/`SunmiCapabilityError`/`SunmiPrintJobError`/`SunmiNativeError`; `system-print`:
-  `SystemPrintError` base with a `SystemPrintNativeError` catch-all) rather than peer-depping a shared base to
-  get there — the same "duplication over coupling" model
-  `@super-printer/escpos` and `@super-printer/tspl` use for `byte-writer.ts`/`internal/assert.ts`, applied
-  repo-wide. `escpos` and `tspl` have no `peerDependencies` at all — a pure command-byte builder has no
-  connection/I/O concept, so both throw plain `RangeError` for argument validation. `tspl` duplicates (does
-  not import from) `escpos`'s `image-encoder.ts`/`byte-writer.ts`/`internal/assert.ts` for the same reason —
-  each protocol package stays a fully independent, zero-dependency leaf.
+  and `@super-printer/system-print` each define their own local API shape and their own local error taxonomy
+  (e.g. `sunmi`: `SunmiError` base with `SunmiConnectionError`/`SunmiPlatformNotSupportedError`/
+  `SunmiCapabilityError`/`SunmiPrintJobError`/`SunmiNativeError`; `system-print`: `SystemPrintError` base with a
+  `SystemPrintNativeError` catch-all) rather than peer-depping a shared base to get there — a "duplication over
+  coupling" model applied repo-wide.
 - `@super-printer/system-print` has its own job-submission facade instead of a connect/write API — it has no
   connect/write/raw-bytes concept at all.
 - **React hooks live directly inside the packages that need them, under a `/hooks` subpath — there is no
@@ -142,7 +139,7 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
   `autolinking` entry — composed sub-objects (constructed in native code by wrapping an already-bound object)
   must **not** be autolinked; registering them anyway is both unnecessary and the wrong shape. `@super-printer/sunmi`
   is the reference example: one autolinked `SunmiPrinterModule` (discovery/session/global settings) plus a
-  composed `SunmiPrinterHandle` (one bound printer) whose 7 sub-API properties are themselves HybridObjects.
+  composed `SunmiPrinterHandle` (one bound printer) whose 6 sub-API properties are themselves HybridObjects.
 
 ### Nitro package conventions (harvested from `create-react-native-library --type nitro-module`, not guessed)
 
@@ -202,11 +199,6 @@ See `apps/docs/CLAUDE.md`.
   `typescript-eslint`, which peer-depends `typescript <6.1.0`. Neither `nitrogen` nor
   `react-native-nitro-modules` peer-depend on TypeScript themselves (nitrogen bundles its own via `ts-morph`),
   so this pin is purely for our own tooling and is safe to keep independent of Nitro's own requirements.
-- Pure-TS packages (`escpos`, `tspl`) use only the `module` + `typescript` `react-native-builder-bob`
-  targets (skip `commonjs`) and `ts-jest` for tests — this keeps them testable with `jest` alone, no RN/native
-  toolchain required. Adding a `commonjs` bob target splits the `.d.ts` output into
-  `lib/typescript/{module,commonjs}/...` instead of the flat `lib/typescript/src/...` a simple `types` field
-  expects, so don't add it without also fixing the `types`/`exports` paths.
 - Changesets config (`.changeset/config.json`) ignores the unpublished packages (`@super-printer/config`,
   `example`, `@super-printer/docs`) and versions everything else independently (not lockstep).
 - **`changeset publish` doesn't work correctly under Yarn** — `@changesets/cli` only special-cases `npm`/`pnpm`
@@ -217,8 +209,8 @@ See `apps/docs/CLAUDE.md`.
   to the underlying `changeset` binary, unchanged from pnpm. **Never run `changeset publish`.** The root
   `release` script instead runs `yarn workspaces foreach -A --no-private -pt npm publish --access public
   --tolerate-republish` after `turbo run build` — this uses Yarn's own `npm publish` implementation (correctly
-  rewrites `workspace:*`) and naturally publishes every non-private package (`@super-printer/escpos`,
-  `@super-printer/tspl`, `@super-printer/sunmi`, `@super-printer/system-print`), because
+  rewrites `workspace:*`) and naturally publishes every non-private package (`@super-printer/sunmi`,
+  `@super-printer/system-print`), because
   `@super-printer/config`, `example`, and `@super-printer/docs` are all separately marked `"private": true` in
   their own `package.json` (the exact same set named in `.changeset/config.json`'s `ignore` list) —
   `--no-private` filters on that flag. `--tolerate-republish` makes re-running the command against an

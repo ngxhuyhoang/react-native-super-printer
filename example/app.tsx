@@ -7,8 +7,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Platform, ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { EscPosBuilder } from '@super-printer/escpos';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 import { SystemPrinter } from '@super-printer/system-print';
 
 /**
@@ -27,21 +27,16 @@ function SunmiDiscoveryHooksDemo({ onLog }: { onLog: (line: string) => void }) {
     );
   }, [defaultPrinter, printers, error, onLog]);
 
-  const sendEscPosTestBytes = async () => {
-    if (!defaultPrinter) return;
-    const bytes = new EscPosBuilder()
-      .init()
-      .align('center')
-      .line('Hello from @super-printer/escpos + sunmi')
-      .feed(2)
-      .cut()
-      .build();
+  const printSunmiTestReceipt = async (printer: SunmiPrinter) => {
     try {
-      // build() always allocates a fresh Uint8Array, so its .buffer is always a real ArrayBuffer.
-      await defaultPrinter.sendEscCommand(bytes.buffer as ArrayBuffer);
-      onLog('sendEscCommand resolved.');
+      await printer.transaction(async () => {
+        await printer.initLine({ align: 'center' });
+        await printer.printText('Hello from @super-printer/sunmi');
+        await printer.feedAndCut();
+      });
+      onLog('Sunmi test receipt printed.');
     } catch (error) {
-      onLog(`sendEscCommand error: ${(error as Error).name}: ${(error as Error).message}`);
+      onLog(`Sunmi print error: ${(error as Error).name}: ${(error as Error).message}`);
     }
   };
 
@@ -51,8 +46,8 @@ function SunmiDiscoveryHooksDemo({ onLog }: { onLog: (line: string) => void }) {
         @super-printer/sunmi/hooks useSunmiPrinterDiscovery — {printers.length} printer(s)
       </Text>
       <Button
-        title="Send ESC/POS test bytes to default Sunmi printer"
-        onPress={() => void sendEscPosTestBytes()}
+        title="Print test receipt on default Sunmi printer"
+        onPress={() => void printSunmiTestReceipt(defaultPrinter!)}
         disabled={!defaultPrinter}
       />
     </>

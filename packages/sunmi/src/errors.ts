@@ -25,10 +25,10 @@ export class SunmiPlatformNotSupportedError extends SunmiError {
 }
 
 /**
- * A Sunmi API was called that the currently-bound printer/hardware doesn't support (e.g.
- * `sendTsplCommand` on a non-label device, LCD methods on hardware without a customer display,
- * `setSpeed` outside financial devices). The real SDK throws `SdkException("Unsupported
- * function")`/`SdkException("Unsupported printer info")` for these — this wraps that.
+ * A Sunmi API was called that the currently-bound printer/hardware doesn't support (e.g. LCD
+ * methods on hardware without a customer display, `setSpeed` outside financial devices). The
+ * real SDK throws `SdkException("Unsupported function")`/`SdkException("Unsupported printer
+ * info")` for these — this wraps that.
  */
 export class SunmiCapabilityError extends SunmiError {
   constructor(message: string, cause?: unknown) {

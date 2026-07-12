@@ -17,7 +17,6 @@
 
 #include "JHybridSunmiCanvasApiSpec.hpp"
 #include "JHybridSunmiCashDrawerApiSpec.hpp"
-#include "JHybridSunmiCommandApiSpec.hpp"
 #include "JHybridSunmiFileApiSpec.hpp"
 #include "JHybridSunmiLcdApiSpec.hpp"
 #include "JHybridSunmiLineApiSpec.hpp"
@@ -52,7 +51,6 @@ void registerAllNatives() {
   // Register native JNI methods
   margelo::nitro::sunmi::JHybridSunmiCanvasApiSpec::CxxPart::registerNatives();
   margelo::nitro::sunmi::JHybridSunmiCashDrawerApiSpec::CxxPart::registerNatives();
-  margelo::nitro::sunmi::JHybridSunmiCommandApiSpec::CxxPart::registerNatives();
   margelo::nitro::sunmi::JHybridSunmiFileApiSpec::CxxPart::registerNatives();
   margelo::nitro::sunmi::JHybridSunmiLcdApiSpec::CxxPart::registerNatives();
   margelo::nitro::sunmi::JHybridSunmiLineApiSpec::CxxPart::registerNatives();

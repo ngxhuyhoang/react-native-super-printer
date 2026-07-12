@@ -1,7 +1,6 @@
 import type { HybridObject } from 'react-native-nitro-modules';
 import type { SunmiCanvasApi } from './sunmi-canvas-api.nitro';
 import type { SunmiCashDrawerApi } from './sunmi-cash-drawer-api.nitro';
-import type { SunmiCommandApi } from './sunmi-command-api.nitro';
 import type { SunmiFileApi } from './sunmi-file-api.nitro';
 import type { SunmiLcdApi } from './sunmi-lcd-api.nitro';
 import type { SunmiLineApi } from './sunmi-line-api.nitro';
@@ -22,7 +21,6 @@ export interface SunmiPrinterHandle extends HybridObject<{ android: 'kotlin' }> 
   readonly canvasApi: SunmiCanvasApi;
   readonly fileApi: SunmiFileApi;
   readonly queryApi: SunmiQueryApi;
-  readonly commandApi: SunmiCommandApi;
   readonly cashDrawerApi: SunmiCashDrawerApi;
   readonly lcdApi: SunmiLcdApi;
 }

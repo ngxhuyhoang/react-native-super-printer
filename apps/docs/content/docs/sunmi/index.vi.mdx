@@ -1,54 +1,42 @@
 ---
 title: Giới thiệu
-description: Wrapper đầy đủ cho PrinterX SDK của Sunmi trên máy in Android Sunmi.
+description: In hoá đơn và nhãn trên thiết bị POS Android của Sunmi, ví dụ Sunmi V2S.
 ---
 
-`@super-printer/sunmi` bọc quanh **PrinterX** SDK Android của Sunmi (`com.sunmi:printerx`), dùng cho dòng thiết
-bị Android của Sunmi có máy in tích hợp sẵn, ví dụ Sunmi V2S.
+Nếu bạn có một thiết bị POS của Sunmi với máy in tích hợp sẵn, ví dụ Sunmi V2S, `@super-printer/sunmi` sẽ
+giao tiếp trực tiếp với nó. Bên dưới, package này bọc quanh **PrinterX** SDK Android của chính Sunmi
+(`com.sunmi:printerx`).
 
 ```package-install
 @super-printer/sunmi
 ```
 
-## `SunmiPrinter`
+## Những gì bạn có thể làm
 
-`SunmiPrinter` là bề mặt API duy nhất của package này: một facade native đầy đủ, phơi bày mọi khả năng đặc thù
-của Sunmi mà PrinterX SDK cung cấp — in hoá đơn theo dòng (text, barcode, QR code, **ảnh**), in canvas/nhãn
-(cũng những loại nội dung đó, đặt ở vị trí cố định trên nhãn), in file, truy vấn trạng thái, ngăn kéo tiền, màn
-hình LCD hướng khách hàng (cũng có thể hiển thị ảnh), và một kênh gửi lệnh thô ESC/POS/TSPL/ZPL để kết hợp với
-byte từ `@super-printer/escpos` hoặc `@super-printer/tspl`. `SunmiPrinter` là một class **instance** — bạn
-không bao giờ tự khởi tạo nó trực tiếp; các instance được trao cho bạn bởi
-[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery) hoặc hook React
-[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks).
+Lấy một instance `SunmiPrinter` từ [`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery), hoặc từ hook React
+[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks) nếu bạn đang ở trong component. Sau đó bạn có thể:
+
+- In hoá đơn theo từng dòng — text, mã vạch, mã QR, ảnh. Xem
+  [In theo dòng](/vi/docs/sunmi/line-printing).
+- In lên nhãn ở vị trí x/y cố định thay vì cuộn từ trên xuống — cùng các loại nội dung đó. Xem
+  [Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
+- In file
+- Kiểm tra trạng thái máy in
+- Mở ngăn kéo tiền
+- Điều khiển màn hình LCD hướng khách hàng có trên một số thiết bị Sunmi — có thể hiển thị text hoặc ảnh
 
 <Callout title="Đừng in ngay trong callback discovery" type="warn">
-  `onDefaultPrinter`/`onPrinters` có thể được gọi nhiều hơn 1 lần — thiết bị Sunmi push cập nhật real-time khi
-  máy in được thêm, bớt, hoặc cấu hình lại. In trực tiếp trong callback đó nghĩa là in lại mỗi lần nó được gọi,
-  không chỉ 1 lần. Xem [Sử dụng](/vi/docs/sunmi/usage) để biết pattern an toàn: discovery cập nhật state ở nền,
-  việc in diễn ra riêng biệt, khi người dùng thực hiện một hành động như bấm nút.
+  `onDefaultPrinter`/`onPrinters` — các callback bạn truyền vào `SunmiPrinter.discover(...)` — có thể được gọi
+  nhiều hơn 1 lần. Sunmi push một callback mới theo thời gian thực mỗi khi máy in được thêm, gỡ, hoặc cấu hình
+  lại. Nếu bạn in ngay trong callback đó, lệnh in sẽ lặp lại mỗi lần callback được gọi, không chỉ 1 lần. Cách
+  an toàn: lưu instance máy in từ discovery vào state, rồi kích hoạt việc in riêng biệt, từ một hành động của
+  người dùng như bấm nút. Xem ví dụ đầy đủ ở trang [Sử dụng](/vi/docs/sunmi/usage).
 </Callout>
 
-## Làm việc với ảnh
-
-`printImage` ([In theo dòng](/vi/docs/sunmi/line-printing)), `renderImage` ([Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels)),
-và `lcdShowImage` ([LCD](/vi/docs/sunmi/lcd)) chỉ nhận một **chuỗi URI** — đường dẫn `file://` (ví dụ ảnh chụp từ
-camera hoặc chọn từ thư viện), URI `content://` của Android, hoặc URL `http(s)://`:
-
-```ts
-await printer.printImage('file:///data/user/0/.../cache/photo.jpg');
-await printer.printImage('https://example.com/logo.png');
-```
-
-Bạn không cần tự xử lý bytes gì cả — bên trong, facade tự `fetch` URI đó và giải mã dữ liệu PNG/JPEG trả về
-thành thứ mà tầng native cần. Nếu URI không fetch được (path sai, thiếu quyền, ...), lỗi đó sẽ được ném nguyên
-văn — không bọc lại thành một trong các error class riêng của package, vì đây là vấn đề input/IO chứ không
-phải lỗi thao tác in ấn.
-
 <Callout title="Chỉ hỗ trợ Android" type="warn">
-  PrinterX SDK của Sunmi không có phiên bản iOS tương ứng — Sunmi không sản xuất phần cứng iOS. Trên iOS, mọi
-  static method của `SunmiPrinter` (`discover`, `setLogging`, `openSystemSettings`, `setDensity`, `setFontType`,
-  `setSpeed`, `setAlert`, `setBootAlert`) đều ném `SunmiPlatformNotSupportedError` ngay lập tức, trước khi gọi
-  bất kỳ hàm native nào — cùng cách mà stub iOS của `@super-printer/bluetooth-classic` sử dụng. Vì `discover()`
-  chính là cách duy nhất để có được một instance `SunmiPrinter`, nên không có tình huống nào mà một instance
-  method chạy được trên iOS cả.
+  Sunmi không sản xuất phần cứng iOS, nên PrinterX SDK không có phiên bản iOS. Trên iOS, mọi static method của
+  `SunmiPrinter` (`discover`, `setLogging`, `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`,
+  `setAlert`, `setBootAlert`) đều ném `SunmiPlatformNotSupportedError` ngay lập tức, trước khi chạm vào bất kỳ
+  đoạn code native nào. Vì `discover()` là cách duy nhất để có được một instance `SunmiPrinter`, nên cũng không
+  có instance method nào chạy được trên iOS — đơn giản là không bao giờ có instance để gọi.
 </Callout>

@@ -15,8 +15,6 @@ namespace margelo::nitro::sunmi { class HybridSunmiCanvasApiSpec; }
 namespace margelo::nitro::sunmi { class HybridSunmiFileApiSpec; }
 // Forward declaration of `HybridSunmiQueryApiSpec` to properly resolve imports.
 namespace margelo::nitro::sunmi { class HybridSunmiQueryApiSpec; }
-// Forward declaration of `HybridSunmiCommandApiSpec` to properly resolve imports.
-namespace margelo::nitro::sunmi { class HybridSunmiCommandApiSpec; }
 // Forward declaration of `HybridSunmiCashDrawerApiSpec` to properly resolve imports.
 namespace margelo::nitro::sunmi { class HybridSunmiCashDrawerApiSpec; }
 // Forward declaration of `HybridSunmiLcdApiSpec` to properly resolve imports.
@@ -32,8 +30,6 @@ namespace margelo::nitro::sunmi { class HybridSunmiLcdApiSpec; }
 #include "JHybridSunmiFileApiSpec.hpp"
 #include "HybridSunmiQueryApiSpec.hpp"
 #include "JHybridSunmiQueryApiSpec.hpp"
-#include "HybridSunmiCommandApiSpec.hpp"
-#include "JHybridSunmiCommandApiSpec.hpp"
 #include "HybridSunmiCashDrawerApiSpec.hpp"
 #include "JHybridSunmiCashDrawerApiSpec.hpp"
 #include "HybridSunmiLcdApiSpec.hpp"
@@ -93,11 +89,6 @@ namespace margelo::nitro::sunmi {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridSunmiQueryApiSpec::JavaPart>()>("getQueryApi");
     auto __result = method(_javaPart);
     return __result->getJHybridSunmiQueryApiSpec();
-  }
-  std::shared_ptr<HybridSunmiCommandApiSpec> JHybridSunmiPrinterHandleSpec::getCommandApi() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridSunmiCommandApiSpec::JavaPart>()>("getCommandApi");
-    auto __result = method(_javaPart);
-    return __result->getJHybridSunmiCommandApiSpec();
   }
   std::shared_ptr<HybridSunmiCashDrawerApiSpec> JHybridSunmiPrinterHandleSpec::getCashDrawerApi() {
     static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridSunmiCashDrawerApiSpec::JavaPart>()>("getCashDrawerApi");

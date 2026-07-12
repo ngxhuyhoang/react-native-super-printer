@@ -41,11 +41,6 @@ function createFakeHandle(): SunmiPrinterHandle {
       getInfo: jest.fn().mockResolvedValue('58mm'),
       getAccessoryInfo: jest.fn().mockResolvedValue(null),
     },
-    commandApi: {
-      sendEscCommand: jest.fn().mockResolvedValue(undefined),
-      sendTsplCommand: jest.fn().mockResolvedValue(undefined),
-      sendZplCommand: jest.fn().mockResolvedValue(undefined),
-    },
     cashDrawerApi: {
       open: jest.fn().mockResolvedValue(undefined),
       isOpen: jest.fn().mockResolvedValue(false),

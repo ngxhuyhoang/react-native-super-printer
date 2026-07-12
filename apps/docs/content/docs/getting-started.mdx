@@ -8,14 +8,12 @@ install for your printer, and a complete working example.
 
 ## Prerequisites
 
-- **Bare React Native vs. Expo.** The pure-TypeScript packages (`@super-printer/escpos`,
-  `@super-printer/tspl`) work fine in Expo Go — they have no native code. Any package with native code
-  (`@super-printer/system-print`, `@super-printer/sunmi`, and eventually `@super-printer/ble` /
-  `@super-printer/bluetooth-classic`) ships a [Nitro Modules](https://nitro.margelo.com) native module, so it
-  needs a [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) (or a bare RN
-  app) — it will not run inside plain Expo Go.
-- **`react-native-nitro-modules`.** Every native `@super-printer/*` package peer-depends on it. Install it once,
-  alongside whichever native package(s) you pick below.
+- **Bare React Native vs. Expo.** Every `@super-printer/*` package ships a
+  [Nitro Modules](https://nitro.margelo.com) native module, so it needs a
+  [custom dev client](https://docs.expo.dev/develop/development-builds/introduction/) (or a bare RN app) — none
+  of them run inside plain Expo Go.
+- **`react-native-nitro-modules`.** Every `@super-printer/*` package peer-depends on it. Install it once,
+  alongside whichever package(s) you pick below.
 - **Versions.** This library is developed and tested against React Native `0.86.0` and
   `react-native-nitro-modules ^0.36.1`. Its own peer dependency ranges are open (`"*"`); iOS deployment target
   follows your app's own React Native template, and Android's `minSdkVersion` does too — falling back to `24`
@@ -26,19 +24,18 @@ install for your printer, and a complete working example.
 | Use case | Install | Notes |
 |---|---|---|
 | Office PDF / image / HTML printing (AirPrint / Android `PrintManager`) | `system-print` | Opens the OS print dialog — works on any Android/iOS device, no specific printer hardware required. The example below. |
-| Sunmi built-in printer, via escpos/tspl | `sunmi` + `escpos`/`tspl` | `SunmiPrinter` exposes a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) that takes `escpos`/`tspl` bytes directly. |
-| Sunmi built-in printer, full native feature set | `sunmi` only | `SunmiPrinter` — canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
-| Bluetooth Classic receipt printer (Android only) | `escpos` + `bluetooth-classic` | **Planned, not shipped yet.** |
-| Bluetooth LE receipt/label printer | `escpos`/`tspl` + `ble` | **Planned, not shipped yet.** |
+| Sunmi built-in printer | `sunmi` | `SunmiPrinter` — line-mode receipts, canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
+| Bluetooth Classic receipt printer (Android only) | `bluetooth-classic` | **Planned, not shipped yet.** |
+| Bluetooth LE receipt/label printer | `ble` | **Planned, not shipped yet.** |
 
 Every package above is a standalone leaf — install exactly what your printer needs, nothing more. See
 [why](/docs) the library is split this way.
 
-<Callout title="No generic WiFi/Bluetooth transport right now" type="warn">
-  There's currently no way to send raw ESC/POS or TSPL bytes to an arbitrary third-party printer — the only
-  package that accepts them today is `@super-printer/sunmi`, and only for Sunmi's own hardware. If your printer
-  isn't a Sunmi device, `@super-printer/system-print` (PDF/image/HTML through the OS print dialog) is the
-  cross-platform option that works today.
+<Callout title="No generic third-party printer transport right now" type="warn">
+  There's currently no way to send print content to an arbitrary third-party printer — `@super-printer/sunmi`
+  only talks to Sunmi's own hardware, through its own native line/canvas API. If your printer isn't a Sunmi
+  device, `@super-printer/system-print` (PDF/image/HTML through the OS print dialog) is the cross-platform
+  option that works today.
 </Callout>
 
 ## Install
@@ -49,11 +46,11 @@ The easiest way to get printing right now — works on any device, no specific p
 @super-printer/system-print
 ```
 
-Building ESC/POS-style receipts for a Sunmi device instead? Install `escpos` + `sunmi`, plus
-`react-native-nitro-modules` (every native `@super-printer/*` package peer-depends on it):
+Printing to a Sunmi device instead? Install `sunmi`, plus `react-native-nitro-modules` (every
+`@super-printer/*` package peer-depends on it):
 
 ```package-install
-@super-printer/escpos @super-printer/sunmi
+@super-printer/sunmi
 ```
 
 ## Your first print job
@@ -68,24 +65,27 @@ That's it — the OS print dialog appears on its own, on both Android and iOS. S
 [`@super-printer/system-print`](/docs/system-print) for printing images and HTML content, and for naming the
 print job.
 
-<Callout title="On Sunmi hardware? Print ESC/POS receipts instead" type="info">
-  `SunmiPrinter` exposes a raw ESC/POS command passthrough built on Sunmi's PrinterX SDK. Get an instance from
-  the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then send bytes on a user action — not directly
-  inside the discovery callback, which can fire more than once:
+<Callout title="On Sunmi hardware? Print with SunmiPrinter's own line-mode API instead" type="info">
+  Get an instance from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print on a user action —
+  not directly inside the discovery callback, which can fire more than once:
 
   ```tsx
   import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
-  import { EscPosBuilder } from '@super-printer/escpos';
 
   function PrintButton() {
     const { defaultPrinter } = useSunmiPrinterDiscovery();
-    const bytes = new EscPosBuilder().init().line('Hello!').cut().build();
 
     return (
       <Button
         title="Print"
         disabled={!defaultPrinter}
-        onPress={() => defaultPrinter!.sendEscCommand(bytes.buffer as ArrayBuffer)}
+        onPress={() =>
+          defaultPrinter!.transaction(async () => {
+            await defaultPrinter!.initLine({ align: 'center' });
+            await defaultPrinter!.printText('Hello!');
+            await defaultPrinter!.feedAndCut();
+          })
+        }
       />
     );
   }
@@ -97,6 +97,4 @@ print job.
 ## Next steps
 
 - [`@super-printer/system-print`](/docs/system-print) — print a PDF, image, or HTML through the OS print dialog.
-- [`@super-printer/escpos`](/docs/escpos) — build receipt bytes: text, barcodes, QR codes, images.
-- [`@super-printer/tspl`](/docs/tspl) — build label bytes: same content types, positioned on a label.
 - [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, via its full native SDK (`SunmiPrinter`).

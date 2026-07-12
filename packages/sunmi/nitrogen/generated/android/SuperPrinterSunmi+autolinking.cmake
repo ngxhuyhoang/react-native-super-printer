@@ -35,7 +35,6 @@ target_sources(
   # Shared Nitrogen C++ sources
   ../nitrogen/generated/shared/c++/HybridSunmiCanvasApiSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSunmiCashDrawerApiSpec.cpp
-  ../nitrogen/generated/shared/c++/HybridSunmiCommandApiSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSunmiFileApiSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSunmiLcdApiSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSunmiLineApiSpec.cpp
@@ -45,7 +44,6 @@ target_sources(
   # Android-specific Nitrogen C++ sources
   ../nitrogen/generated/android/c++/JHybridSunmiCanvasApiSpec.cpp
   ../nitrogen/generated/android/c++/JHybridSunmiCashDrawerApiSpec.cpp
-  ../nitrogen/generated/android/c++/JHybridSunmiCommandApiSpec.cpp
   ../nitrogen/generated/android/c++/JHybridSunmiFileApiSpec.cpp
   ../nitrogen/generated/android/c++/JHybridSunmiLcdApiSpec.cpp
   ../nitrogen/generated/android/c++/JHybridSunmiLineApiSpec.cpp

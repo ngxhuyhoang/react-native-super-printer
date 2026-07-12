@@ -11,10 +11,8 @@
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.86.0",
-    "@super-printer/escpos": "workspace:*",
     "@super-printer/sunmi": "workspace:*",
     "@super-printer/system-print": "workspace:*",
-    "@super-printer/tspl": "workspace:*",
     "react": "^19.2.3",
     "react-native": "0.86.0",
     "react-native-nitro-modules": "^0.36.1",

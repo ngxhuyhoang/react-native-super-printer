@@ -35,8 +35,7 @@ export interface SunmiDiscoveryHandlers {
 /**
  * Ergonomic wrapper over one bound `SunmiPrinterHandle` (obtained via
  * `SunmiPrinter.discover`). This exposes the full Sunmi-exclusive surface (line/canvas/label
- * printing, file printing, status, cash drawer, LCD, and a raw ESC/POS/TSPL/ZPL command
- * passthrough so `@super-printer/escpos`/`tspl` bytes can be sent too).
+ * printing, file printing, status, cash drawer, and LCD).
  *
  * `SunmiPrinter` serves double duty: its static side finds/discovers printers (`discover`, plus
  * device-wide settings like `setDensity`/`setFontType`), while its instance side represents one
@@ -313,21 +312,5 @@ export class SunmiPrinter {
       throw new RangeError('lcdShowDigital: digital must be <= 7 characters.');
     }
     return this.handle.lcdApi.showDigital(digital).catch(cause => mapNativeError(cause));
-  }
-
-  // --- Raw command passthrough (target for @super-printer/escpos / /tspl bytes) ------------
-  // No built-in write queue — concurrent calls are not serialized. If your app can issue
-  // overlapping print calls, queue them yourself before calling these.
-
-  sendEscCommand(data: ArrayBuffer): Promise<void> {
-    return this.handle.commandApi.sendEscCommand(data).catch(cause => mapNativeError(cause));
-  }
-
-  sendTsplCommand(data: ArrayBuffer): Promise<void> {
-    return this.handle.commandApi.sendTsplCommand(data).catch(cause => mapNativeError(cause));
-  }
-
-  sendZplCommand(data: ArrayBuffer): Promise<void> {
-    return this.handle.commandApi.sendZplCommand(data).catch(cause => mapNativeError(cause));
   }
 }

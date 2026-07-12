@@ -19,7 +19,6 @@ namespace margelo::nitro::sunmi {
       prototype.registerHybridGetter("canvasApi", &HybridSunmiPrinterHandleSpec::getCanvasApi);
       prototype.registerHybridGetter("fileApi", &HybridSunmiPrinterHandleSpec::getFileApi);
       prototype.registerHybridGetter("queryApi", &HybridSunmiPrinterHandleSpec::getQueryApi);
-      prototype.registerHybridGetter("commandApi", &HybridSunmiPrinterHandleSpec::getCommandApi);
       prototype.registerHybridGetter("cashDrawerApi", &HybridSunmiPrinterHandleSpec::getCashDrawerApi);
       prototype.registerHybridGetter("lcdApi", &HybridSunmiPrinterHandleSpec::getLcdApi);
     });

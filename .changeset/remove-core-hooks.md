@@ -18,22 +18,25 @@ has its own local error class hierarchy instead:
   strict superset now.
 
 **`@super-printer/sunmi`'s `SunmiConnection` class has been removed entirely** — `SunmiPrinter` is now this
-package's only API surface. `SunmiConnection`'s three raw command senders
-(`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`, for pairing with `@super-printer/escpos`/`tspl` bytes)
-are now instance methods directly on `SunmiPrinter` (get an instance from `SunmiPrinter.discover(...)` or the
-`useSunmiPrinterDiscovery` hook) — they take an `ArrayBuffer`, same as before, but there is no serialized write
-queue built in any more: if your app can issue overlapping print calls, serialize them yourself. There is no
-`connect`/`disconnect`/`isConnected`/`onDisconnect` lifecycle to replace — `SunmiPrinter` was always
-discovery-based, not socket-shaped, so there's nothing to migrate those calls to; drop them. `SunmiWriteError`
-has also been removed (it had no remaining producer once `SunmiConnection` was gone) — a dead binder connection
-now surfaces as `SunmiConnectionError` from any `SunmiPrinter` instance method call, same as it always did for
-every other native failure mode.
+package's only API surface. There is no `connect`/`disconnect`/`isConnected`/`onDisconnect` lifecycle to
+replace — `SunmiPrinter` was always discovery-based, not socket-shaped, so there's nothing to migrate those
+calls to; drop them. `SunmiWriteError` has also been removed (it had no remaining producer once
+`SunmiConnection` was gone) — a dead binder connection now surfaces as `SunmiConnectionError` from any
+`SunmiPrinter` instance method call, same as it always did for every other native failure mode.
+
+**`SunmiPrinter`'s raw command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) has also been
+removed, along with `@super-printer/escpos` and `@super-printer/tspl` themselves** — both packages have been
+deleted from this monorepo entirely, since that passthrough was their only remaining in-repo consumer. There is
+currently no general-purpose byte-protocol builder or raw-bytes transport left in this library at all:
+`@super-printer/sunmi`'s `SunmiPrinter` only talks to Sunmi's own hardware through its own native line/canvas
+API, and `@super-printer/system-print` is job-based (`printPdf`/`printImage`/`printHtml`), not a byte stream.
+`ble`/`bluetooth-classic` remain planned, not yet implemented. If you were pairing `@super-printer/escpos` or
+`@super-printer/tspl` bytes with `SunmiPrinter.sendEscCommand`/`sendTsplCommand`, switch to `SunmiPrinter`'s own
+line-mode (`printText`/`printBarcode`/`printQrCode`/...) or canvas/label (`renderText`/`renderBarcode`/...) API
+instead — there is no drop-in replacement for the raw passthrough itself.
 
 Separately, `@super-printer/tcp` has also been removed from this monorepo entirely — a deliberate
-product-narrowing decision, not related to the core/hooks cleanup above. There is currently no
-general-purpose raw-bytes transport left in this library: `@super-printer/sunmi`'s `SunmiPrinter` only talks
-to Sunmi's own hardware, and `@super-printer/system-print` is job-based (`printPdf`/`printImage`/
-`printHtml`), not a byte stream. `ble`/`bluetooth-classic` remain planned, not yet implemented.
+product-narrowing decision, not related to the core/hooks cleanup above.
 
 The `@super-printer/hooks` package (`usePrinter`) has been removed with no replacement. Consumers using it
 should manage connect/disconnect lifecycle themselves via the connection class directly.

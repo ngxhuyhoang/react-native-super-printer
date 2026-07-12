@@ -48,14 +48,6 @@ class SunmiPrinterHandleImpl(private val native: PrinterSdk.Printer) : HybridSun
     }
   }
 
-  override val commandApi: HybridSunmiCommandApiSpec by lazy {
-    try {
-      SunmiCommandApiImpl(native.commandApi())
-    } catch (e: SdkException) {
-      throw e.toSunmiError()
-    }
-  }
-
   override val cashDrawerApi: HybridSunmiCashDrawerApiSpec by lazy {
     try {
       SunmiCashDrawerApiImpl(native.cashDrawerApi())
