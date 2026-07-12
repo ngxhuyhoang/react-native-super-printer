@@ -23,78 +23,54 @@ install for your printer, and a complete working example.
 
 | Use case | Install | Notes |
 |---|---|---|
-| Office PDF / image / HTML printing (AirPrint / Android `PrintManager`) | `system-print` | Opens the OS print dialog — works on any Android/iOS device, no specific printer hardware required. The example below. |
 | Sunmi built-in printer | `sunmi` | `SunmiPrinter` — line-mode receipts, canvas/labels, status, cash drawer, LCD. See [Sunmi](/docs/sunmi). |
 | Bluetooth Classic receipt printer (Android only) | `bluetooth-classic` | **Planned, not shipped yet.** |
 | Bluetooth LE receipt/label printer | `ble` | **Planned, not shipped yet.** |
 
-Every package above is a standalone leaf — install exactly what your printer needs, nothing more. See
-[why](/docs) the library is split this way.
-
-<Callout title="No generic third-party printer transport right now" type="warn">
-  There's currently no way to send print content to an arbitrary third-party printer — `@super-printer/sunmi`
-  only talks to Sunmi's own hardware, through its own native line/canvas API. If your printer isn't a Sunmi
-  device, `@super-printer/system-print` (PDF/image/HTML through the OS print dialog) is the cross-platform
-  option that works today.
+<Callout title="Sunmi hardware only, for now" type="warn">
+  Right now `react-native-super-printer` only supports Sunmi's own POS hardware, through
+  `@super-printer/sunmi`'s native line/canvas API. If your printer isn't a Sunmi device, there's no supported
+  way to print to it with this library yet — Bluetooth Classic and Bluetooth LE support for other printer
+  brands are planned but not built.
 </Callout>
 
 ## Install
 
-The easiest way to get printing right now — works on any device, no specific printer hardware required:
-
 ```package-install
-@super-printer/system-print
+@super-printer/sunmi react-native-nitro-modules
 ```
 
-Printing to a Sunmi device instead? Install `sunmi`, plus `react-native-nitro-modules` (every
-`@super-printer/*` package peer-depends on it):
-
-```package-install
-@super-printer/sunmi
-```
+`react-native-nitro-modules` is required alongside every `@super-printer/*` package.
 
 ## Your first print job
 
-```ts
-import { SystemPrinter } from '@super-printer/system-print';
+Get a printer instance from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print on a user
+action — not directly inside the discovery callback, which can fire more than once:
 
-await SystemPrinter.printPdf('file:///path/to/invoice.pdf');
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+
+  return (
+    <Button
+      title="Print"
+      disabled={!defaultPrinter}
+      onPress={() =>
+        defaultPrinter!.transaction(async () => {
+          await defaultPrinter!.initLine({ align: 'center' });
+          await defaultPrinter!.printText('Hello!');
+          await defaultPrinter!.feedAndCut();
+        })
+      }
+    />
+  );
+}
 ```
 
-That's it — the OS print dialog appears on its own, on both Android and iOS. See
-[`@super-printer/system-print`](/docs/system-print) for printing images and HTML content, and for naming the
-print job.
-
-<Callout title="On Sunmi hardware? Print with SunmiPrinter's own line-mode API instead" type="info">
-  Get an instance from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print on a user action —
-  not directly inside the discovery callback, which can fire more than once:
-
-  ```tsx
-  import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
-
-  function PrintButton() {
-    const { defaultPrinter } = useSunmiPrinterDiscovery();
-
-    return (
-      <Button
-        title="Print"
-        disabled={!defaultPrinter}
-        onPress={() =>
-          defaultPrinter!.transaction(async () => {
-            await defaultPrinter!.initLine({ align: 'center' });
-            await defaultPrinter!.printText('Hello!');
-            await defaultPrinter!.feedAndCut();
-          })
-        }
-      />
-    );
-  }
-  ```
-
-  See [`@super-printer/sunmi`](/docs/sunmi/usage) for the full API.
-</Callout>
+See [`@super-printer/sunmi`](/docs/sunmi/usage) for the full API.
 
 ## Next steps
 
-- [`@super-printer/system-print`](/docs/system-print) — print a PDF, image, or HTML through the OS print dialog.
 - [`@super-printer/sunmi`](/docs/sunmi) — Sunmi's built-in printer, via its full native SDK (`SunmiPrinter`).

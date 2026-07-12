@@ -4,8 +4,8 @@ description: Printing PDF/JPEG files directly to specific supported external pri
 ---
 
 `printer.printFile` submits a file directly to the print service, as opposed to sending line/canvas commands —
-the closest thing this package has to a job-based print API like `@super-printer/system-print`. It's an
-**instance** method on a `SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
+this is the closest thing this package has to a job-based print API. It's an **instance** method on a
+`SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
 
 ```ts
 interface SunmiFileStyle {
@@ -47,18 +47,31 @@ Accepts three forms:
 
 ## Usage
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
-      copies: 2,
-      duplex: 'doubleLong',
-    });
-  },
-});
+async function printInvoice(printer: SunmiPrinter) {
+  await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
+    copies: 2,
+    duplex: 'doubleLong',
+  });
+}
+
+function PrintInvoiceButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Print invoice" disabled={!defaultPrinter} onPress={() => printInvoice(defaultPrinter!)} />
+  );
+}
 ```
+
+<Callout title="Trigger printing on a user action, not the discovery callback" type="warn">
+  `printInvoice` is called from a button press above, not directly from
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter` — that callback can fire more than
+  once as the device's printer list changes, so printing there would re-print every time it does. See
+  [Usage](/docs/sunmi/usage) for more on this pattern.
+</Callout>
 
 <Callout title="Supported printer models only" type="warn">
   `printFile` only works with a specific set of external PDF/JPEG printer models connected to the device:

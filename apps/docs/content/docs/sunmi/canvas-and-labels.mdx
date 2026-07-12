@@ -66,19 +66,32 @@ await printer.printCanvas(0); // throws RangeError: copies must be >= 1
 
 ## Usage
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.initCanvas({ width: 400, height: 240 });
-    await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
-    await printer.renderBarcode('10245', { posX: 16, posY: 48 });
-    await printer.renderArea({ shape: 'box', posX: 8, posY: 8, width: 384, height: 96 });
-    await printer.printCanvas(3); // print 3 copies of this label
-  },
-});
+async function printLabel(printer: SunmiPrinter) {
+  await printer.initCanvas({ width: 400, height: 240 });
+  await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
+  await printer.renderBarcode('10245', { posX: 16, posY: 48 });
+  await printer.renderArea({ shape: 'box', posX: 8, posY: 8, width: 384, height: 96 });
+  await printer.printCanvas(3); // print 3 copies of this label
+}
+
+function PrintLabelButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Print label" disabled={!defaultPrinter} onPress={() => printLabel(defaultPrinter!)} />
+  );
+}
 ```
+
+<Callout title="Trigger printing on a user action, not the discovery callback" type="warn">
+  `printLabel` is called from a button press above, not directly from
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter` — that callback can fire more than
+  once as the device's printer list changes, so printing there would re-print every time it does. See
+  [Usage](/docs/sunmi/usage) for more on this pattern.
+</Callout>
 
 <Callout title="Requires label/black-mark mode" type="warn">
   The canvas API prints correctly only once the printer itself has been switched into label (black-mark) mode —

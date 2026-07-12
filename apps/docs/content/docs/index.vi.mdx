@@ -1,45 +1,41 @@
 ---
 title: Giới thiệu
-description: Thư viện in cho React Native hỗ trợ phần cứng POS Sunmi và máy in văn phòng.
+description: Thư viện in cho React Native hỗ trợ phần cứng POS Sunmi.
 ---
 
-**react-native-super-printer** là thư viện React Native (Android + iOS) để in ra nhiều loại máy in qua nhiều
-kiểu kết nối: phần cứng POS tích hợp của Sunmi (in hoá đơn nhiệt và in canvas/tem nhãn), máy in văn phòng thông
-thường (AirPrint / `PrintManager` của Android), và — đang lên kế hoạch — máy in phổ thông qua Bluetooth Classic
-hoặc Bluetooth LE.
+**react-native-super-printer** là thư viện React Native (Android + iOS) để in ra phần cứng POS tích hợp của
+Sunmi — in hoá đơn nhiệt và in canvas/tem nhãn. Hỗ trợ các hãng máy in khác qua Bluetooth Classic hoặc
+Bluetooth LE đang được lên kế hoạch, chưa xây dựng xong.
 
-Mới bắt đầu? Xem [Bắt đầu](/vi/docs/getting-started) để biết cần cài package nào và một ví dụ chạy được ngay.
+Mới bắt đầu? Xem [Bắt đầu](/vi/docs/getting-started) để biết cách cài đặt và in thử hoá đơn đầu tiên.
 
-## Vì sao lại nhiều package thay vì một thư viện duy nhất
+## Vì sao chia thành nhiều package
 
-Thay vì một package duy nhất, `react-native-super-printer` là một tập hợp các package nhỏ dưới scope
-`@super-printer/*`, giống cách [`@react-navigation/*`](https://reactnavigation.org) và
-[`@react-native-firebase/*`](https://rnfirebase.io) được tách ra. Mỗi transport mang theo mã native và quyền
-truy cập riêng, nên app chỉ in ra máy in Sunmi sẽ không bao giờ phải build code Bluetooth hay xin quyền
-Bluetooth.
+`react-native-super-printer` là một tập hợp các package nhỏ dưới scope `@super-printer/*`, giống cách
+[`@react-navigation/*`](https://reactnavigation.org) và [`@react-native-firebase/*`](https://rnfirebase.io)
+được tách ra, thay vì gộp thành một package duy nhất. Mỗi loại máy in có package riêng với mã native riêng —
+nên khi hỗ trợ Bluetooth ra mắt, app chỉ in ra máy in Sunmi vẫn sẽ không phải build code Bluetooth hay xin
+quyền Bluetooth.
 
 <Cards>
   <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi." />
-  <Card title="@super-printer/system-print" href="/vi/docs/system-print" description="In PDF, ảnh, hoặc HTML qua hộp thoại in của hệ điều hành (AirPrint / PrintManager)." />
 </Cards>
 
 ## Kiến trúc
 
-Mỗi package đều là package native [Nitro Modules](https://nitro.margelo.com), mỗi loại máy in/kết nối một
-package riêng (`@super-printer/sunmi`, `@super-printer/system-print`, và sau này là `@super-printer/ble` /
-`@super-printer/bluetooth-classic`). Mỗi package hoàn toàn độc lập, với API và hệ thống lỗi riêng — không có
-interface kết nối dùng chung nào ràng buộc chúng lại, nên hình dạng của mỗi package phản ánh đúng thứ mà phần
-cứng/SDK đó thực sự cung cấp, thay vì giả vờ có một hợp đồng đồng nhất. Ví dụ, `SunmiPrinter` của
-`@super-printer/sunmi` là một facade native dựa trên discovery (`SunmiPrinter.discover(...)`), không phải một
-class kiểu connect/write/disconnect. `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM
-cho thiết bị Bluetooth Classic chưa chứng nhận MFi.
+Mỗi package đều là package native [Nitro Modules](https://nitro.margelo.com), mỗi loại máy in một package
+riêng (`@super-printer/sunmi` hiện tại; `@super-printer/ble` và `@super-printer/bluetooth-classic` đang lên kế
+hoạch tiếp theo). Mỗi package có API và cách báo lỗi riêng, không có gì dùng chung giữa các package — vì mỗi
+loại phần cứng máy in hỗ trợ những thứ khác nhau, nên mỗi package phản ánh đúng thứ phần cứng đó thực sự cung
+cấp. Ví dụ, `@super-printer/sunmi` hoạt động theo kiểu discovery (khám phá): gọi
+`SunmiPrinter.discover(...)` để tìm và lấy một instance máy in, không cần bước kết nối/ngắt kết nối thủ công.
+`bluetooth-classic` sẽ chỉ chạy trên Android — iOS không hỗ trợ kiểu Bluetooth này cho phụ kiện chưa có chứng
+nhận riêng của Apple.
 
-Mọi package đều cài đặt và hoạt động độc lập — chỉ cần chọn đúng (các) package native mà app của bạn cần. Chỉ
-cài `sunmi` cho app chỉ in ra máy in Sunmi sẽ không kéo theo bất kỳ dòng code Bluetooth nào, và không cần thêm
-package trung tâm nào khác.
+Mọi package đều cài đặt và hoạt động độc lập — chỉ cần chọn đúng (các) package native mà app của bạn cần.
 
 ## Tình trạng dự án
 
-Thư viện đang được phát triển tích cực. `@super-printer/sunmi` và `@super-printer/system-print` đã hoàn
-thành; `@super-printer/ble` và `@super-printer/bluetooth-classic` vẫn đang được xây dựng. Xem tiến độ mới nhất
+Thư viện đang được phát triển tích cực. `@super-printer/sunmi` đã hoàn thành, sẵn sàng sử dụng;
+`@super-printer/ble` và `@super-printer/bluetooth-classic` vẫn đang được xây dựng. Xem tiến độ mới nhất
 tại [kho GitHub](https://github.com/super-printer/react-native-super-printer).

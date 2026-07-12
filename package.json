@@ -19,18 +19,20 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "specs": "turbo run specs",
-    "check:nitro": "check-nitro-uniqueness",
+    "check:nitro": "node scripts/check-nitro-uniqueness.js",
     "clean": "turbo run clean && rm -rf node_modules",
     "changeset": "changeset",
     "release": "turbo run build && yarn workspaces foreach -A --no-private -pt npm publish --access public --tolerate-republish"
   },
   "devDependencies": {
     "@changesets/cli": "^2.29.7",
-    "@super-printer/config": "workspace:*",
+    "@eslint/js": "^9.39.1",
+    "fast-glob": "^3.3.3",
     "nitrogen": "^0.36.1",
     "prettier": "^3.9.5",
     "turbo": "^2.5.8",
-    "typescript": ">=5.4.0 <6.1.0"
+    "typescript": ">=5.4.0 <6.1.0",
+    "typescript-eslint": "^8.46.4"
   },
   "dependenciesMeta": {
     "esbuild": {

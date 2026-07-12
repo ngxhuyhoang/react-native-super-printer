@@ -61,17 +61,24 @@ unsubscribe function that clears the interval. Prefer this over polling `getStat
 ```ts
 import { SunmiPrinter } from '@super-printer/sunmi';
 
+let stopWatching: (() => void) | undefined;
+
 SunmiPrinter.discover({
   onDefaultPrinter: (printer) => {
-    const stop = printer.watchStatus(2000, (status) => {
+    stopWatching?.(); // stop any previous subscription first — see the Callout below
+    stopWatching = printer.watchStatus(2000, (status) => {
       console.log('printer status:', status);
     });
-
-    // later
-    // stop();
   },
 });
 ```
+
+<Callout title="onDefaultPrinter can fire more than once" type="warn">
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter` can fire again as the device's
+  printer list changes. If you call `watchStatus` there without stopping the previous subscription first, you
+  end up with multiple intervals polling the same printer at once. Prefer the
+  [`useSunmiStatus`](/docs/sunmi/hooks) hook, which already handles this for you.
+</Callout>
 
 <Callout title="Poll-based, not push-based, in v1" type="info">
   `watchStatus` polls under the hood — there is no native broadcast-event listener wired up yet, so status

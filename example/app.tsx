@@ -5,11 +5,10 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Platform, ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
+import { Button, ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
 import type { SunmiPrinter } from '@super-printer/sunmi';
-import { SystemPrinter } from '@super-printer/system-print';
 
 /**
  * Always-on reactive state — no button needed to "start" discovery. Sending print bytes is gated
@@ -59,25 +58,12 @@ function App() {
   const [log, setLog] = useState<string[]>([]);
   const appendLog = useCallback((line: string) => setLog(prev => [...prev, line]), []);
 
-  const runSystemPrintSmokeTest = async () => {
-    const entries: string[] = [];
-    entries.push(`platform: ${Platform.OS}`);
-    try {
-      await SystemPrinter.printHtml('<h1>Hello from @super-printer/system-print</h1><p>Smoke test.</p>');
-      entries.push('printHtml resolved: the OS print sheet/dialog was presented.');
-    } catch (error) {
-      entries.push(`error: ${(error as Error).name}: ${(error as Error).message}`);
-    }
-    setLog(entries);
-  };
-
   return (
     <SafeAreaProvider>
       <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
       <SafeAreaView style={styles.container}>
         <Text style={styles.title}>Super Printer Example</Text>
-        <Text style={styles.subtitle}>Smoke-tests @super-printer/sunmi and @super-printer/system-print.</Text>
-        <Button title="Run @super-printer/system-print smoke test" onPress={() => void runSystemPrintSmokeTest()} />
+        <Text style={styles.subtitle}>Smoke-tests @super-printer/sunmi.</Text>
         <Text style={styles.subtitle}>React Hooks (@super-printer/sunmi/hooks):</Text>
         <SunmiDiscoveryHooksDemo onLog={appendLog} />
         <ScrollView style={styles.log}>

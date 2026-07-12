@@ -7,5 +7,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@super-printer/config", "example", "@super-printer/docs"]
+  "ignore": ["example", "@super-printer/docs"]
 }

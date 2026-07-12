@@ -1,2 +1,2 @@
 // @ts-check
-module.exports = require('@super-printer/config/eslint.config.js');
+module.exports = require('../../eslint.config.base.js');

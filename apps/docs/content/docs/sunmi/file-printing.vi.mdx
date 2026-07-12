@@ -4,7 +4,7 @@ description: In trực tiếp file PDF/JPEG trên một số model máy in ngoà
 ---
 
 `printer.printFile` gửi thẳng một file tới print service, khác với việc gửi lệnh line/canvas — đây là thứ gần
-nhất mà package này có với một API in dạng job như `@super-printer/system-print`. Đây là method **instance**
+nhất mà package này có với một API in dạng job. Đây là method **instance**
 trên một `SunmiPrinter` lấy từ [`SunmiPrinter`](/vi/docs/sunmi/discovery).
 
 ```ts
@@ -47,18 +47,31 @@ Nhận 3 dạng:
 
 ## Cách dùng
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
-      copies: 2,
-      duplex: 'doubleLong',
-    });
-  },
-});
+async function printInvoice(printer: SunmiPrinter) {
+  await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
+    copies: 2,
+    duplex: 'doubleLong',
+  });
+}
+
+function PrintInvoiceButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="In hoá đơn" disabled={!defaultPrinter} onPress={() => printInvoice(defaultPrinter!)} />
+  );
+}
 ```
+
+<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
+  `printInvoice` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
+  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
+  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
+</Callout>
 
 <Callout title="Chỉ các model máy in được hỗ trợ" type="warn">
   `printFile` chỉ hoạt động với một tập model máy in PDF/JPEG ngoài cụ thể được kết nối với thiết bị: **PANTUM

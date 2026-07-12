@@ -3523,20 +3523,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@super-printer/config@workspace:*, @super-printer/config@workspace:packages/config":
-  version: 0.0.0-use.local
-  resolution: "@super-printer/config@workspace:packages/config"
-  dependencies:
-    "@eslint/js": "npm:^9.39.1"
-    eslint: "npm:^9.39.1"
-    fast-glob: "npm:^3.3.3"
-    prettier: "npm:^3.6.2"
-    typescript-eslint: "npm:^8.46.4"
-  bin:
-    check-nitro-uniqueness: ./scripts/check-nitro-uniqueness.js
-  languageName: unknown
-  linkType: soft
-
 "@super-printer/docs@workspace:apps/docs":
   version: 0.0.0-use.local
   resolution: "@super-printer/docs@workspace:apps/docs"
@@ -3563,32 +3549,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@super-printer/sunmi@workspace:packages/sunmi"
   dependencies:
-    "@super-printer/config": "workspace:*"
-    "@types/jest": "npm:^29.5.14"
-    "@types/react": "npm:^19.2.0"
-    "@types/react-test-renderer": "npm:^19.1.0"
-    del-cli: "npm:^7.0.0"
-    eslint: "npm:^9.39.1"
-    jest: "npm:^29.7.0"
-    nitrogen: "npm:^0.36.1"
-    react: "npm:^19.2.3"
-    react-native: "npm:0.86.0"
-    react-native-builder-bob: "npm:^0.43.0"
-    react-native-nitro-modules: "npm:^0.36.1"
-    react-test-renderer: "npm:^19.2.3"
-    ts-jest: "npm:^29.2.5"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-    react-native-nitro-modules: "*"
-  languageName: unknown
-  linkType: soft
-
-"@super-printer/system-print@workspace:*, @super-printer/system-print@workspace:packages/system-print":
-  version: 0.0.0-use.local
-  resolution: "@super-printer/system-print@workspace:packages/system-print"
-  dependencies:
-    "@super-printer/config": "workspace:*"
     "@types/jest": "npm:^29.5.14"
     "@types/react": "npm:^19.2.0"
     "@types/react-test-renderer": "npm:^19.1.0"
@@ -6019,7 +5979,6 @@ __metadata:
     "@react-native/new-app-screen": "npm:0.86.0"
     "@react-native/typescript-config": "npm:0.86.0"
     "@super-printer/sunmi": "workspace:*"
-    "@super-printer/system-print": "workspace:*"
     "@types/jest": "npm:^29.5.13"
     "@types/react": "npm:^19.2.0"
     "@types/react-test-renderer": "npm:^19.1.0"
@@ -10030,7 +9989,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:^3.6.2, prettier@npm:^3.9.5":
+"prettier@npm:^3.9.5":
   version: 3.9.5
   resolution: "prettier@npm:3.9.5"
   bin:
@@ -10251,11 +10210,13 @@ __metadata:
   resolution: "react-native-super-printer@workspace:."
   dependencies:
     "@changesets/cli": "npm:^2.29.7"
-    "@super-printer/config": "workspace:*"
+    "@eslint/js": "npm:^9.39.1"
+    fast-glob: "npm:^3.3.3"
     nitrogen: "npm:^0.36.1"
     prettier: "npm:^3.9.5"
     turbo: "npm:^2.5.8"
     typescript: "npm:>=5.4.0 <6.1.0"
+    typescript-eslint: "npm:^8.46.4"
   dependenciesMeta:
     esbuild:
       built: true

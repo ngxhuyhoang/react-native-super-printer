@@ -63,17 +63,24 @@ Polling `getStatus()` theo chu kỳ và chỉ gọi `onChange` khi trạng thái
 ```ts
 import { SunmiPrinter } from '@super-printer/sunmi';
 
+let stopWatching: (() => void) | undefined;
+
 SunmiPrinter.discover({
   onDefaultPrinter: (printer) => {
-    const stop = printer.watchStatus(2000, (status) => {
+    stopWatching?.(); // dừng subscription trước đó — xem Callout bên dưới
+    stopWatching = printer.watchStatus(2000, (status) => {
       console.log('trạng thái máy in:', status);
     });
-
-    // sau này
-    // stop();
   },
 });
 ```
+
+<Callout title="onDefaultPrinter có thể được gọi nhiều hơn 1 lần" type="warn">
+  `onDefaultPrinter` của [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) có thể được gọi lại khi danh
+  sách máy in của thiết bị thay đổi. Nếu gọi `watchStatus` ở đó mà không dừng subscription cũ trước, bạn sẽ có
+  nhiều interval cùng polling một máy in cùng lúc. Nên ưu tiên dùng hook
+  [`useSunmiStatus`](/vi/docs/sunmi/hooks) — hook này đã tự xử lý việc đó giúp bạn.
+</Callout>
 
 <Callout title="Dựa trên polling, chưa phải push, ở v1" type="info">
   `watchStatus` polling ở bên dưới — chưa có listener sự kiện broadcast native nào được nối vào, nên thay đổi

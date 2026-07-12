@@ -1,6 +1,5 @@
 ---
 "@super-printer/sunmi": major
-"@super-printer/system-print": major
 ---
 
 `@super-printer/core` and `@super-printer/hooks` have been removed from this monorepo entirely.
@@ -63,3 +62,17 @@ inputs, not the shared `src/types.ts` struct/enum definitions those spec files i
 type without also touching a `.nitro.ts` file was invisible to Turborepo's cache, and a subsequent `turbo run
 build`/`typecheck` could silently restore stale generated native code over a real fix. `inputs` is now
 `src/**/*.ts` for every package with a `specs` task.
+
+**`@super-printer/system-print` has been removed from this monorepo entirely**, including the version bump
+recorded for it earlier in this same pending changeset — it never shipped a published release with that bump.
+The "office printer" surface (AirPrint / Android `PrintManager`, job-based `printPdf`/`printImage`/`printHtml`)
+is no longer part of this library; there is currently no OS-system-print package, and no drop-in replacement
+for `SystemPrinter`/`useSystemPrint`. This is a deliberate scope-narrowing decision back to Sunmi-only hardware
+printing, mirroring the `@super-printer/tcp` removal above. The `@super-printer/system-print` error-taxonomy
+note earlier in this changeset describes work done before the package was removed, kept here for historical
+accuracy.
+
+The internal `@super-printer/config` tooling package (shared `tsconfig.base.json`, shared `eslint.config.js`,
+the `check-nitro-uniqueness` script) has also been removed — it was never published, so this has no public API
+impact. Its contents now live directly at the repo root (`tsconfig.base.json`, `eslint.config.base.js`,
+`scripts/check-nitro-uniqueness.js`).

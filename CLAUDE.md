@@ -4,26 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`react-native-super-printer` is a React Native printing library (Android + iOS) supporting multiple printer
-connection types: Sunmi's own Android POS hardware (thermal receipts and canvas/label printing, via its native
-PrinterX SDK), OS system print (regular/office documents, via AirPrint / Android `PrintManager`), and — planned
-— Bluetooth Classic / Bluetooth LE.
+`react-native-super-printer` is a React Native printing library (Android + iOS) for Sunmi's own Android POS
+hardware (thermal receipts and canvas/label printing, via its native PrinterX SDK) — and, planned, Bluetooth
+Classic / Bluetooth LE for other printer brands.
 
 It is a **Yarn v4 (Berry) workspace monorepo of many small packages** under the `@super-printer/*` scope, in
-the same scoped-multi-package style as `@react-navigation/*` and `@react-native-firebase/*`: pure-TS protocol
-builders and one native package per transport, each a fully independent leaf with no shared runtime package
-between them — so an app that only uses OS system print never compiles Bluetooth native code or carries its
-runtime permissions. Native modules use **Nitro Modules** (`react-native-nitro-modules` + `nitrogen`), not
-classic TurboModules.
+the same scoped-multi-package style as `@react-navigation/*` and `@react-native-firebase/*`: one native package
+per transport, each a fully independent leaf with no shared runtime package between them — so an app only ever
+compiles native code and carries runtime permissions for the transport(s) it actually installs. Native modules
+use **Nitro Modules** (`react-native-nitro-modules` + `nitrogen`), not classic TurboModules.
 
-**Current build status**: `packages/sunmi`, `packages/system-print` (see below), the internal `packages/config`
-tooling package, the `apps/docs` documentation site (Fumadocs), and the shared `example` RN app exist.
-Everything else described below (`ble`, `bluetooth-classic`) is the target architecture, not yet implemented —
-check `packages/`, `apps/`, `example/`, and the root `package.json`'s `workspaces` array before assuming a
-package exists. `@super-printer/escpos` (ESC/POS byte builder) and `@super-printer/tspl` (TSPL byte builder)
-existed briefly as pure-TS protocol builders but were removed from the monorepo entirely once their only
-in-repo consumer — `SunmiPrinter`'s raw command passthrough — was also removed; there is currently no
-general-purpose byte-protocol builder in this library at all.
+**Current build status**: `packages/sunmi`, the `apps/docs` documentation site (Fumadocs), and the shared
+`example` RN app exist. Everything else described below (`ble`, `bluetooth-classic`) is the target
+architecture, not yet implemented — check `packages/`, `apps/`, `example/`, and the root `package.json`'s
+`workspaces` array before assuming a package exists. Several packages have existed at various points and were
+removed entirely once nothing in this repo consumed them any more: `@super-printer/escpos`/`@super-printer/tspl`
+(pure-TS ESC/POS/TSPL byte builders, removed once `SunmiPrinter`'s raw command passthrough that paired with
+them was also removed — there is currently no general-purpose byte-protocol builder in this library at all);
+`@super-printer/system-print` (the OS-system-print wrapper — AirPrint / Android `PrintManager`, job-based
+`printPdf`/`printImage`/`printHtml` — a deliberate scope-narrowing decision back to Sunmi-only hardware
+printing, not a bug fix or rename; there is currently no OS-system-print package in this library, and no
+drop-in replacement for its `SystemPrinter`/`useSystemPrint` API); and the internal `packages/config` tooling
+package (shared `tsconfig.base.json`, shared `eslint.config.js`, the `check-nitro-uniqueness` script — never
+published, so its removal has no public API impact). `packages/config`'s contents now live directly at the
+repo root instead: root `tsconfig.base.json`, root `eslint.config.base.js`, and root
+`scripts/check-nitro-uniqueness.js` — see "Tooling specifics" below.
 
 ## Commands
 
@@ -91,26 +96,22 @@ field is read from the root `package.json` only, never a workspace member's). Th
 |---|---|---|---|---|
 | `@super-printer/ble` | yes | yes | both | Bluetooth LE transport (CoreBluetooth / BluetoothGatt). |
 | `@super-printer/bluetooth-classic` | yes | yes | **Android only** | Bluetooth Classic SPP/RFCOMM. iOS has no SPP API for non-MFi accessories — the iOS side is a stub that throws `PlatformNotSupportedError`, never native code. |
-| `@super-printer/system-print` | yes | yes | both | AirPrint (`UIPrintInteractionController`) / Android `PrintManager`. Job-based (`printPdf`/`printImage`/`printHtml`), not a byte stream — has its own job-submission facade, not a connect/write byte-stream API. |
 | `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. It also used to expose a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) for pairing with `@super-printer/escpos`/`tspl` bytes — removed along with those two packages once nothing in this repo consumed them any more (see "Current build status" above). Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 6 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
-| `@super-printer/config` | no | no | — | Private, unpublished. Shared `tsconfig.base.json`, shared `eslint.config.js`, and the `check-nitro-uniqueness` script. |
 
 Dependency rules, and why:
 
 - **There is no shared runtime package — every package is a fully independent leaf.** `@super-printer/sunmi`
-  and `@super-printer/system-print` each define their own local API shape and their own local error taxonomy
-  (e.g. `sunmi`: `SunmiError` base with `SunmiConnectionError`/`SunmiPlatformNotSupportedError`/
-  `SunmiCapabilityError`/`SunmiPrintJobError`/`SunmiNativeError`; `system-print`: `SystemPrintError` base with a
-  `SystemPrintNativeError` catch-all) rather than peer-depping a shared base to get there — a "duplication over
-  coupling" model applied repo-wide.
-- `@super-printer/system-print` has its own job-submission facade instead of a connect/write API — it has no
-  connect/write/raw-bytes concept at all.
+  defines its own local API shape and its own local error taxonomy (`SunmiError` base with
+  `SunmiConnectionError`/`SunmiPlatformNotSupportedError`/`SunmiCapabilityError`/`SunmiPrintJobError`/
+  `SunmiNativeError`) rather than peer-depping a shared base to get there — a "duplication over coupling" model
+  applied repo-wide, intended to hold as `ble`/`bluetooth-classic` land too, not just documenting a
+  coincidence of there currently being only one native package.
 - **React hooks live directly inside the packages that need them, under a `/hooks` subpath — there is no
-  central hooks package.** `@super-printer/sunmi/hooks` (`useSunmiPrinterDiscovery`, `useSunmiStatus`) and
-  `@super-printer/system-print/hooks` (`useSystemPrint`) each ship their own hooks rather than a shared
-  package re-exporting them, because both packages already peer-dep `react`/`react-native` for Nitro Modules
-  autolinking, so this costs zero new dependency edges — and keeping hooks behind a separate subpath means
-  importing a package's main entry point never pulls React into a consumer's module graph.
+  central hooks package.** `@super-printer/sunmi/hooks` (`useSunmiPrinterDiscovery`, `useSunmiStatus`) ships
+  its own hooks rather than a shared package re-exporting them, because it already peer-deps
+  `react`/`react-native` for Nitro Modules autolinking, so this costs zero new dependency edges — and keeping
+  hooks behind a separate subpath means importing a package's main entry point never pulls React into a
+  consumer's module graph.
 
 ### The Nitro cross-package constraint (verify before adding a second native package)
 
@@ -124,11 +125,10 @@ or two `nitro.json` files with the same `cxxNamespace` / `ios.iosModuleName` / `
   same-package TS adapter around it. A `connect`/`disconnect`/`isConnected`/`write`/`onDisconnect`/`onData`
   method-name convention (converting `ArrayBuffer <-> Uint8Array` internally) is the expected shape for a
   future package wrapping a real byte-stream socket (`ble`, `bluetooth-classic`) — enforced by nothing but
-  convention itself, since there's no shared type for it to satisfy, by design. Neither currently-shipped
-  native package follows it: `sunmi`'s `SunmiPrinter` is discovery-based (`SunmiPrinter.discover(...)`, no
-  socket to connect/disconnect), and `system-print` is a job-submission facade with no byte-stream concept at
-  all — both shapes reflect what their underlying SDK actually offers rather than conforming to a convention
-  that doesn't fit.
+  convention itself, since there's no shared type for it to satisfy, by design. The only currently-shipped
+  native package doesn't follow it: `sunmi`'s `SunmiPrinter` is discovery-based (`SunmiPrinter.discover(...)`,
+  no socket to connect/disconnect) — that shape reflects what its underlying SDK actually offers rather than
+  conforming to a convention that doesn't fit.
 - Run `yarn check:nitro` after adding or renaming any `nitro.json` or `*.nitro.ts` spec — it scans every
   package for exactly these collisions.
 - **HybridObject composition is supported and the preferred shape for a package with several related native
@@ -199,8 +199,20 @@ See `apps/docs/CLAUDE.md`.
   `typescript-eslint`, which peer-depends `typescript <6.1.0`. Neither `nitrogen` nor
   `react-native-nitro-modules` peer-depend on TypeScript themselves (nitrogen bundles its own via `ts-morph`),
   so this pin is purely for our own tooling and is safe to keep independent of Nitro's own requirements.
-- Changesets config (`.changeset/config.json`) ignores the unpublished packages (`@super-printer/config`,
-  `example`, `@super-printer/docs`) and versions everything else independently (not lockstep).
+- **There is no dedicated `@super-printer/config` tooling package any more — its contents live directly at the
+  repo root.** Root `tsconfig.base.json` (previously `packages/config/tsconfig.base.json`) is what every
+  package's own `tsconfig.json` extends (`packages/sunmi/tsconfig.json`: `"extends": "../../tsconfig.base.json"`).
+  Root `eslint.config.base.js` (previously `packages/config/eslint.config.js`) is what every package's own
+  `eslint.config.js` requires (`packages/sunmi/eslint.config.js`: `module.exports =
+  require('../../eslint.config.base.js')`). Root `scripts/check-nitro-uniqueness.js` (previously
+  `packages/config/scripts/check-nitro-uniqueness.js`, exposed there as a `bin`) is what `yarn check:nitro`
+  now runs directly via `node scripts/check-nitro-uniqueness.js` instead of a resolved binary name. The
+  package was never published (`ignore`d by Changesets, like `example`/`@super-printer/docs`), so removing it
+  has no public API impact — it existed purely so more than one native package could share these three files
+  without duplicating them, and there's currently only one (`sunmi`); reintroduce a shared package here if a
+  second native package (`ble`/`bluetooth-classic`) actually lands and needs the same sharing.
+- Changesets config (`.changeset/config.json`) ignores the unpublished packages (`example`,
+  `@super-printer/docs`) and versions everything else independently (not lockstep).
 - **`changeset publish` doesn't work correctly under Yarn** — `@changesets/cli` only special-cases `npm`/`pnpm`
   as the underlying publish tool; under any other package manager it shells out to plain `npm publish`, which
   does not rewrite `workspace:*` ranges to real semver before publishing (open upstream:
@@ -209,9 +221,8 @@ See `apps/docs/CLAUDE.md`.
   to the underlying `changeset` binary, unchanged from pnpm. **Never run `changeset publish`.** The root
   `release` script instead runs `yarn workspaces foreach -A --no-private -pt npm publish --access public
   --tolerate-republish` after `turbo run build` — this uses Yarn's own `npm publish` implementation (correctly
-  rewrites `workspace:*`) and naturally publishes every non-private package (`@super-printer/sunmi`,
-  `@super-printer/system-print`), because
-  `@super-printer/config`, `example`, and `@super-printer/docs` are all separately marked `"private": true` in
-  their own `package.json` (the exact same set named in `.changeset/config.json`'s `ignore` list) —
-  `--no-private` filters on that flag. `--tolerate-republish` makes re-running the command against an
-  already-published version a safe no-op instead of a hard failure.
+  rewrites `workspace:*`) and naturally publishes every non-private package (currently just
+  `@super-printer/sunmi`), because `example` and `@super-printer/docs` are both separately marked
+  `"private": true` in their own `package.json` (the exact same set named in `.changeset/config.json`'s
+  `ignore` list) — `--no-private` filters on that flag. `--tolerate-republish` makes re-running the command
+  against an already-published version a safe no-op instead of a hard failure.

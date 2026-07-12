@@ -65,19 +65,32 @@ await printer.printCanvas(0); // ném RangeError: copies phải >= 1
 
 ## Cách dùng
 
-```ts
-import { SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinter.discover({
-  onDefaultPrinter: async (printer) => {
-    await printer.initCanvas({ width: 400, height: 240 });
-    await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
-    await printer.renderBarcode('10245', { posX: 16, posY: 48 });
-    await printer.renderArea({ shape: 'box', posX: 8, posY: 8, width: 384, height: 96 });
-    await printer.printCanvas(3); // in 3 bản của nhãn này
-  },
-});
+async function printLabel(printer: SunmiPrinter) {
+  await printer.initCanvas({ width: 400, height: 240 });
+  await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
+  await printer.renderBarcode('10245', { posX: 16, posY: 48 });
+  await printer.renderArea({ shape: 'box', posX: 8, posY: 8, width: 384, height: 96 });
+  await printer.printCanvas(3); // in 3 bản của nhãn này
+}
+
+function PrintLabelButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="In nhãn" disabled={!defaultPrinter} onPress={() => printLabel(defaultPrinter!)} />
+  );
+}
 ```
+
+<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
+  `printLabel` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
+  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
+  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
+</Callout>
 
 <Callout title="Yêu cầu chế độ label/black-mark" type="warn">
   API canvas chỉ in đúng khi bản thân máy in đã được chuyển sang chế độ nhãn (black-mark) — package này không tự

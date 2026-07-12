@@ -10,16 +10,15 @@ Real React Native app (Android + iOS native projects), scaffolded with `@react-n
 see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Changesets' ignore list).
 
 - `metro.config.js` uses `react-native-monorepo-config`'s `withMetroConfig({root, dirname, conditions})` —
-  `conditions` must list **every** installed package's `<slug>-source` export condition (currently
-  `super-printer-sunmi-source` and `super-printer-system-print-source`); add the new one whenever a package is
-  wired in here. Note a package's `/hooks` subpath (e.g. `@super-printer/sunmi/hooks`) reuses that package's own
-  `-source` condition — it does not need a separate entry.
+  `conditions` must list **every** installed package's `<slug>-source` export condition (currently just
+  `super-printer-sunmi-source`); add a new one whenever another package is wired in here. Note a package's
+  `/hooks` subpath (e.g. `@super-printer/sunmi/hooks`) reuses that package's own `-source` condition — it does
+  not need a separate entry.
 - `react-native.config.js` exists (added once `@super-printer/sunmi`, the first package with actual native
   Android code, was wired in) — declares `platforms: { ios: null }` for `@super-printer/sunmi` since it ships
-  zero iOS native code and has no podspec, keeping CocoaPods autolinking from looking for one.
-  `@super-printer/system-print` needs **no** entry here — it ships real native code on
-  both platforms with a real podspec, so default RN CLI autolinking discovers it without help; this file
-  only ever carries platform-exclusion overrides.
+  zero iOS native code and has no podspec, keeping CocoaPods autolinking from looking for one. A future
+  both-platform package with a real podspec would need **no** entry here — default RN CLI autolinking
+  discovers those without help; this file only ever carries platform-exclusion overrides.
 - **Yarn's full hoisting (`nmHoistingLimits` unset, see root `CLAUDE.md`) leaves `example/` with no local
   `node_modules` at all** — everything lives at the repo root. The RN CLI's Android templates hardcode
   `example/node_modules`-relative paths that assume a non-hoisted layout and silently break under this repo's
@@ -49,14 +48,13 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   before anything else — check `ls <pkg>/node_modules/react` and root `node_modules/*/node_modules/react` for
   duplicates; this check is identical regardless of which linker produced the tree.
 - `app.tsx` has no `@super-printer/core`-facade smoke test any more (that package, and the `Printer` wrapper
-  class it provided, no longer exist), and no `SunmiConnection`-based one either — that class was removed from
-  `@super-printer/sunmi` entirely (see root `CLAUDE.md`); `SunmiPrinter` is now this package's only API. The
-  `@super-printer/system-print` smoke test calls its
-  package's own facade directly (`SystemPrinter.printHtml()`) — both platforms are genuinely supported here, so
-  there's no expected-error path, just confirming the native print sheet/dialog appears. Per standing user
-  preference, this is verified by real Gradle/Xcode compilation and `yarn typecheck` only — do not boot an
-  emulator/simulator or launch the app to actually tap it unless explicitly asked. Extend this pattern as
-  further packages land.
+  class it provided, no longer exist), no `SunmiConnection`-based one either — that class was removed from
+  `@super-printer/sunmi` entirely (see root `CLAUDE.md`); `SunmiPrinter` is now this package's only API — and
+  no `@super-printer/system-print` smoke test either, now that the package itself has been removed from the
+  monorepo entirely (see root `CLAUDE.md`'s "Current build status"). `SunmiDiscoveryHooksDemo` (below) is
+  currently the only smoke test in this file. Per standing user preference, this is verified by real
+  Gradle/Xcode compilation and `yarn typecheck` only — do not boot an emulator/simulator or launch the app to
+  actually tap it unless explicitly asked. Extend this pattern as further packages land.
 - `SunmiDiscoveryHooksDemo` is both the `@super-printer/sunmi/hooks` demo and the `@super-printer/sunmi` smoke
   test — the only hooks source left in this app now that `@super-printer/hooks` (and its `usePrinter`) no
   longer exists. It calls `useSunmiPrinterDiscovery()` with **no button** to start discovery — discovery starts
@@ -69,6 +67,6 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   (`apps/docs/content/docs/sunmi/usage.mdx`). Since sunmi is Android-only, tapping that button on iOS surfaces
   `defaultPrinter` staying `null` forever (discovery's `error` state carries the
   `SunmiPlatformNotSupportedError` instead) rather than the button ever becoming enabled. Discovery state
-  pushes into the same shared `log` panel used by the system-print smoke test (via a `useEffect` keyed on the
-  hook's state, calling an `appendLog` callback passed down from `App`), and the print button's own result
-  appends to that log too, so the panel stays the audit trail for everything in this file.
+  pushes into the shared `log` panel (via a `useEffect` keyed on the hook's state, calling an `appendLog`
+  callback passed down from `App`), and the print button's own result appends to that log too, so the panel
+  stays the audit trail for everything in this file.
