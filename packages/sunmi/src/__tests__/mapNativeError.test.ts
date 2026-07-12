@@ -1,6 +1,12 @@
-import { ConnectionError, PrinterError, WriteError } from '@super-printer/core';
 import { mapNativeError } from '../internal/mapNativeError';
-import { SunmiCapabilityError, SunmiNativeError, SunmiPrintJobError } from '../errors';
+import {
+  SunmiCapabilityError,
+  SunmiConnectionError,
+  SunmiError,
+  SunmiNativeError,
+  SunmiPrintJobError,
+  SunmiWriteError,
+} from '../errors';
 
 function catchError(fn: () => void): unknown {
   try {
@@ -17,8 +23,10 @@ function catchError(fn: () => void): unknown {
  * fully deterministic without any native code.
  */
 describe('mapNativeError', () => {
-  it('maps SUNMI_NOT_CONNECTED to ConnectionError', () => {
-    expect(() => mapNativeError(new Error('SUNMI_NOT_CONNECTED: Print service disconnected'))).toThrow(ConnectionError);
+  it('maps SUNMI_NOT_CONNECTED to SunmiConnectionError', () => {
+    expect(() => mapNativeError(new Error('SUNMI_NOT_CONNECTED: Print service disconnected'))).toThrow(
+      SunmiConnectionError,
+    );
   });
 
   it('maps SUNMI_UNSUPPORTED to SunmiCapabilityError', () => {
@@ -31,12 +39,12 @@ describe('mapNativeError', () => {
     expect((error as SunmiPrintJobError).resultCode).toBe(-2);
   });
 
-  it('falls back to WriteError for an unrecognized message in the "write" context', () => {
-    expect(() => mapNativeError(new Error('something unexpected'), 'write')).toThrow(WriteError);
+  it('falls back to SunmiWriteError for an unrecognized message in the "write" context', () => {
+    expect(() => mapNativeError(new Error('something unexpected'), 'write')).toThrow(SunmiWriteError);
   });
 
-  it('falls back to ConnectionError for an unrecognized message in the "connect" context', () => {
-    expect(() => mapNativeError(new Error('something unexpected'), 'connect')).toThrow(ConnectionError);
+  it('falls back to SunmiConnectionError for an unrecognized message in the "connect" context', () => {
+    expect(() => mapNativeError(new Error('something unexpected'), 'connect')).toThrow(SunmiConnectionError);
   });
 
   it('still classifies a recognized SUNMI_* prefix in the "connect" context (context is only a fallback)', () => {
@@ -45,11 +53,11 @@ describe('mapNativeError', () => {
     );
   });
 
-  it('falls back to SunmiNativeError for an unrecognized message outside the "write" context', () => {
+  it('falls back to SunmiNativeError for an unrecognized message outside the "write"/"connect" contexts', () => {
     expect(() => mapNativeError(new Error('something unexpected'))).toThrow(SunmiNativeError);
   });
 
-  it('passes an already-classified PrinterError straight through unchanged', () => {
+  it('passes an already-classified SunmiError straight through unchanged', () => {
     const original = new SunmiCapabilityError('already classified');
     const error = catchError(() => mapNativeError(original));
     expect(error).toBe(original);
@@ -59,7 +67,7 @@ describe('mapNativeError', () => {
     expect(() => mapNativeError('a plain string failure')).toThrow(SunmiNativeError);
   });
 
-  it('every produced error is a PrinterError', () => {
+  it('every produced error is a SunmiError', () => {
     const messages = [
       'SUNMI_NOT_CONNECTED: x',
       'SUNMI_UNSUPPORTED: x',
@@ -68,7 +76,7 @@ describe('mapNativeError', () => {
     ];
     for (const message of messages) {
       const error = catchError(() => mapNativeError(new Error(message)));
-      expect(error).toBeInstanceOf(PrinterError);
+      expect(error).toBeInstanceOf(SunmiError);
     }
   });
 });

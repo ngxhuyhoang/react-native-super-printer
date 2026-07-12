@@ -10,14 +10,14 @@ class SunmiPrinter {
 }
 ```
 
-Both are **instance** methods on a `SunmiPrinter` from [`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+Both are **instance** methods on a `SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
 `openCashDrawer()` sends the pulse that opens a cash drawer wired to the printer's drawer-kick port.
 `isCashDrawerOpen()` reads the drawer's own sensor to report whether it's currently open or closed.
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.openCashDrawer();
 

@@ -8,7 +8,7 @@ dòng](/vi/docs/sunmi/line-printing) — bạn đặt text, mã vạch, mã QR, 
 nằm ngay trong style object của từng phần tử, rồi đẩy toàn bộ ra như một print job. Đây là cách in nhãn/tem hoạt
 động: các trường ở vị trí cố định trên một nhãn kích thước cố định, thay vì nội dung hoá đơn cuộn dài. Cũng
 giống in theo dòng, tất cả đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery).
+[`SunmiPrinter`](/vi/docs/sunmi/discovery).
 
 ```ts
 class SunmiPrinter {
@@ -63,9 +63,9 @@ await printer.printCanvas(0); // ném RangeError: copies phải >= 1
 ## Cách dùng
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.initCanvas({ width: 400, height: 240 });
     await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
@@ -79,6 +79,6 @@ SunmiPrinterDiscovery.start({
 <Callout title="Yêu cầu chế độ label/black-mark" type="warn">
   API canvas chỉ in đúng khi bản thân máy in đã được chuyển sang chế độ nhãn (black-mark) — package này không tự
   chuyển chế độ giúp bạn. Chuyển chế độ qua cài đặt hệ thống của thiết bị, hoặc bằng code với
-  [`SunmiPrinterDiscovery.openSystemSettings('type')`](/vi/docs/sunmi/discovery). In canvas khi máy in vẫn đang
+  [`SunmiPrinter.openSystemSettings('type')`](/vi/docs/sunmi/discovery). In canvas khi máy in vẫn đang
   ở line mode sẽ cho ra kết quả không dùng được.
 </Callout>

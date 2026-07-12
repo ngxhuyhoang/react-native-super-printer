@@ -1,7 +1,7 @@
 import type { SunmiPrinterModule } from '../SunmiPrinterModule.nitro';
 
 /**
- * `SunmiConnection` and `SunmiPrinterDiscovery` both start/stop discovery against the SAME
+ * `SunmiConnection` and `SunmiPrinter.discover()` both start/stop discovery against the SAME
  * process-wide native singleton (`getSunmiPrinterModule()` caches one module-level HybridObject,
  * and `stopDiscovery()` calls `PrinterSdk.getInstance().destroy()` on the SDK's own singleton).
  * Without this refcount, either consumer's teardown unconditionally destroys that shared

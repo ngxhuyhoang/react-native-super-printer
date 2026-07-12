@@ -5,7 +5,7 @@ description: Thư viện in cho React Native hỗ trợ máy in nhiệt, POS, te
 
 **react-native-super-printer** là thư viện React Native (Android + iOS) để in ra nhiều loại máy in qua nhiều
 kiểu kết nối: máy in nhiệt và POS (ESC/POS), máy in tem nhãn (TSPL), và máy in văn phòng thông thường (AirPrint /
-`PrintManager` của Android), qua Bluetooth Classic, Bluetooth LE, hoặc TCP/WiFi.
+`PrintManager` của Android), qua Bluetooth Classic hoặc Bluetooth LE (cả hai đang lên kế hoạch).
 
 Mới bắt đầu? Xem [Bắt đầu](/vi/docs/getting-started) để biết cần cài package nào và một ví dụ chạy được ngay.
 
@@ -13,39 +13,40 @@ Mới bắt đầu? Xem [Bắt đầu](/vi/docs/getting-started) để biết c�
 
 Thay vì một package duy nhất, `react-native-super-printer` là một tập hợp các package nhỏ dưới scope
 `@super-printer/*`, giống cách [`@react-navigation/*`](https://reactnavigation.org) và
-[`@react-native-firebase/*`](https://rnfirebase.io) được tách ra. Mỗi loại kết nối (Bluetooth, TCP) mang theo mã
-native và quyền truy cập riêng, nên app chỉ in qua WiFi sẽ không bao giờ phải build code Bluetooth hay xin quyền
+[`@react-native-firebase/*`](https://rnfirebase.io) được tách ra. Mỗi transport mang theo mã native và quyền
+truy cập riêng, nên app chỉ in ra máy in Sunmi sẽ không bao giờ phải build code Bluetooth hay xin quyền
 Bluetooth.
 
 <Cards>
-  <Card title="@super-printer/core" href="/vi/docs/core" description="Bắt buộc. Interface PrinterConnection và facade Printer mà mọi package khác đều dựa vào." />
   <Card title="@super-printer/escpos" href="/vi/docs/escpos" description="Bộ dựng byte ESC/POS TypeScript thuần cho hoá đơn nhiệt/POS — chữ, barcode, QR code, ảnh." />
   <Card title="@super-printer/tspl" href="/vi/docs/tspl" description="Bộ dựng byte TSPL TypeScript thuần cho máy in tem nhãn — chữ, barcode, QR code, ảnh." />
-  <Card title="@super-printer/tcp" href="/vi/docs/tcp" description="Kết nối tới máy in WiFi/mạng qua socket TCP thô." />
-  <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi, kèm adapter PrinterConnection." />
+  <Card title="@super-printer/sunmi" href="/vi/docs/sunmi" description="Wrapper đầy đủ cho máy in tích hợp Android của Sunmi, kèm một class kết nối độc lập." />
   <Card title="@super-printer/system-print" href="/vi/docs/system-print" description="In PDF, ảnh, hoặc HTML qua hộp thoại in của hệ điều hành (AirPrint / PrintManager)." />
 </Cards>
 
 ## Kiến trúc
 
-- **`@super-printer/core`** — package bắt buộc duy nhất. Interface `PrinterConnection` không phụ thuộc
-  transport cụ thể, và facade `Printer` (chỉ lo vòng đời kết nối + hàng đợi ghi). TypeScript thuần, không có mã
-  native.
 - **Protocol builder** (`@super-printer/escpos`, `@super-printer/tspl`) — bộ mã hoá byte TypeScript thuần cho
-  ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native. Cả hai đều không phụ thuộc `core` chút nào — chỉ
-  dựng ra `Uint8Array`, không có khái niệm kết nối/I-O nào để cần tới `core`.
-- **Transport** (`@super-printer/tcp`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
+  ESC/POS (nhiệt/POS) và TSPL (tem nhãn). Không có mã native, không có dependency nào cả — mỗi package chỉ dựng
+  ra `Uint8Array`, không có khái niệm kết nối/I-O nào để cần phụ thuộc thứ khác.
+- **Transport** (`@super-printer/sunmi`, `@super-printer/ble`, `@super-printer/bluetooth-classic`,
   `@super-printer/system-print`) — package native [Nitro Modules](https://nitro.margelo.com), mỗi loại kết nối
-  một package riêng. `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM cho thiết bị Bluetooth
-  Classic chưa chứng nhận MFi.
+  một package riêng, hoàn toàn độc lập với nhau: không có interface kết nối dùng chung nào ràng buộc chúng lại.
+  `SunmiConnection` và các class còn lại đều tự phơi bày `connect()` / `disconnect()` / `isConnected()` /
+  `write()` / `onDisconnect()` riêng (thêm `onData()` ở những transport hỗ trợ đọc dữ liệu trả về —
+  `SunmiConnection` thì không, vì command API của Sunmi chỉ gửi một chiều) — cùng tên method theo quy ước, chứ
+  không phải vì cùng kế thừa một base class hay interface chung — và mỗi package tự định nghĩa hệ thống lỗi
+  riêng (ví dụ `SunmiError` / `SunmiConnectionError` cho `sunmi`) thay vì kế thừa từ một lớp lỗi dùng chung.
+  `bluetooth-classic` chỉ chạy trên Android: iOS không có API SPP/RFCOMM cho thiết bị Bluetooth Classic chưa
+  chứng nhận MFi.
 
-Mọi package có kết nối/mã native đều peer-depend `@super-printer/core`, và `core` không bao giờ import ngược
-lại protocol hay transport nào — đó là điều khiến việc chỉ cài `core` + `escpos` + `tcp` cho app in qua WiFi
-không kéo theo bất kỳ dòng code Bluetooth nào.
+Mọi package đều cài đặt và hoạt động độc lập — chỉ cần chọn đúng (các) transport và (các) protocol builder mà
+app của bạn cần. Chỉ cài `escpos` + `sunmi` cho app chỉ in ra máy in Sunmi sẽ không kéo theo bất kỳ dòng code
+Bluetooth nào, và không cần thêm package trung tâm nào khác.
 
 ## Tình trạng dự án
 
-Thư viện đang được phát triển tích cực. `@super-printer/core`, `@super-printer/escpos`,
-`@super-printer/tspl`, `@super-printer/tcp`, `@super-printer/sunmi`, và `@super-printer/system-print` đã hoàn
-thành; `@super-printer/ble` và `@super-printer/bluetooth-classic` vẫn đang được xây dựng. Xem tiến độ mới
-nhất tại [kho GitHub](https://github.com/super-printer/react-native-super-printer).
+Thư viện đang được phát triển tích cực. `@super-printer/escpos`, `@super-printer/tspl`,
+`@super-printer/sunmi`, và `@super-printer/system-print` đã hoàn thành; `@super-printer/ble` và
+`@super-printer/bluetooth-classic` vẫn đang được xây dựng. Xem tiến độ mới nhất tại
+[kho GitHub](https://github.com/super-printer/react-native-super-printer).

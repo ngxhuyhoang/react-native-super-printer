@@ -6,9 +6,9 @@ import com.sunmi.printerx.SdkException
 import com.sunmi.printerx.api.CommandApi
 
 /**
- * Raw ESC/POS/TSPL/ZPL byte passthrough — backs `SunmiConnection`, the `@super-printer/core`
- * `PrinterConnection` adapter. This is the only HybridObject `@super-printer/escpos` and
- * `@super-printer/tspl` need to reach through, indirectly, via that adapter.
+ * Raw ESC/POS/TSPL/ZPL byte passthrough — backs `SunmiConnection`, the standalone TS-side
+ * connect/write/disconnect wrapper. This is the only HybridObject `@super-printer/escpos` and
+ * `@super-printer/tspl` need to reach through, indirectly, via that wrapper.
  */
 class SunmiCommandApiImpl(private val native: CommandApi) : HybridSunmiCommandApiSpec() {
   override fun sendEscCommand(data: ArrayBuffer): Promise<Unit> = Promise.async {

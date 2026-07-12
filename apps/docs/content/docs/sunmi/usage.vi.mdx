@@ -1,0 +1,78 @@
+---
+title: Sử dụng
+description: Kết nối và in bằng SunmiConnection, hoặc in bằng API line-mode riêng của SunmiPrinter — cách nhanh nhất cho từng lựa chọn.
+---
+
+`@super-printer/sunmi` cho bạn hai cách để in, như đã nói ở trang [Giới thiệu](/vi/docs/sunmi). Trang này chỉ
+cho bạn con đường nhanh nhất cho từng cách — xem các trang tham chiếu được liên kết bên dưới để biết đầy đủ.
+
+## Cách 1: SunmiConnection + escpos/tspl
+
+Nếu bạn đã dựng nội dung in bằng `@super-printer/escpos` hoặc `@super-printer/tspl` — chẳng hạn vì bạn cũng in
+qua một transport khác ở đâu đó trong app — `SunmiConnection` cho phép bạn tái sử dụng nguyên code đó trên phần
+cứng Sunmi. Kết nối, ghi byte, rồi ngắt kết nối:
+
+```ts
+import { SunmiConnection } from '@super-printer/sunmi';
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const connection = new SunmiConnection({ mode: 'escpos' });
+
+await connection.connect();
+await connection.write(new EscPosBuilder().init().line('Xin chào!').cut().build());
+await connection.disconnect();
+```
+
+Xem [`SunmiConnection`](/vi/docs/sunmi/printer-connection) để biết đầy đủ API — `onDisconnect`, vòng đời
+connect dựa trên discovery, và hai error type `SunmiConnectionError`/`SunmiWriteError` mà nó ném ra.
+
+## Cách 2: API line-mode riêng của SunmiPrinter
+
+Nếu bạn chỉ nhắm tới phần cứng Sunmi và không cần `escpos`/`tspl`, hãy dùng hook
+[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks) để lấy một instance `SunmiPrinter`, rồi in trực tiếp bằng
+các method line-mode của nó — khi người dùng thực hiện một hành động, ví dụ bấm nút, chứ không phải ngay
+trong callback discovery (discovery có thể được gọi nhiều hơn 1 lần khi danh sách máy in của thiết bị thay
+đổi, nên in ở đó nghĩa là in lại mỗi lần nó được gọi):
+
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+
+  return (
+    <Button
+      title="In"
+      disabled={!defaultPrinter}
+      onPress={() =>
+        defaultPrinter!.transaction(async () => {
+          await defaultPrinter!.initLine({ align: 'center' });
+          await defaultPrinter!.printText('Xin chào!');
+          await defaultPrinter!.feedAndCut();
+        })
+      }
+    />
+  );
+}
+```
+
+`useSunmiPrinterDiscovery` bắt đầu discovery khi mount và dừng lại khi unmount, tự cập nhật `defaultPrinter`
+ở nền — xem [Hooks](/vi/docs/sunmi/hooks). Không dùng React, hoặc muốn dùng API thô? Xem
+[`SunmiPrinter.discover`](/vi/docs/sunmi/discovery). Để biết phần còn lại của API line-mode — mã vạch, mã QR,
+hình ảnh, cột, và nhiều thứ khác trong `transaction()` — xem [In theo dòng](/vi/docs/sunmi/line-printing).
+Máy in Sunmi cũng hỗ trợ chế độ canvas/nhãn cho các layout đặt ở vị trí cố định; xem
+[Canvas & nhãn](/vi/docs/sunmi/canvas-and-labels).
+
+## Nên dùng cách nào?
+
+- Đã in qua một transport khác ở đâu đó trong app của bạn? Dùng `SunmiConnection` — code in ấn của bạn giữ
+  nguyên bất kể đang chạy trên transport nào.
+- Chỉ dùng phần cứng Sunmi, và muốn khai thác toàn bộ tính năng của nó (chế độ canvas/nhãn, trạng thái, ngăn
+  kéo tiền, màn hình LCD hướng khách hàng)? Dùng thẳng `SunmiPrinter` — những khả năng đó không có tương đương
+  nào qua `SunmiConnection`.
+
+<Callout title="Chỉ hỗ trợ Android" type="warn">
+  PrinterX SDK của Sunmi không có phiên bản iOS tương ứng. Trên iOS, `SunmiConnection.connect()` và mọi static
+  method của `SunmiPrinter` đều reject/ném `SunmiPlatformNotSupportedError` — xem
+  [Lỗi](/vi/docs/sunmi/errors) để biết đầy đủ hệ thống phân cấp lỗi.
+</Callout>

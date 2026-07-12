@@ -7,8 +7,9 @@ Máy in nhiệt/POS (XPrinter và hầu hết máy tương tự) không hiểu H
 là ESC/POS: các byte thô kiểu "in đoạn chữ này," "in đậm," "cắt giấy." `@super-printer/escpos` dựng sẵn các
 byte đó cho bạn, để bạn không phải tự tra mã hex.
 
-Package này KHÔNG tự nói chuyện với máy in — nó chỉ dựng ra một `Uint8Array` byte. Bạn vẫn cần một package
-transport (như [`@super-printer/tcp`](/vi/docs/tcp) cho máy in WiFi) để thực sự gửi các byte đó đi.
+Package này KHÔNG tự nói chuyện với máy in — nó chỉ dựng ra một `Uint8Array` byte. Bạn vẫn cần một transport
+để thực sự gửi các byte đó đi — ví dụ `SunmiConnection` của [`@super-printer/sunmi`](/vi/docs/sunmi) cho máy
+in Sunmi.
 
 ```package-install
 @super-printer/escpos

@@ -5,7 +5,7 @@ description: Printing PDF/JPEG files directly to specific supported external pri
 
 `printer.printFile` submits a file directly to the print service, as opposed to sending line/canvas commands —
 the closest thing this package has to a job-based print API like `@super-printer/system-print`. It's an
-**instance** method on a `SunmiPrinter` from [`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+**instance** method on a `SunmiPrinter` from [`SunmiPrinter`](/docs/sunmi/discovery).
 
 ```ts
 interface SunmiFileStyle {
@@ -48,9 +48,9 @@ Accepts three forms:
 ## Usage
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
       copies: 2,

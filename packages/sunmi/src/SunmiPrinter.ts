@@ -1,6 +1,7 @@
-import type { Unsubscribe } from '@super-printer/core';
+import { acquireDiscoverySession, releaseDiscoverySession } from './internal/discoverySession';
 import { mapNativeError } from './internal/mapNativeError';
 import { resolveImageBytes } from './internal/resolveImageBytes';
+import { getSunmiPrinterModule } from './native/getSunmiPrinterModule';
 import type { SunmiPrinterHandle } from './SunmiPrinterHandle.nitro';
 import type {
   SunmiAccessoryInfoKey,
@@ -9,22 +10,37 @@ import type {
   SunmiBitmapStyle,
   SunmiCanvasStyle,
   SunmiColumnTextStyle,
+  SunmiDensity,
   SunmiDividingLineStyle,
   SunmiFileStyle,
+  SunmiFontType,
   SunmiLcdCommand,
   SunmiLineStyle,
   SunmiPrinterInfoKey,
   SunmiPrinterStatus,
   SunmiQrStyle,
+  SunmiSettingItem,
+  SunmiSpeed,
   SunmiTextStyle,
+  Unsubscribe,
 } from './types';
+
+export interface SunmiDiscoveryHandlers {
+  /** Fires with the SDK's resolved default printer (built-in, or the current custom default). */
+  onDefaultPrinter?: (printer: SunmiPrinter) => void;
+  /** Fires with every printer currently integrated on the device (built-in + user-added). */
+  onPrinters?: (printers: SunmiPrinter[]) => void;
+}
 
 /**
  * Ergonomic wrapper over one bound `SunmiPrinterHandle` (obtained via
- * `SunmiPrinterDiscovery.start`). NOT a `PrinterConnection` — this exposes the full
- * Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer,
- * LCD), unlike `SunmiConnection`, which only exists to satisfy `core.PrinterConnection`'s
- * narrow raw-bytes contract via `commandApi`.
+ * `SunmiPrinter.discover`). This exposes the full Sunmi-exclusive surface (line/canvas/label
+ * printing, file printing, status, cash drawer, LCD), unlike `SunmiConnection`, which only wraps
+ * the narrow raw-bytes `commandApi` passthrough (so `@super-printer/escpos`/`tspl` can target it).
+ *
+ * `SunmiPrinter` now serves double duty: its static side finds/discovers printers (`discover`,
+ * plus device-wide settings like `setDensity`/`setFontType`), while its instance side represents
+ * one bound printer.
  *
  * Method names drop the underlying SDK's `xxxApi()` namespacing (`printer.printText(...)`, not
  * `printer.lineApi().printText(...)`) for call-site ergonomics — the HybridObject interface
@@ -32,6 +48,71 @@ import type {
  */
 export class SunmiPrinter {
   constructor(private readonly handle: SunmiPrinterHandle) {}
+
+  // --- Discovery & device settings (static) ---------------------------------------------
+
+  /**
+   * Either handler may fire more than once: SUNMI devices push updates in real time as printers
+   * are added, removed, or reconfigured via the device's Settings > SunmiPrinter screen.
+   */
+  static discover(handlers: SunmiDiscoveryHandlers): Unsubscribe {
+    const module = getSunmiPrinterModule();
+    module.startDiscovery(
+      handle => handlers.onDefaultPrinter?.(new SunmiPrinter(handle)),
+      handles => handlers.onPrinters?.(handles.map(handle => new SunmiPrinter(handle))),
+    );
+    // `SunmiConnection` may also have an active session against this same process-wide native
+    // singleton — refcounted so this consumer's teardown doesn't kill the other's, see
+    // `internal/discoverySession.ts`.
+    acquireDiscoverySession(module);
+    return () => releaseDiscoverySession(module);
+  }
+
+  static setLogging(enabled: boolean, tag = '[PrinterX]'): void {
+    getSunmiPrinterModule().setLogging(enabled, tag);
+  }
+
+  /** Jumps to the system printer-config UI. Requires print service >= 6.6.32. */
+  static openSystemSettings(item: SunmiSettingItem): Promise<boolean> {
+    return getSunmiPrinterModule()
+      .startSettings(item)
+      .catch(cause => mapNativeError(cause));
+  }
+
+  /** Global setting, print service >= 6.11.23. */
+  static setDensity(density: SunmiDensity): Promise<void> {
+    return getSunmiPrinterModule()
+      .setDensity(density)
+      .catch(cause => mapNativeError(cause));
+  }
+
+  /** Global setting, print service >= 6.11.23. */
+  static setFontType(fontType: SunmiFontType): Promise<void> {
+    return getSunmiPrinterModule()
+      .setFontType(fontType)
+      .catch(cause => mapNativeError(cause));
+  }
+
+  /** Financial devices only — rejects with `SunmiCapabilityError` on other hardware. Print service >= 6.11.23. */
+  static setSpeed(speed: SunmiSpeed): Promise<void> {
+    return getSunmiPrinterModule()
+      .setSpeed(speed)
+      .catch(cause => mapNativeError(cause));
+  }
+
+  /** Global setting, print service >= 6.11.23. */
+  static setAlert(enabled: boolean): Promise<void> {
+    return getSunmiPrinterModule()
+      .setAlert(enabled)
+      .catch(cause => mapNativeError(cause));
+  }
+
+  /** Global setting, print service >= 6.11.23. */
+  static setBootAlert(enabled: boolean): Promise<void> {
+    return getSunmiPrinterModule()
+      .setBootAlert(enabled)
+      .catch(cause => mapNativeError(cause));
+  }
 
   /** `printer.toString()` from the native SDK — unique on this device only, not portable across devices. */
   get id(): string {
@@ -139,7 +220,7 @@ export class SunmiPrinter {
 
   // --- Canvas / label printing -------------------------------------------------------------
   // Requires the printer already be switched to label/black-mark mode (device Settings, or
-  // SunmiPrinterDiscovery.openSystemSettings('type')) — this package does not flip the mode
+  // SunmiPrinter.openSystemSettings('type')) — this package does not flip the mode
   // automatically.
 
   initCanvas(style: SunmiCanvasStyle): Promise<void> {
@@ -231,7 +312,7 @@ export class SunmiPrinter {
   }
 
   // --- Raw passthrough (escape hatch — prefer @super-printer/escpos / /tspl through
-  // SunmiConnection instead, which gives you a full core.Printer with a serialized write queue) --
+  // SunmiConnection instead, which gives you a serialized write queue) --
 
   sendEscCommand(data: ArrayBuffer): Promise<void> {
     return this.handle.commandApi.sendEscCommand(data).catch(cause => mapNativeError(cause));

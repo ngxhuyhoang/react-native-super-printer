@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SunmiPrinterDiscovery } from '../SunmiPrinterDiscovery';
-import type { SunmiPrinter } from '../SunmiPrinter';
+import { SunmiPrinter } from '../SunmiPrinter';
 
 export interface UseSunmiPrinterDiscoveryResult {
   defaultPrinter: SunmiPrinter | null;
@@ -12,9 +11,9 @@ export interface UseSunmiPrinterDiscoveryResult {
 /**
  * Starts Sunmi printer discovery on mount, stops it on unmount. Either handler may fire more than
  * once, since SUNMI devices push updates in real time as printers are added, removed, or
- * reconfigured (see `SunmiPrinterDiscovery.start`'s own doc comment).
+ * reconfigured (see `SunmiPrinter.discover`'s own doc comment).
  *
- * `SunmiPrinterDiscovery.start()` throws synchronously on iOS (there's no Sunmi hardware to
+ * `SunmiPrinter.discover()` throws synchronously on iOS (there's no Sunmi hardware to
  * discover) — caught here so that shows up as `error` instead of crashing the effect.
  */
 export function useSunmiPrinterDiscovery(): UseSunmiPrinterDiscoveryResult {
@@ -24,7 +23,7 @@ export function useSunmiPrinterDiscovery(): UseSunmiPrinterDiscoveryResult {
 
   useEffect(() => {
     try {
-      return SunmiPrinterDiscovery.start({
+      return SunmiPrinter.discover({
         onDefaultPrinter: setDefaultPrinter,
         onPrinters: setPrinters,
       });

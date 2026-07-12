@@ -1,13 +1,14 @@
 ---
-title: SunmiPrinterDiscovery
+title: Khám phá & thiết lập
 description: Tìm máy in Sunmi khả dụng và cấu hình các thiết lập máy in ở cấp thiết bị.
 ---
 
-`SunmiPrinterDiscovery` là một facade tĩnh (static) — không có instance nào để khởi tạo. Nó phơi bày danh sách
-máy in của PrinterX (máy in tích hợp sẵn, cộng với bất kỳ máy in LAN/Bluetooth/USB nào người dùng đã thêm trong
-**Cài đặt > SunmiPrinter** của thiết bị) dưới dạng các instance
-[`SunmiPrinter`](/vi/docs/sunmi/line-printing), cùng một số thiết lập máy in ở cấp thiết bị, nằm ngoài phạm vi
-của bất kỳ connection riêng lẻ nào.
+Khám phá máy in và các thiết lập ở cấp thiết bị là các static method nằm ngay trên `SunmiPrinter` — không có
+class riêng nào cho chúng cả. `SunmiPrinter.discover(...)` phơi bày danh sách máy in của PrinterX (máy in tích
+hợp sẵn, cộng với bất kỳ máy in LAN/Bluetooth/USB nào người dùng đã thêm trong **Cài đặt > SunmiPrinter** của
+thiết bị) dưới dạng các instance [`SunmiPrinter`](/vi/docs/sunmi/line-printing) — chính là class này, dùng ở
+đây theo phía static của nó. Các static method còn lại cấu hình một số thiết lập máy in nằm ngoài phạm vi của
+bất kỳ connection riêng lẻ nào.
 
 ```ts
 interface SunmiDiscoveryHandlers {
@@ -15,8 +16,9 @@ interface SunmiDiscoveryHandlers {
   onPrinters?: (printers: SunmiPrinter[]) => void;
 }
 
-class SunmiPrinterDiscovery {
-  static start(handlers: SunmiDiscoveryHandlers): Unsubscribe;
+class SunmiPrinter {
+  // Chỉ hiển thị phía static ở đây — xem các trang khác để biết các instance method (printText, printBarcode, ...).
+  static discover(handlers: SunmiDiscoveryHandlers): Unsubscribe;
 
   static setLogging(enabled: boolean, tag?: string): void;
   static openSystemSettings(item: SunmiSettingItem): Promise<boolean>;
@@ -28,21 +30,21 @@ class SunmiPrinterDiscovery {
 }
 ```
 
-<Callout title="Đây là cách duy nhất để có một SunmiPrinter" type="info">
-  `SunmiPrinter` là một class instance không có constructor công khai được export từ package này — cách duy
-  nhất để có một instance là qua `onDefaultPrinter` / `onPrinters` ở đây. Xem
+<Callout title="Đây là cách duy nhất để có một instance SunmiPrinter" type="info">
+  `SunmiPrinter` không có constructor công khai được export từ package này — cách duy nhất để có một instance đã
+  gắn với máy in là qua `onDefaultPrinter` / `onPrinters` trong `SunmiPrinter.discover(...)` bên dưới. Xem
   [In theo dòng](/vi/docs/sunmi/line-printing) và các trang tham chiếu API khác để biết bạn có thể làm gì với
   instance đó khi đã có nó.
 </Callout>
 
-## `start(handlers)`
+## `discover(handlers)`
 
 Bắt đầu theo dõi danh sách máy in của thiết bị và trả về một hàm huỷ đăng ký.
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-const stop = SunmiPrinterDiscovery.start({
+const stop = SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     console.log('id máy in mặc định:', printer.id);
     console.log('tên máy in mặc định:', await printer.getInfo('name'));

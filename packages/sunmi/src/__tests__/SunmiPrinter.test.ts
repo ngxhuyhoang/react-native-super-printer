@@ -1,6 +1,12 @@
-import { ConnectionError } from '@super-printer/core';
+jest.mock('../native/getSunmiPrinterModule', () => ({
+  getSunmiPrinterModule: jest.fn(),
+}));
+
+import { SunmiConnectionError } from '../errors';
+import { getSunmiPrinterModule } from '../native/getSunmiPrinterModule';
 import { SunmiPrinter } from '../SunmiPrinter';
 import type { SunmiPrinterHandle } from '../SunmiPrinterHandle.nitro';
+import type { SunmiPrinterModule } from '../SunmiPrinterModule.nitro';
 
 function createFakeHandle(): SunmiPrinterHandle {
   return {
@@ -52,6 +58,22 @@ function createFakeHandle(): SunmiPrinterHandle {
       showDigital: jest.fn().mockResolvedValue(undefined),
     },
   } as unknown as SunmiPrinterHandle;
+}
+
+function createFakeModule(handle: SunmiPrinterHandle): SunmiPrinterModule {
+  return {
+    startDiscovery: jest.fn((onDefaultPrinter: (h: SunmiPrinterHandle) => void) => {
+      onDefaultPrinter(handle);
+    }),
+    stopDiscovery: jest.fn(),
+    setLogging: jest.fn(),
+    startSettings: jest.fn().mockResolvedValue(true),
+    setDensity: jest.fn().mockResolvedValue(undefined),
+    setFontType: jest.fn().mockResolvedValue(undefined),
+    setSpeed: jest.fn().mockResolvedValue(undefined),
+    setAlert: jest.fn().mockResolvedValue(undefined),
+    setBootAlert: jest.fn().mockResolvedValue(undefined),
+  } as unknown as SunmiPrinterModule;
 }
 
 describe('SunmiPrinter', () => {
@@ -141,7 +163,7 @@ describe('SunmiPrinter', () => {
     (handle.queryApi.getStatus as jest.Mock).mockRejectedValue(new Error('SUNMI_NOT_CONNECTED: not bound'));
     const printer = new SunmiPrinter(handle);
 
-    await expect(printer.getStatus()).rejects.toBeInstanceOf(ConnectionError);
+    await expect(printer.getStatus()).rejects.toBeInstanceOf(SunmiConnectionError);
   });
 
   it('watchStatus only calls onChange when the status actually changes', async () => {
@@ -189,7 +211,7 @@ describe('SunmiPrinter', () => {
 
       expect(onChange).not.toHaveBeenCalled();
       expect(onError).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledWith(expect.any(ConnectionError));
+      expect(onError).toHaveBeenCalledWith(expect.any(SunmiConnectionError));
     } finally {
       jest.useRealTimers();
     }
@@ -246,6 +268,91 @@ describe('SunmiPrinter', () => {
 
       await expect(printer.printImage('file:///missing.jpg')).rejects.toThrow('not found');
       expect(handle.lineApi.printBitmap).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('static discovery & device settings', () => {
+    beforeEach(() => {
+      (getSunmiPrinterModule as jest.Mock).mockReset();
+    });
+
+    it('discover() invokes onDefaultPrinter/onPrinters with SunmiPrinter instances', () => {
+      const handle = createFakeHandle();
+      const module = {
+        startDiscovery: jest.fn(
+          (onDefault: (h: SunmiPrinterHandle) => void, onPrinters: (hs: SunmiPrinterHandle[]) => void) => {
+            onDefault(handle);
+            onPrinters([handle]);
+          },
+        ),
+        stopDiscovery: jest.fn(),
+      } as unknown as SunmiPrinterModule;
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      const onDefaultPrinter = jest.fn();
+      const onPrinters = jest.fn();
+      SunmiPrinter.discover({ onDefaultPrinter, onPrinters });
+
+      expect(onDefaultPrinter).toHaveBeenCalledWith(expect.any(SunmiPrinter));
+      expect(onDefaultPrinter.mock.calls[0][0].id).toBe('fake-printer-1');
+      expect(onPrinters).toHaveBeenCalledWith([expect.any(SunmiPrinter)]);
+    });
+
+    it('discover() returns an unsubscribe that stops the native discovery session', () => {
+      const handle = createFakeHandle();
+      const module = createFakeModule(handle);
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      const unsubscribe = SunmiPrinter.discover({});
+      expect(module.stopDiscovery).not.toHaveBeenCalled();
+
+      unsubscribe();
+      expect(module.stopDiscovery).toHaveBeenCalledTimes(1);
+    });
+
+    it('setLogging() forwards enabled/tag to the native module', () => {
+      const handle = createFakeHandle();
+      const module = createFakeModule(handle);
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      SunmiPrinter.setLogging(true, '[tag]');
+      expect(module.setLogging).toHaveBeenCalledWith(true, '[tag]');
+    });
+
+    it('openSystemSettings() resolves with the native result', async () => {
+      const handle = createFakeHandle();
+      const module = createFakeModule(handle);
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      await expect(SunmiPrinter.openSystemSettings('type')).resolves.toBe(true);
+      expect(module.startSettings).toHaveBeenCalledWith('type');
+    });
+
+    it('setDensity()/setFontType()/setSpeed()/setAlert()/setBootAlert() resolve on success', async () => {
+      const handle = createFakeHandle();
+      const module = createFakeModule(handle);
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      await expect(SunmiPrinter.setDensity('p100')).resolves.toBeUndefined();
+      await expect(SunmiPrinter.setFontType('default')).resolves.toBeUndefined();
+      await expect(SunmiPrinter.setSpeed('low')).resolves.toBeUndefined();
+      await expect(SunmiPrinter.setAlert(true)).resolves.toBeUndefined();
+      await expect(SunmiPrinter.setBootAlert(false)).resolves.toBeUndefined();
+
+      expect(module.setDensity).toHaveBeenCalledWith('p100');
+      expect(module.setFontType).toHaveBeenCalledWith('default');
+      expect(module.setSpeed).toHaveBeenCalledWith('low');
+      expect(module.setAlert).toHaveBeenCalledWith(true);
+      expect(module.setBootAlert).toHaveBeenCalledWith(false);
+    });
+
+    it('setSpeed() rejects via mapNativeError on a native failure (e.g. non-financial hardware)', async () => {
+      const handle = createFakeHandle();
+      const module = createFakeModule(handle);
+      (module.setSpeed as jest.Mock).mockRejectedValue(new Error('SUNMI_UNSUPPORTED: Unsupported function'));
+      (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+
+      await expect(SunmiPrinter.setSpeed('low')).rejects.toThrow();
     });
   });
 });

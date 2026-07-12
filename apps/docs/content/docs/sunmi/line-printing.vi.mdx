@@ -6,7 +6,7 @@ description: API line-mode của SunmiPrinter cho hoá đơn nhiệt kiểu ESC/
 Line mode là phiên bản tích hợp sẵn của Sunmi tương đương với in hoá đơn theo dòng kiểu ESC/POS: text, cột,
 mã vạch, mã QR, và hình ảnh, in từ trên xuống dưới theo đúng thứ tự bạn gọi. Mọi method dưới đây đều là
 method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinterDiscovery.start(...)`](/vi/docs/sunmi/discovery) — không có API `SunmiPrinter` tĩnh nào cả.
+[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery) — không có API `SunmiPrinter` tĩnh nào cả.
 
 ```ts
 class SunmiPrinter {
@@ -88,8 +88,9 @@ vẹn hoặc không in gì cả.
 
 ## Cách dùng: một hoá đơn đơn giản
 
-```ts
-import { SunmiPrinterDiscovery, type SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
 async function printReceipt(printer: SunmiPrinter) {
   await printer.transaction(async () => {
@@ -103,15 +104,25 @@ async function printReceipt(printer: SunmiPrinter) {
   });
 }
 
-SunmiPrinterDiscovery.start({
-  onDefaultPrinter: printReceipt,
-});
+function PrintReceiptButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="In hoá đơn" disabled={!defaultPrinter} onPress={() => printReceipt(defaultPrinter!)} />
+  );
+}
 ```
 
 <Callout title="Ưu tiên transaction() cho mọi thứ trừ một dòng đơn lẻ" type="info">
   Gọi các method line-mode ngoài `transaction()` vẫn hoạt động — mỗi lệnh gọi trở thành một round trip native
   riêng. Hãy bọc các print job nhiều dòng trong `transaction()` để hoá đơn được lắp ráp một lần và gửi đi như
   một job duy nhất.
+</Callout>
+
+<Callout title="Kích hoạt việc in bằng hành động của người dùng, không phải trong callback discovery" type="warn">
+  `printReceipt` được gọi từ một lần bấm nút ở trên, không gọi trực tiếp từ `onDefaultPrinter` của
+  [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) — callback đó có thể được gọi nhiều hơn 1 lần khi danh
+  sách máy in của thiết bị thay đổi, nên in ở đó sẽ in lại mỗi lần nó được gọi. Xem
+  [Sử dụng](/vi/docs/sunmi/usage) để biết thêm về pattern này.
 </Callout>
 
 <Callout title="Lỗi validate là RangeError thuần, không phải PrinterError" type="info">

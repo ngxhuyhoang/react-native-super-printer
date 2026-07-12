@@ -1,31 +1,34 @@
-import { ConnectionError, TimeoutError, type PrinterConnection, type Unsubscribe } from '@super-printer/core';
 import { acquireDiscoverySession, releaseDiscoverySession } from './internal/discoverySession';
 import { getSunmiPrinterModule } from './native/getSunmiPrinterModule';
 import { mapNativeError } from './internal/mapNativeError';
+import { SunmiConnectionError } from './errors';
+import type { Unsubscribe } from './types';
 import type { SunmiPrinterHandle } from './SunmiPrinterHandle.nitro';
 
 export type SunmiConnectionMode = 'escpos' | 'tspl' | 'zpl';
 
 export interface SunmiConnectionOptions {
-  /** Which raw command set `write()` sends: `sendEscCommand`, `sendTsplCommand`, or `sendZplCommand`. */
-  mode: SunmiConnectionMode;
+  /** Which raw command set `write()` sends: `sendEscCommand`, `sendTsplCommand`, or `sendZplCommand`.
+   *  Defaults to `'escpos'`. */
+  mode?: SunmiConnectionMode;
   /**
    * How long `connect()` waits for the first discovered printer before rejecting with
-   * `TimeoutError`. Sunmi's SDK documents no native timeout for `getPrinter`, so this is a
-   * client-side safety net.
+   * `SunmiConnectionError`. Sunmi's SDK documents no native timeout for `getPrinter`, so this is
+   * a client-side safety net.
    */
   connectTimeoutMs?: number;
 }
 
 const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
+const DEFAULT_MODE: SunmiConnectionMode = 'escpos';
 
 /**
- * Adapts Sunmi's PrinterX discovery/session lifecycle + raw command passthrough to
- * `@super-printer/core`'s `PrinterConnection`, so this package plugs into
- * `@super-printer/escpos` / `@super-printer/tspl` exactly like `@super-printer/tcp` or
- * `@super-printer/bluetooth-classic` would:
+ * Adapts Sunmi's PrinterX discovery/session lifecycle + raw command passthrough to a standalone
+ * connect/write/disconnect surface, usable directly:
  * ```ts
- * const printer = new Printer(new SunmiConnection({ mode: 'escpos' }));
+ * const connection = new SunmiConnection(); // mode defaults to 'escpos'
+ * await connection.connect();
+ * await connection.write(escposBytes);
  * ```
  *
  * `connect()`/`disconnect()`/`isConnected()` map onto Sunmi's bind/discover/destroy lifecycle,
@@ -35,16 +38,18 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 10_000;
  * - `disconnect()` stops discovery (tears down the SDK binding).
  * - `onDisconnect`'s handler only ever fires after an explicit `disconnect()` call — there is no
  *   documented unsolicited "service died" signal in this SDK surface, unlike a real socket
- *   transport. If the underlying AIDL binder dies mid-write, that surfaces as a `WriteError`
+ *   transport. If the underlying AIDL binder dies mid-write, that surfaces as a `SunmiWriteError`
  *   from the next `write()` call instead.
  */
-export class SunmiConnection implements PrinterConnection {
+export class SunmiConnection {
   readonly type = 'sunmi' as const;
 
   private handle: SunmiPrinterHandle | null = null;
   private readonly disconnectHandlers = new Set<(reason?: string) => void>();
+  private connectPromise: Promise<void> | null = null;
+  private writeQueue: Promise<void> = Promise.resolve();
 
-  constructor(private readonly options: SunmiConnectionOptions) {}
+  constructor(private readonly options: SunmiConnectionOptions = {}) {}
 
   isConnected(): boolean {
     return this.handle !== null;
@@ -54,7 +59,17 @@ export class SunmiConnection implements PrinterConnection {
     if (this.handle !== null) {
       return Promise.resolve();
     }
-    const module = getSunmiPrinterModule(); // throws PlatformNotSupportedError on iOS, synchronously
+    if (this.connectPromise) {
+      return this.connectPromise;
+    }
+    this.connectPromise = this.startDiscovery().finally(() => {
+      this.connectPromise = null;
+    });
+    return this.connectPromise;
+  }
+
+  private startDiscovery(): Promise<void> {
+    const module = getSunmiPrinterModule(); // throws SunmiPlatformNotSupportedError on iOS, synchronously
     const timeoutMs = this.options.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS;
 
     return new Promise<void>((resolve, reject) => {
@@ -67,7 +82,7 @@ export class SunmiConnection implements PrinterConnection {
         // session is never torn down, and a later connect() stacks a second startDiscovery() on
         // top of it against the shared PrinterSdk singleton.
         releaseDiscoverySession(module);
-        reject(new TimeoutError(`Sunmi printer discovery did not resolve within ${timeoutMs}ms.`));
+        reject(new SunmiConnectionError(`Sunmi printer discovery did not resolve within ${timeoutMs}ms.`));
       }, timeoutMs);
 
       const resolveOnce = (handle: SunmiPrinterHandle) => {
@@ -112,13 +127,19 @@ export class SunmiConnection implements PrinterConnection {
     this.disconnectHandlers.forEach(handler => handler());
   }
 
-  async write(data: Uint8Array): Promise<void> {
+  write(data: Uint8Array): Promise<void> {
+    const next = this.writeQueue.then(() => this.performWrite(data));
+    this.writeQueue = next.catch(() => {});
+    return next;
+  }
+
+  private async performWrite(data: Uint8Array): Promise<void> {
     if (this.handle === null) {
-      throw new ConnectionError('Cannot write: Sunmi connection is not connected.');
+      throw new SunmiConnectionError('Cannot write: Sunmi connection is not connected.');
     }
     const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
     try {
-      switch (this.options.mode) {
+      switch (this.options.mode ?? DEFAULT_MODE) {
         case 'tspl':
           await this.handle.commandApi.sendTsplCommand(buffer);
           break;

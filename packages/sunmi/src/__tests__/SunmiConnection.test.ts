@@ -1,7 +1,6 @@
-import { ConnectionError, TimeoutError, WriteError } from '@super-printer/core';
 import type { SunmiPrinterHandle } from '../SunmiPrinterHandle.nitro';
 import type { SunmiPrinterModule } from '../SunmiPrinterModule.nitro';
-import { SunmiCapabilityError } from '../errors';
+import { SunmiCapabilityError, SunmiConnectionError, SunmiPrintJobError, SunmiWriteError } from '../errors';
 
 jest.mock('../native/getSunmiPrinterModule', () => ({
   getSunmiPrinterModule: jest.fn(),
@@ -9,7 +8,7 @@ jest.mock('../native/getSunmiPrinterModule', () => ({
 
 import { getSunmiPrinterModule } from '../native/getSunmiPrinterModule';
 import { SunmiConnection } from '../SunmiConnection';
-import { SunmiPrinterDiscovery } from '../SunmiPrinterDiscovery';
+import { SunmiPrinter } from '../SunmiPrinter';
 
 function createFakeHandle(): SunmiPrinterHandle {
   return {
@@ -79,7 +78,7 @@ describe('SunmiConnection', () => {
     expect(connection.isConnected()).toBe(true);
   });
 
-  it('connect() rejects with TimeoutError if discovery never calls back', async () => {
+  it('connect() rejects with SunmiConnectionError if discovery never calls back', async () => {
     jest.useFakeTimers();
     try {
       const module = {
@@ -89,7 +88,7 @@ describe('SunmiConnection', () => {
       (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
 
       const connection = new SunmiConnection({ mode: 'escpos', connectTimeoutMs: 50 });
-      const assertion = expect(connection.connect()).rejects.toBeInstanceOf(TimeoutError);
+      const assertion = expect(connection.connect()).rejects.toBeInstanceOf(SunmiConnectionError);
       jest.advanceTimersByTime(50);
       await assertion;
     } finally {
@@ -107,7 +106,7 @@ describe('SunmiConnection', () => {
       (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
 
       const connection = new SunmiConnection({ mode: 'escpos', connectTimeoutMs: 50 });
-      const assertion = expect(connection.connect()).rejects.toBeInstanceOf(TimeoutError);
+      const assertion = expect(connection.connect()).rejects.toBeInstanceOf(SunmiConnectionError);
       jest.advanceTimersByTime(50);
       await assertion;
 
@@ -139,14 +138,14 @@ describe('SunmiConnection', () => {
     await expect(connection.connect()).rejects.toBeInstanceOf(SunmiCapabilityError);
   });
 
-  it('SunmiConnection.disconnect() does not tear down a session SunmiPrinterDiscovery is still using', async () => {
+  it('SunmiConnection.disconnect() does not tear down a session SunmiPrinter.discover() is still using', async () => {
     const handle = createFakeHandle();
     const module = createFakeModule(handle);
     (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
 
     const connection = new SunmiConnection({ mode: 'escpos' });
     await connection.connect();
-    const unsubscribeDiscovery = SunmiPrinterDiscovery.start({});
+    const unsubscribeDiscovery = SunmiPrinter.discover({});
 
     await connection.disconnect();
     expect(module.stopDiscovery).not.toHaveBeenCalled();
@@ -155,12 +154,12 @@ describe('SunmiConnection', () => {
     expect(module.stopDiscovery).toHaveBeenCalledTimes(1);
   });
 
-  it('write() rejects with ConnectionError when not connected, without touching the transport', async () => {
+  it('write() rejects with SunmiConnectionError when not connected, without touching the transport', async () => {
     const handle = createFakeHandle();
     (getSunmiPrinterModule as jest.Mock).mockReturnValue(createFakeModule(handle));
 
     const connection = new SunmiConnection({ mode: 'escpos' });
-    await expect(connection.write(new Uint8Array([1]))).rejects.toBeInstanceOf(ConnectionError);
+    await expect(connection.write(new Uint8Array([1]))).rejects.toBeInstanceOf(SunmiConnectionError);
     expect(handle.commandApi.sendEscCommand).not.toHaveBeenCalled();
   });
 
@@ -173,6 +172,18 @@ describe('SunmiConnection', () => {
     await connection.write(new Uint8Array([1, 2, 3]));
     expect(handle.commandApi.sendEscCommand).toHaveBeenCalledTimes(1);
     expect(handle.commandApi.sendTsplCommand).not.toHaveBeenCalled();
+  });
+
+  it('mode defaults to "escpos" when omitted', async () => {
+    const handle = createFakeHandle();
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(createFakeModule(handle));
+    const connection = new SunmiConnection();
+    await connection.connect();
+
+    await connection.write(new Uint8Array([1, 2, 3]));
+    expect(handle.commandApi.sendEscCommand).toHaveBeenCalledTimes(1);
+    expect(handle.commandApi.sendTsplCommand).not.toHaveBeenCalled();
+    expect(handle.commandApi.sendZplCommand).not.toHaveBeenCalled();
   });
 
   it('write() sends via sendTsplCommand when mode is "tspl"', async () => {
@@ -196,14 +207,68 @@ describe('SunmiConnection', () => {
     expect(handle.commandApi.sendZplCommand).toHaveBeenCalledTimes(1);
   });
 
-  it('write() wraps a native rejection as WriteError', async () => {
+  it('write() wraps a native rejection as SunmiWriteError', async () => {
     const handle = createFakeHandle();
     (handle.commandApi.sendEscCommand as jest.Mock).mockRejectedValue(new Error('boom'));
     (getSunmiPrinterModule as jest.Mock).mockReturnValue(createFakeModule(handle));
     const connection = new SunmiConnection({ mode: 'escpos' });
     await connection.connect();
 
-    await expect(connection.write(new Uint8Array([1]))).rejects.toBeInstanceOf(WriteError);
+    await expect(connection.write(new Uint8Array([1]))).rejects.toBeInstanceOf(SunmiWriteError);
+  });
+
+  it('write() serializes concurrent writes onto the transport in call order', async () => {
+    const handle = createFakeHandle();
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(createFakeModule(handle));
+    const connection = new SunmiConnection({ mode: 'escpos' });
+    await connection.connect();
+
+    await Promise.all([
+      connection.write(new Uint8Array([1])),
+      connection.write(new Uint8Array([2])),
+      connection.write(new Uint8Array([3])),
+    ]);
+
+    const calls = (handle.commandApi.sendEscCommand as jest.Mock).mock.calls.map(
+      call => new Uint8Array(call[0] as ArrayBuffer),
+    );
+    expect(calls).toEqual([Uint8Array.from([1]), Uint8Array.from([2]), Uint8Array.from([3])]);
+  });
+
+  it('write() does not let one failed write wedge the queue for later writes', async () => {
+    const handle = createFakeHandle();
+    (handle.commandApi.sendEscCommand as jest.Mock)
+      .mockRejectedValueOnce(new Error('SUNMI_JOB_FAILED: resultCode=-1'))
+      .mockResolvedValue(undefined);
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(createFakeModule(handle));
+    const connection = new SunmiConnection({ mode: 'escpos' });
+    await connection.connect();
+
+    await expect(connection.write(new Uint8Array([1]))).rejects.toBeInstanceOf(SunmiPrintJobError);
+    await expect(connection.write(new Uint8Array([2]))).resolves.toBeUndefined();
+  });
+
+  it('connect() coalesces concurrent callers onto a single in-flight discovery session', async () => {
+    const handle = createFakeHandle();
+    // Resolves asynchronously (a microtask later) instead of synchronously like
+    // `createFakeModule` — otherwise `this.handle` would already be set by the time the second
+    // `connect()` call runs (both calls happen synchronously back-to-back below), which would
+    // make this test pass even without the coalescing fix.
+    const module = {
+      startDiscovery: jest.fn((onDefaultPrinter: (h: SunmiPrinterHandle) => void) => {
+        void Promise.resolve().then(() => onDefaultPrinter(handle));
+      }),
+      stopDiscovery: jest.fn(),
+    } as unknown as SunmiPrinterModule;
+    (getSunmiPrinterModule as jest.Mock).mockReturnValue(module);
+    const connection = new SunmiConnection({ mode: 'escpos' });
+
+    const first = connection.connect();
+    const second = connection.connect();
+    await Promise.all([first, second]);
+
+    expect(module.startDiscovery).toHaveBeenCalledTimes(1);
+    expect(connection.isConnected()).toBe(true);
   });
 
   it('disconnect() stops discovery and flips isConnected() back to false', async () => {

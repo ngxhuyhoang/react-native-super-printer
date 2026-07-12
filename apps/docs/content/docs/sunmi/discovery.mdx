@@ -1,12 +1,13 @@
 ---
-title: SunmiPrinterDiscovery
+title: Discovery & settings
 description: Finding available Sunmi printers and configuring device-wide printer settings.
 ---
 
-`SunmiPrinterDiscovery` is a static facade — there's no instance to construct. It surfaces PrinterX's printer
-list (the built-in printer, plus any LAN/Bluetooth/USB printer the user has added under the device's
-**Settings > SunmiPrinter**) as [`SunmiPrinter`](/docs/sunmi/line-printing) instances, and a handful of
-device-wide printer settings that live outside any single connection.
+Discovery and device-wide settings are static methods directly on `SunmiPrinter` — there's no separate class for
+them. `SunmiPrinter.discover(...)` surfaces PrinterX's printer list (the built-in printer, plus any
+LAN/Bluetooth/USB printer the user has added under the device's **Settings > SunmiPrinter**) as
+[`SunmiPrinter`](/docs/sunmi/line-printing) instances — the same class, used here on its static side. The
+remaining static methods configure a handful of printer settings that live outside any single connection.
 
 ```ts
 interface SunmiDiscoveryHandlers {
@@ -14,8 +15,9 @@ interface SunmiDiscoveryHandlers {
   onPrinters?: (printers: SunmiPrinter[]) => void;
 }
 
-class SunmiPrinterDiscovery {
-  static start(handlers: SunmiDiscoveryHandlers): Unsubscribe;
+class SunmiPrinter {
+  // Static side shown here — see other pages for instance methods (printText, printBarcode, ...).
+  static discover(handlers: SunmiDiscoveryHandlers): Unsubscribe;
 
   static setLogging(enabled: boolean, tag?: string): void;
   static openSystemSettings(item: SunmiSettingItem): Promise<boolean>;
@@ -27,20 +29,21 @@ class SunmiPrinterDiscovery {
 }
 ```
 
-<Callout title="This is the only way to get a SunmiPrinter" type="info">
-  `SunmiPrinter` is an instance class with no public constructor exported from this package — the sole way to
-  obtain one is from `onDefaultPrinter` / `onPrinters` here. See [Line printing](/docs/sunmi/line-printing) and
-  the other API reference pages for what you can do with the instance once you have it.
+<Callout title="This is the only way to get a SunmiPrinter instance" type="info">
+  `SunmiPrinter` has no public constructor exported from this package — the only way to obtain a bound instance
+  is via `onDefaultPrinter` / `onPrinters` in `SunmiPrinter.discover(...)` below. See
+  [Line printing](/docs/sunmi/line-printing) and the other API reference pages for what you can do with the
+  instance once you have it.
 </Callout>
 
-## `start(handlers)`
+## `discover(handlers)`
 
 Begins watching the device's printer list and returns an unsubscribe function.
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-const stop = SunmiPrinterDiscovery.start({
+const stop = SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     console.log('default printer id:', printer.id);
     console.log('default printer name:', await printer.getInfo('name'));

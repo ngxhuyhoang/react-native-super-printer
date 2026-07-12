@@ -1,6 +1,10 @@
-import { PrinterError } from '@super-printer/core';
 import { mapNativeError } from '../internal/mapNativeError';
-import { SystemPrintError, SystemPrintPresentationError, SystemPrintResourceError } from '../errors';
+import {
+  SystemPrintError,
+  SystemPrintNativeError,
+  SystemPrintPresentationError,
+  SystemPrintResourceError,
+} from '../errors';
 
 function catchError(fn: () => void): unknown {
   try {
@@ -53,11 +57,11 @@ describe('mapNativeError', () => {
     );
   });
 
-  it('falls back to SystemPrintError for an unrecognized message', () => {
-    expect(() => mapNativeError(new Error('something unexpected'))).toThrow(SystemPrintError);
+  it('falls back to SystemPrintNativeError for an unrecognized message', () => {
+    expect(() => mapNativeError(new Error('something unexpected'))).toThrow(SystemPrintNativeError);
   });
 
-  it('passes an already-classified PrinterError straight through unchanged', () => {
+  it('passes an already-classified SystemPrintError straight through unchanged', () => {
     const original = new SystemPrintResourceError('already classified');
     const error = catchError(() => mapNativeError(original));
     expect(error).toBe(original);
@@ -67,7 +71,7 @@ describe('mapNativeError', () => {
     expect(() => mapNativeError('a plain string failure')).toThrow(SystemPrintError);
   });
 
-  it('every produced error is a PrinterError', () => {
+  it('every produced error is a SystemPrintError', () => {
     const messages = [
       'SYSPRINT_UNREADABLE_CONTENT: x',
       'SYSPRINT_FILE_NOT_FOUND: x',
@@ -79,7 +83,7 @@ describe('mapNativeError', () => {
     ];
     for (const message of messages) {
       const error = catchError(() => mapNativeError(new Error(message)));
-      expect(error).toBeInstanceOf(PrinterError);
+      expect(error).toBeInstanceOf(SystemPrintError);
     }
   });
 });

@@ -5,7 +5,7 @@ description: SunmiPrinter's line-mode API for ordinary ESC/POS-style thermal rec
 
 Line mode is Sunmi's built-in equivalent of ESC/POS line-by-line receipt printing: text, columns, barcodes, QR
 codes, and images, printed top-to-bottom in the order you call them. All of the methods below are **instance**
-methods on a `SunmiPrinter` obtained from [`SunmiPrinterDiscovery.start(...)`](/docs/sunmi/discovery) — there is
+methods on a `SunmiPrinter` obtained from [`SunmiPrinter.discover(...)`](/docs/sunmi/discovery) — there is
 no static `SunmiPrinter` API.
 
 ```ts
@@ -86,8 +86,9 @@ the receipt either prints as a whole or not at all.
 
 ## Usage: a simple receipt
 
-```ts
-import { SunmiPrinterDiscovery, type SunmiPrinter } from '@super-printer/sunmi';
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import type { SunmiPrinter } from '@super-printer/sunmi';
 
 async function printReceipt(printer: SunmiPrinter) {
   await printer.transaction(async () => {
@@ -101,14 +102,24 @@ async function printReceipt(printer: SunmiPrinter) {
   });
 }
 
-SunmiPrinterDiscovery.start({
-  onDefaultPrinter: printReceipt,
-});
+function PrintReceiptButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  return (
+    <Button title="Print receipt" disabled={!defaultPrinter} onPress={() => printReceipt(defaultPrinter!)} />
+  );
+}
 ```
 
 <Callout title="Prefer transaction() for anything but a one-liner" type="info">
   Calling line-mode methods outside a `transaction()` still works — each call becomes its own native round
   trip. Wrap multi-line print jobs in `transaction()` so the receipt is assembled once and sent as a single job.
+</Callout>
+
+<Callout title="Trigger printing on a user action, not the discovery callback" type="warn">
+  `printReceipt` is called from a button press above, not directly from
+  [`SunmiPrinter.discover`](/docs/sunmi/discovery)'s `onDefaultPrinter` — that callback can fire more than
+  once as the device's printer list changes, so printing there would re-print every time it does. See
+  [Usage](/docs/sunmi/usage) for more on this pattern.
 </Callout>
 
 <Callout title="Validation errors are plain RangeError, not PrinterError" type="info">

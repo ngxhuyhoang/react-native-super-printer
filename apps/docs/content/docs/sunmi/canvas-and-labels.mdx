@@ -8,7 +8,7 @@ printing](/docs/sunmi/line-printing) — you place text, barcodes, QR codes, ima
 coordinates carried on each item's own style object, then flush the whole thing as one print job. This is how
 label/tem printing works: fixed-position fields on a fixed-size label, rather than scrolling receipt content.
 As with line printing, these are all **instance** methods on a `SunmiPrinter` from
-[`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+[`SunmiPrinter`](/docs/sunmi/discovery).
 
 ```ts
 class SunmiPrinter {
@@ -63,9 +63,9 @@ await printer.printCanvas(0); // throws RangeError: copies must be >= 1
 ## Usage
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.initCanvas({ width: 400, height: 240 });
     await printer.renderText('SKU-10245', { posX: 16, posY: 16, textSize: 28 });
@@ -79,6 +79,6 @@ SunmiPrinterDiscovery.start({
 <Callout title="Requires label/black-mark mode" type="warn">
   The canvas API prints correctly only once the printer itself has been switched into label (black-mark) mode —
   this package does not flip that mode for you. Switch it via the device's system settings, or programmatically
-  with [`SunmiPrinterDiscovery.openSystemSettings('type')`](/docs/sunmi/discovery). Printing a canvas while the
+  with [`SunmiPrinter.openSystemSettings('type')`](/docs/sunmi/discovery). Printing a canvas while the
   printer is still in line mode produces unusable output.
 </Callout>

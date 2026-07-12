@@ -12,6 +12,8 @@
  * relying on them.
  */
 
+export type Unsubscribe = () => void;
+
 /** `com.sunmi.printerx.enums.Align`: 'default' behaves as left-aligned but is a distinct value. */
 export type SunmiAlign = 'default' | 'left' | 'center' | 'right';
 /** Dual-color (black/red) printers only; ignored on single-color hardware. */

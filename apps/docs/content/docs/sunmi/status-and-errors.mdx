@@ -4,7 +4,7 @@ description: Querying printer status and device info, and watching status change
 ---
 
 All of the methods below are **instance** methods on a `SunmiPrinter` from
-[`SunmiPrinterDiscovery`](/docs/sunmi/discovery).
+[`SunmiPrinter`](/docs/sunmi/discovery).
 
 ```ts
 type SunmiPrinterStatus =
@@ -59,9 +59,9 @@ Polls `getStatus()` on an interval and calls `onChange` only when the status act
 unsubscribe function that clears the interval. Prefer this over polling `getStatus()` yourself in a loop:
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: (printer) => {
     const stop = printer.watchStatus(2000, (status) => {
       console.log('printer status:', status);

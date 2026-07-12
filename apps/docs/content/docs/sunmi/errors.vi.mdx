@@ -1,37 +1,72 @@
 ---
 title: Lỗi (Errors)
-description: Hệ thống lỗi riêng của Sunmi, tất cả đều kế thừa PrinterError của core.
+description: Hệ thống lỗi riêng của Sunmi, tất cả đều kế thừa SunmiError.
 ---
 
-`@super-printer/sunmi` ném ra 3 loại lỗi riêng, nằm trên hệ thống phân cấp cơ sở đã tài liệu ở
-[trang Lỗi của `@super-printer/core`](/vi/docs/core/errors). Cả 3 đều kế thừa `PrinterError`, nên
-`error instanceof PrinterError` hoạt động giống hệt như với mọi package `@super-printer/*` khác:
+`@super-printer/sunmi` ném ra hệ thống lỗi riêng của mình. Mọi lỗi package này ném ra đều kế thừa
+`SunmiError`, nên `error instanceof SunmiError` bắt được mọi lỗi mà package có thể ném ra:
 
 ```ts
-import { PrinterError } from '@super-printer/core';
+import { SunmiError } from '@super-printer/sunmi';
 
-class SunmiCapabilityError extends PrinterError {
+class SunmiConnectionError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
 
-class SunmiPrintJobError extends PrinterError {
+class SunmiPlatformNotSupportedError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiCapabilityError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiPrintJobError extends SunmiError {
   constructor(message: string, resultCode?: number, cause?: unknown);
   readonly resultCode?: number;
 }
 
-class SunmiNativeError extends PrinterError {
+class SunmiWriteError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiNativeError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
 ```
 
 Exception native (Kotlin) đi qua ranh giới sang JS chỉ giữ lại `message`, nên package này phân loại lỗi cần ném
 ra bằng cách xem xét message đó, thay vì bắt một subtype exception native cụ thể — bạn nhận được loại nào trong
-3 loại dưới đây phụ thuộc vào thứ thực sự đã thất bại, không phải method bạn đã gọi.
+số này phụ thuộc vào thứ thực sự đã thất bại, không phải method bạn đã gọi.
+
+## `SunmiConnectionError`
+
+Không kết nối được, hoặc kết nối bị rớt. Ném ra khi [`SunmiConnection`](/vi/docs/sunmi/printer-connection)
+không tiếp cận được máy in, hoặc gọi `write()`/`disconnect()` khi không có kết nối nào đang mở. Không có class
+lỗi timeout riêng — nếu [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) không tìm thấy máy in nào trong
+`connectTimeoutMs`, trường hợp đó cũng hiện ra dưới dạng `SunmiConnectionError`.
+
+```ts
+import { SunmiConnectionError } from '@super-printer/sunmi';
+
+try {
+  await connection.connect();
+} catch (error) {
+  if (error instanceof SunmiConnectionError) {
+    alert('Không kết nối được tới máy in — kiểm tra máy đã bật và đã ghép đôi chưa.');
+  }
+}
+```
+
+## `SunmiPlatformNotSupportedError`
+
+Ném ra trên iOS. Sunmi chỉ sản xuất phần cứng Android, nên mọi method trong package này ném ra lỗi này trên
+bất kỳ nền tảng nào khác ngoài Android.
 
 ## `SunmiCapabilityError`
 
 Khả năng bạn vừa gọi không được hỗ trợ trên máy in hoặc phần cứng hiện tại — ví dụ gọi
-[`SunmiPrinterDiscovery.setSpeed`](/vi/docs/sunmi/discovery) trên thiết bị không phải tài chính, bất kỳ method
+[`SunmiPrinter.setSpeed`](/vi/docs/sunmi/discovery) trên thiết bị không phải tài chính, bất kỳ method
 `lcd*` nào (xem [LCD](/vi/docs/sunmi/lcd)) trên thiết bị không có đúng loại màn hình hướng khách hàng, hoặc một
 thiết lập thiết bị yêu cầu print service mới hơn phiên bản thiết bị đang có.
 
@@ -53,20 +88,19 @@ try {
 }
 ```
 
+## `SunmiWriteError`
+
+Gửi byte qua [`SunmiConnection`](/vi/docs/sunmi/printer-connection) thất bại — ném ra khi kết nối bị rớt giữa
+chừng lúc đang gửi (máy in bị ngắt kết nối/tắt nguồn trong lúc in).
+
 ## `SunmiNativeError`
 
 Lỗi bắt tất cả cho các thất bại native không khớp với loại lỗi cụ thể nào ở trên — một exception chưa được
-phân loại xuất phát từ PrinterX SDK.
+phân loại xuất phát từ PrinterX SDK. Một lệnh `write()` thất bại trên `SunmiConnection` cụ thể sẽ rơi về
+`SunmiWriteError` (không phải `SunmiNativeError`) khi lỗi native không khớp với các trường hợp đã phân loại ở
+trên.
 
-<Callout title="SunmiConnection cũng có thể ném lỗi của core" type="info">
-  [`SunmiConnection`](/vi/docs/sunmi/printer-connection) là một `PrinterConnection`, nên `Printer` cũng có thể
-  ném ra `ConnectionError`, `WriteError`, `TimeoutError`, và `PlatformNotSupportedError` từ
-  [`@super-printer/core`](/vi/docs/core/errors) — những lỗi đó không phải riêng của Sunmi, mà là các lỗi mà mọi
-  transport đều có thể ném ra. Một lệnh `write()` thất bại trên `SunmiConnection` sẽ rơi về `WriteError` (không
-  phải `SunmiNativeError`) khi lỗi native không khớp với các trường hợp đã phân loại ở trên.
-</Callout>
-
-<Callout title="Không phải mọi lỗi ném ra đều là PrinterError" type="info">
+<Callout title="Không phải mọi lỗi ném ra đều là SunmiError" type="info">
   Một số method validate tham số ở phía client trước khi gọi native, và ném ra một `RangeError` JS thuần ngay
   lập tức thay vào đó — xem [`printColumns`](/vi/docs/sunmi/line-printing),
   [`printCanvas`](/vi/docs/sunmi/canvas-and-labels), và [`lcdShowDigital`](/vi/docs/sunmi/lcd).

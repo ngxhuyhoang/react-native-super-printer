@@ -1,6 +1,0 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Install-time permission, never a runtime prompt — consistent with "zero runtime
-         permissions" in root CLAUDE.md's package table. Declared here (not left to the consuming
-         app) so Gradle's manifest merger includes it regardless of what else that app depends on. -->
-    <uses-permission android:name="android.permission.INTERNET" />
-</manifest>

@@ -8,7 +8,8 @@ a command language called ESC/POS: raw bytes that say things like "print this te
 paper." `@super-printer/escpos` builds those bytes for you, so you don't have to look up hex codes yourself.
 
 This package does NOT talk to a printer — it only builds a `Uint8Array` of bytes. You still need a transport
-package (like [`@super-printer/tcp`](/docs/tcp) for WiFi printers) to actually send those bytes.
+to actually send those bytes — for example, [`@super-printer/sunmi`](/docs/sunmi)'s `SunmiConnection` on
+Sunmi hardware.
 
 ```package-install
 @super-printer/escpos

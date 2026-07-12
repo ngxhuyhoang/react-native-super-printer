@@ -1,5 +1,9 @@
-import { PrinterError } from '@super-printer/core';
-import { SystemPrintError, SystemPrintPresentationError, SystemPrintResourceError } from '../errors';
+import {
+  SystemPrintError,
+  SystemPrintNativeError,
+  SystemPrintPresentationError,
+  SystemPrintResourceError,
+} from '../errors';
 
 /**
  * Native (Swift/Kotlin) exceptions cross the JSI boundary as a plain `Error` with only
@@ -11,7 +15,7 @@ import { SystemPrintError, SystemPrintPresentationError, SystemPrintResourceErro
  * native code.
  */
 export function mapNativeError(cause: unknown): never {
-  if (cause instanceof PrinterError) {
+  if (cause instanceof SystemPrintError) {
     throw cause;
   }
   const message = cause instanceof Error ? cause.message : String(cause);
@@ -31,5 +35,5 @@ export function mapNativeError(cause: unknown): never {
     throw new SystemPrintPresentationError(message, cause);
   }
 
-  throw new SystemPrintError(message, cause);
+  throw new SystemPrintNativeError(message, cause);
 }

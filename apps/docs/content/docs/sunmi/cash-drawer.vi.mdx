@@ -11,14 +11,14 @@ class SunmiPrinter {
 ```
 
 Cả hai đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery). `openCashDrawer()` gửi xung điện mở ngăn kéo tiền được đấu
+[`SunmiPrinter`](/vi/docs/sunmi/discovery). `openCashDrawer()` gửi xung điện mở ngăn kéo tiền được đấu
 vào cổng kick ngăn kéo của máy in. `isCashDrawerOpen()` đọc cảm biến của ngăn kéo để báo xem nó đang mở hay
 đóng.
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.openCashDrawer();
 

@@ -1,7 +1,7 @@
 /** Every validation failure in this package is a plain `RangeError` — there's no I/O/connection
- *  concept here to justify a `PrinterError`-derived class (see `@super-printer/core`), and
- *  `@super-printer/sunmi` already sets the precedent of plain `RangeError` for this kind of
- *  client-side argument validation. Same convention as `@super-printer/escpos`. */
+ *  concept here to justify a dedicated error class, and `@super-printer/sunmi` already sets the
+ *  precedent of plain `RangeError` for this kind of client-side argument validation. Same
+ *  convention as `@super-printer/escpos`. */
 
 export function assertInteger(value: number, min: number, max: number, label: string): void {
   if (!Number.isInteger(value) || value < min || value > max) {

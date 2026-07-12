@@ -5,7 +5,7 @@ description: Driving the customer-facing LCD display on supported Sunmi hardware
 
 Some Sunmi devices have a second, customer-facing display separate from the main screen (typically showing the
 running total during checkout). These are **instance** methods on a `SunmiPrinter` from
-[`SunmiPrinterDiscovery`](/docs/sunmi/discovery), and drive two physically different displays depending on the
+[`SunmiPrinter`](/docs/sunmi/discovery), and drive two physically different displays depending on the
 method:
 
 ```ts
@@ -57,9 +57,9 @@ await printer.lcdShowDigital('12345678'); // throws RangeError: digital must be 
 ## Usage
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.lcdWakeAndInit();
     await printer.lcdShowDigital('12.50');

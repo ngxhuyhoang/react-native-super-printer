@@ -1,37 +1,72 @@
 ---
 title: Errors
-description: The Sunmi-specific error hierarchy, all extending core's PrinterError.
+description: The Sunmi-specific error hierarchy, all extending SunmiError.
 ---
 
-`@super-printer/sunmi` throws three of its own error types, on top of the base hierarchy documented in
-[`@super-printer/core`'s Errors page](/docs/core/errors). All three extend `PrinterError`, so
-`error instanceof PrinterError` works the same way it does for every other `@super-printer/*` package:
+`@super-printer/sunmi` throws its own error hierarchy. Every error it throws extends `SunmiError`, so
+`error instanceof SunmiError` catches anything the package can throw:
 
 ```ts
-import { PrinterError } from '@super-printer/core';
+import { SunmiError } from '@super-printer/sunmi';
 
-class SunmiCapabilityError extends PrinterError {
+class SunmiConnectionError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
 
-class SunmiPrintJobError extends PrinterError {
+class SunmiPlatformNotSupportedError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiCapabilityError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiPrintJobError extends SunmiError {
   constructor(message: string, resultCode?: number, cause?: unknown);
   readonly resultCode?: number;
 }
 
-class SunmiNativeError extends PrinterError {
+class SunmiWriteError extends SunmiError {
+  constructor(message: string, cause?: unknown);
+}
+
+class SunmiNativeError extends SunmiError {
   constructor(message: string, cause?: unknown);
 }
 ```
 
 Native (Kotlin) exceptions cross into JS with only their message preserved, so this package classifies which
-error to throw by inspecting that message rather than by catching a native exception subtype — which of the
-three below you get depends on what actually failed, not on which method you called.
+error to throw by inspecting that message rather than by catching a native exception subtype — which of these
+you get depends on what actually failed, not on which method you called.
+
+## `SunmiConnectionError`
+
+Couldn't connect, or the connection dropped. Thrown when [`SunmiConnection`](/docs/sunmi/printer-connection)
+can't reach a printer, or `write()`/`disconnect()` is called with no active connection. There's no separate
+timeout error class — if [`SunmiPrinter.discover`](/docs/sunmi/discovery) doesn't find a printer within
+`connectTimeoutMs`, that also surfaces as `SunmiConnectionError`.
+
+```ts
+import { SunmiConnectionError } from '@super-printer/sunmi';
+
+try {
+  await connection.connect();
+} catch (error) {
+  if (error instanceof SunmiConnectionError) {
+    alert('Could not reach the printer — check it is powered on and paired.');
+  }
+}
+```
+
+## `SunmiPlatformNotSupportedError`
+
+Thrown on iOS. Sunmi manufactures Android-only hardware, so every method in this package throws this on any
+platform other than Android.
 
 ## `SunmiCapabilityError`
 
 The capability you called isn't supported by the current printer or hardware — for example, calling
-[`SunmiPrinterDiscovery.setSpeed`](/docs/sunmi/discovery) outside financial devices, any `lcd*` method (see
+[`SunmiPrinter.setSpeed`](/docs/sunmi/discovery) outside financial devices, any `lcd*` method (see
 [LCD](/docs/sunmi/lcd)) on a device without the right customer-facing display, or a device setting that
 requires a newer print service than the device has.
 
@@ -54,20 +89,18 @@ try {
 }
 ```
 
+## `SunmiWriteError`
+
+Sending bytes over [`SunmiConnection`](/docs/sunmi/printer-connection) failed — thrown when the connection
+drops mid-write (the printer was disconnected/turned off while printing).
+
 ## `SunmiNativeError`
 
 Catch-all for native failures that don't map to a more specific error above — an unclassified exception
-surfaced from the PrinterX SDK.
+surfaced from the PrinterX SDK. A failed `write()` on `SunmiConnection` specifically falls back to
+`SunmiWriteError` (not `SunmiNativeError`) when the native failure isn't one of the classified cases above.
 
-<Callout title="SunmiConnection can also throw core's own errors" type="info">
-  [`SunmiConnection`](/docs/sunmi/printer-connection) is a `PrinterConnection`, so `Printer` can also surface
-  `ConnectionError`, `WriteError`, `TimeoutError`, and `PlatformNotSupportedError` from
-  [`@super-printer/core`](/docs/core/errors) — those aren't Sunmi-specific, they're the same errors every
-  transport can raise. A failed `write()` on `SunmiConnection` specifically falls back to `WriteError` (not
-  `SunmiNativeError`) when the native failure isn't one of the classified cases above.
-</Callout>
-
-<Callout title="Not every thrown error is a PrinterError" type="info">
+<Callout title="Not every thrown error is a SunmiError" type="info">
   Some methods validate their arguments client-side before making any native call, and throw a plain JS
   `RangeError` synchronously instead — see [`printColumns`](/docs/sunmi/line-printing),
   [`printCanvas`](/docs/sunmi/canvas-and-labels), and [`lcdShowDigital`](/docs/sunmi/lcd).

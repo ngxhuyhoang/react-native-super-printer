@@ -14,12 +14,9 @@ const config = withMetroConfig(getDefaultConfig(__dirname), {
   root,
   dirname: __dirname,
   conditions: [
-    'super-printer-core-source',
     'super-printer-escpos-source',
-    'super-printer-hooks-source',
     'super-printer-sunmi-source',
     'super-printer-system-print-source',
-    'super-printer-tcp-source',
     'super-printer-tspl-source',
   ],
 });

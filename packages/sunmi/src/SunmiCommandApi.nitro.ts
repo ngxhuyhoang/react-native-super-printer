@@ -1,10 +1,10 @@
 import type { HybridObject } from 'react-native-nitro-modules';
 
 /**
- * Raw ESC/POS or TSPL byte passthrough — this is the HybridObject `SunmiConnection` (the
- * `@super-printer/core` `PrinterConnection` adapter) is built on. Everything else in this
- * package is Sunmi-specific convenience on top of what this object (plus
- * `@super-printer/escpos` or `@super-printer/tspl`) can already do.
+ * Raw ESC/POS or TSPL byte passthrough — this is the HybridObject the TS-side `SunmiConnection`
+ * (a standalone connect/write/disconnect wrapper) is built on. Everything else in this package
+ * is Sunmi-specific convenience on top of what this object (plus `@super-printer/escpos` or
+ * `@super-printer/tspl`) can already do.
  */
 export interface SunmiCommandApi extends HybridObject<{ android: 'kotlin' }> {
   sendEscCommand(data: ArrayBuffer): Promise<void>;

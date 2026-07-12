@@ -4,7 +4,7 @@ description: Truy vấn trạng thái máy in và thông tin thiết bị, và t
 ---
 
 Tất cả các method dưới đây đều là method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery).
+[`SunmiPrinter`](/vi/docs/sunmi/discovery).
 
 ```ts
 type SunmiPrinterStatus =
@@ -61,9 +61,9 @@ Polling `getStatus()` theo chu kỳ và chỉ gọi `onChange` khi trạng thái
 đăng ký để dừng interval. Ưu tiên dùng cách này thay vì tự poll `getStatus()` trong vòng lặp:
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: (printer) => {
     const stop = printer.watchStatus(2000, (status) => {
       console.log('trạng thái máy in:', status);

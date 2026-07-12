@@ -1,13 +1,22 @@
-import { PrinterError } from '@super-printer/core';
-import { SunmiCapabilityError, SunmiNativeError, SunmiPrintJobError } from '../errors';
+import {
+  SunmiCapabilityError,
+  SunmiConnectionError,
+  SunmiError,
+  SunmiNativeError,
+  SunmiPlatformNotSupportedError,
+  SunmiPrintJobError,
+  SunmiWriteError,
+} from '../errors';
 
 describe('sunmi error hierarchy', () => {
   it.each([
     [SunmiCapabilityError, 'SunmiCapabilityError'],
+    [SunmiConnectionError, 'SunmiConnectionError'],
     [SunmiNativeError, 'SunmiNativeError'],
-  ])('%p is a PrinterError named %s', (ErrorClass, name) => {
+    [SunmiWriteError, 'SunmiWriteError'],
+  ])('%p is a SunmiError named %s', (ErrorClass, name) => {
     const error = new ErrorClass('boom');
-    expect(error).toBeInstanceOf(PrinterError);
+    expect(error).toBeInstanceOf(SunmiError);
     expect(error).toBeInstanceOf(Error);
     expect(error.name).toBe(name);
     expect(error.message).toBe('boom');
@@ -19,9 +28,9 @@ describe('sunmi error hierarchy', () => {
     expect(error.cause).toBe(cause);
   });
 
-  it('SunmiPrintJobError is a PrinterError carrying an optional resultCode', () => {
+  it('SunmiPrintJobError is a SunmiError carrying an optional resultCode', () => {
     const error = new SunmiPrintJobError('job failed', -3);
-    expect(error).toBeInstanceOf(PrinterError);
+    expect(error).toBeInstanceOf(SunmiError);
     expect(error.name).toBe('SunmiPrintJobError');
     expect(error.resultCode).toBe(-3);
   });
@@ -29,5 +38,12 @@ describe('sunmi error hierarchy', () => {
   it('SunmiPrintJobError.resultCode is optional', () => {
     const error = new SunmiPrintJobError('job failed');
     expect(error.resultCode).toBeUndefined();
+  });
+
+  it('SunmiPlatformNotSupportedError is a SunmiError with no cause parameter', () => {
+    const error = new SunmiPlatformNotSupportedError('iOS is not supported');
+    expect(error).toBeInstanceOf(SunmiError);
+    expect(error.name).toBe('SunmiPlatformNotSupportedError');
+    expect(error.message).toBe('iOS is not supported');
   });
 });

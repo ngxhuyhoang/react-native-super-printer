@@ -5,7 +5,7 @@ description: In trực tiếp file PDF/JPEG trên một số model máy in ngoà
 
 `printer.printFile` gửi thẳng một file tới print service, khác với việc gửi lệnh line/canvas — đây là thứ gần
 nhất mà package này có với một API in dạng job như `@super-printer/system-print`. Đây là method **instance**
-trên một `SunmiPrinter` lấy từ [`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery).
+trên một `SunmiPrinter` lấy từ [`SunmiPrinter`](/vi/docs/sunmi/discovery).
 
 ```ts
 interface SunmiFileStyle {
@@ -48,9 +48,9 @@ Nhận 3 dạng:
 ## Cách dùng
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.printFile('/storage/emulated/0/Download/invoice.pdf', {
       copies: 2,

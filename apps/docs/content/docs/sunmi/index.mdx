@@ -1,38 +1,36 @@
 ---
 title: Getting Started
-description: A full wrapper of Sunmi's PrinterX SDK for Sunmi Android printers, plus a PrinterConnection adapter for the rest of the ecosystem.
+description: A full wrapper of Sunmi's PrinterX SDK for Sunmi Android printers, plus a standalone connection class for the rest of the ecosystem.
 ---
 
 `@super-printer/sunmi` wraps Sunmi's Android **PrinterX** SDK (`com.sunmi:printerx`) for Sunmi's own line of
 Android devices with a built-in printer, such as the Sunmi V2S.
 
 ```package-install
-@super-printer/sunmi @super-printer/core
+@super-printer/sunmi
 ```
 
 ## Two ways to use this package
 
-**`SunmiConnection`** — a [`PrinterConnection`](/docs/core/printer-connection) adapter. Build print content with
-`@super-printer/escpos` or `@super-printer/tspl` and send it through [`core`](/docs/core)'s `Printer` facade
-exactly like you would over `@super-printer/tcp` or `@super-printer/bluetooth-classic` — swap the connection,
-keep the rest of your printing code unchanged. See [`SunmiConnection`](/docs/sunmi/printer-connection).
+**`SunmiConnection`** — a standalone connect/write/disconnect class. Build print content with
+`@super-printer/escpos` or `@super-printer/tspl` and pass the bytes straight to `write()` — swap in a
+different transport later (eventually `@super-printer/bluetooth-classic`) without touching the rest of your
+printing code. See [`SunmiConnection`](/docs/sunmi/printer-connection).
 
-**`SunmiPrinter`** / **`SunmiPrinterDiscovery`** — a full native facade exposing every Sunmi-specific capability
+**`SunmiPrinter`** — a full native facade exposing every Sunmi-specific capability
 the PrinterX SDK offers: line-mode receipt printing (text, barcodes, QR codes, **images**), canvas/label
 printing (same content types, positioned on a label), file printing, status queries, the cash drawer, and the
 customer-facing LCD display (which can also show an image). Use this when you want direct access to Sunmi's own
 APIs instead of assembling bytes yourself. `SunmiPrinter` is an **instance** class — you never construct one
-directly; instances are handed to your callbacks by [`SunmiPrinterDiscovery.start(...)`](/docs/sunmi/discovery):
+directly; instances are handed to you by [`SunmiPrinter.discover(...)`](/docs/sunmi/discovery) or the
+[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) React hook.
 
-```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
-
-const unsubscribe = SunmiPrinterDiscovery.start({
-  onDefaultPrinter: async (printer) => {
-    await printer.printText('Hello from Sunmi');
-  },
-});
-```
+<Callout title="Don't print inside the discovery callback" type="warn">
+  `onDefaultPrinter`/`onPrinters` can fire more than once — Sunmi devices push updates as printers are added,
+  removed, or reconfigured. Printing directly inside that callback means re-printing every time it fires, not
+  just once. See [Usage](/docs/sunmi/usage) for the safe pattern: discovery updates state in the background,
+  printing happens separately, on a user action like a button press.
+</Callout>
 
 ## Working with images
 
@@ -52,11 +50,11 @@ problem rather than a printer operation failure.
 
 <Callout title="Android only" type="warn">
   Sunmi's PrinterX SDK has no iOS counterpart — Sunmi doesn't ship iOS hardware. On iOS, only the entry points
-  that acquire the native module as their first synchronous action throw `PlatformNotSupportedError`:
-  `SunmiConnection.connect()`, and every `SunmiPrinterDiscovery` static (`start`, `setLogging`,
+  that acquire the native module as their first synchronous action throw `SunmiPlatformNotSupportedError`:
+  `SunmiConnection.connect()`, and every `SunmiPrinter` static (`discover`, `setLogging`,
   `openSystemSettings`, `setDensity`, `setFontType`, `setSpeed`, `setAlert`, `setBootAlert`) — the same pattern
   `@super-printer/bluetooth-classic` uses for its iOS stub. The rest of `SunmiConnection` doesn't throw that
   error at all, since a connection can simply never succeed on iOS: `isConnected()` just returns `false`,
   `disconnect()` and `onDisconnect()` are no-ops (there's no live handle or discovery to tear down), and
-  `write()` rejects asynchronously with `ConnectionError` instead.
+  `write()` rejects asynchronously with `SunmiConnectionError` instead.
 </Callout>

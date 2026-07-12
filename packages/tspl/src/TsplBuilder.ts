@@ -19,8 +19,8 @@ import type { BarcodeOptions, BitmapOptions, ImageInput, QrCodeOptions, TextOpti
 
 /**
  * Fluent TSPL command builder — every method appends a command and returns `this`; call
- * `build()` once at the end to get the raw `Uint8Array` to hand to a `PrinterConnection.write()`
- * call (e.g. from `@super-printer/tcp`):
+ * `build()` once at the end to get the raw `Uint8Array` to hand to any transport's
+ * `PrinterConnection.write()` call (e.g. `SunmiConnection` from `@super-printer/sunmi`):
  * ```ts
  * const bytes = new TsplBuilder().size(40, 30).gap(2, 0).cls().text(10, 10, 'Hello').print().build();
  * await printer.write(bytes);

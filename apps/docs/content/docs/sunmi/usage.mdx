@@ -1,0 +1,77 @@
+---
+title: Usage
+description: Connect and print with SunmiConnection, or print with SunmiPrinter's own line-mode API — the fastest path for each.
+---
+
+`@super-printer/sunmi` gives you two ways to print, as covered on the [Getting Started](/docs/sunmi) page.
+This page shows the fastest path for each — see the linked reference pages for everything else.
+
+## Path 1: SunmiConnection + escpos/tspl
+
+If you're already building print content with `@super-printer/escpos` or `@super-printer/tspl` — say, because
+you also print over another transport elsewhere in your app — `SunmiConnection` lets you reuse that same code on
+Sunmi hardware. Connect, write the bytes, disconnect:
+
+```ts
+import { SunmiConnection } from '@super-printer/sunmi';
+import { EscPosBuilder } from '@super-printer/escpos';
+
+const connection = new SunmiConnection({ mode: 'escpos' });
+
+await connection.connect();
+await connection.write(new EscPosBuilder().init().line('Hello!').cut().build());
+await connection.disconnect();
+```
+
+See [`SunmiConnection`](/docs/sunmi/printer-connection) for the full API — `onDisconnect`, the discovery-based
+connect lifecycle, and the `SunmiConnectionError`/`SunmiWriteError` types it throws.
+
+## Path 2: SunmiPrinter's own line-mode API
+
+If you're only targeting Sunmi hardware and don't need `escpos`/`tspl`, use the
+[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook to get a `SunmiPrinter` instance, then print directly
+with its line-mode methods — on a user action, like a button press, not inside the discovery callback
+itself (discovery can fire more than once as the device's printer list changes, so printing there would
+mean re-printing every time it does):
+
+```tsx
+import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { defaultPrinter } = useSunmiPrinterDiscovery();
+
+  return (
+    <Button
+      title="Print"
+      disabled={!defaultPrinter}
+      onPress={() =>
+        defaultPrinter!.transaction(async () => {
+          await defaultPrinter!.initLine({ align: 'center' });
+          await defaultPrinter!.printText('Hello!');
+          await defaultPrinter!.feedAndCut();
+        })
+      }
+    />
+  );
+}
+```
+
+`useSunmiPrinterDiscovery` starts discovery on mount and stops it on unmount, keeping `defaultPrinter`
+up to date in the background — see [Hooks](/docs/sunmi/hooks). Not using React, or want the raw API? See
+[`SunmiPrinter.discover`](/docs/sunmi/discovery). For the rest of the line-mode API — barcodes, QR codes,
+images, columns, and more on `transaction()` — see [Line printing](/docs/sunmi/line-printing). Sunmi
+printers also support a canvas/label mode for fixed-position layouts; see [Canvas & labels](/docs/sunmi/canvas-and-labels).
+
+## Which one should I use?
+
+- Already printing over another transport elsewhere in your app? Use `SunmiConnection` — your printing code
+  stays the same regardless of which transport it's on.
+- Only using Sunmi hardware, and want its full feature set (canvas/label mode, status, cash drawer, the
+  customer-facing LCD)? Use `SunmiPrinter` directly — those capabilities have no equivalent through
+  `SunmiConnection`.
+
+<Callout title="Android only" type="warn">
+  Sunmi's PrinterX SDK has no iOS counterpart. On iOS, `SunmiConnection.connect()` and every
+  `SunmiPrinter` static reject/throw `SunmiPlatformNotSupportedError` — see [Errors](/docs/sunmi/errors)
+  for the full error hierarchy.
+</Callout>

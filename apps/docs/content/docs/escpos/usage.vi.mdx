@@ -24,14 +24,16 @@ const bytes = new EscPosBuilder()
 
 ## Gửi tới máy in
 
-`bytes` là một `Uint8Array` — đưa nó vào `write()` của một `Printer` đã kết nối:
+`bytes` là một `Uint8Array` — đưa nó vào `write()` của một transport đã kết nối, ví dụ
+[`SunmiConnection`](/vi/docs/sunmi/printer-connection) (máy in tích hợp Sunmi hiện là transport duy nhất đã
+phát hành nhận byte ESC/POS thô):
 
 ```ts
-import { Printer } from '@super-printer/core';
+import { SunmiConnection } from '@super-printer/sunmi';
 
-declare const printer: Printer; // xem /vi/docs/tcp hoặc /vi/docs/sunmi để lấy một printer đã kết nối
-
-await printer.write(bytes);
+const connection = new SunmiConnection({ mode: 'escpos' });
+await connection.connect();
+await connection.write(bytes);
 ```
 
 ## Định dạng chữ

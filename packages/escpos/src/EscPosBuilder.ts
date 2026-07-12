@@ -27,8 +27,8 @@ const LF = 0x0a;
 
 /**
  * Fluent ESC/POS command builder — every method appends bytes and returns `this`; call `build()`
- * once at the end to get the raw `Uint8Array` to hand to a `PrinterConnection.write()` call (e.g.
- * from `@super-printer/tcp`):
+ * once at the end to get the raw `Uint8Array` to hand to any transport's `PrinterConnection.write()`
+ * call (e.g. `SunmiConnection` from `@super-printer/sunmi`):
  * ```ts
  * const bytes = new EscPosBuilder().init().align('center').bold(true).line('Hello').cut().build();
  * await printer.write(bytes);

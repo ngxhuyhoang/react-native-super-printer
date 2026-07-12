@@ -5,7 +5,7 @@ description: Điều khiển màn hình LCD hướng khách hàng trên phần c
 
 Một số thiết bị Sunmi có một màn hình thứ hai hướng về phía khách hàng (thường hiển thị tổng tiền trong lúc
 thanh toán), tách biệt với màn hình chính. Đây là các method **instance** trên một `SunmiPrinter` lấy từ
-[`SunmiPrinterDiscovery`](/vi/docs/sunmi/discovery), và điều khiển hai màn hình vật lý khác nhau tuỳ theo
+[`SunmiPrinter`](/vi/docs/sunmi/discovery), và điều khiển hai màn hình vật lý khác nhau tuỳ theo
 method:
 
 ```ts
@@ -57,9 +57,9 @@ await printer.lcdShowDigital('12345678'); // ném RangeError: digital phải <= 
 ## Cách dùng
 
 ```ts
-import { SunmiPrinterDiscovery } from '@super-printer/sunmi';
+import { SunmiPrinter } from '@super-printer/sunmi';
 
-SunmiPrinterDiscovery.start({
+SunmiPrinter.discover({
   onDefaultPrinter: async (printer) => {
     await printer.lcdWakeAndInit();
     await printer.lcdShowDigital('12.50');

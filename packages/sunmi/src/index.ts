@@ -2,10 +2,17 @@ export { SunmiConnection } from './SunmiConnection';
 export type { SunmiConnectionMode, SunmiConnectionOptions } from './SunmiConnection';
 
 export { SunmiPrinter } from './SunmiPrinter';
-export { SunmiPrinterDiscovery } from './SunmiPrinterDiscovery';
-export type { SunmiDiscoveryHandlers } from './SunmiPrinterDiscovery';
+export type { SunmiDiscoveryHandlers } from './SunmiPrinter';
 
-export { SunmiCapabilityError, SunmiNativeError, SunmiPrintJobError } from './errors';
+export {
+  SunmiCapabilityError,
+  SunmiConnectionError,
+  SunmiError,
+  SunmiNativeError,
+  SunmiPlatformNotSupportedError,
+  SunmiPrintJobError,
+  SunmiWriteError,
+} from './errors';
 
 export type {
   SunmiAccessoryInfoKey,
@@ -38,9 +45,10 @@ export type {
   SunmiSettingItem,
   SunmiSpeed,
   SunmiTextStyle,
+  Unsubscribe,
 } from './types';
 
 // Deliberately NOT exported: the raw *.nitro.ts HybridObject interfaces (SunmiPrinterModule,
 // SunmiPrinterHandle, SunmiLineApi, ...) and the native/* platform accessors — those are
-// implementation detail. App code should only ever touch SunmiConnection / SunmiPrinter /
-// SunmiPrinterDiscovery, the error classes, and the shared style/enum types above.
+// implementation detail. App code should only ever touch SunmiConnection / SunmiPrinter,
+// the error classes, and the shared style/enum types above.
