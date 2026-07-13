@@ -96,7 +96,43 @@ field is read from the root `package.json` only, never a workspace member's). Th
 |---|---|---|---|---|
 | `@super-printer/ble` | yes | yes | both | Bluetooth LE transport (CoreBluetooth / BluetoothGatt). |
 | `@super-printer/bluetooth-classic` | yes | yes | **Android only** | Bluetooth Classic SPP/RFCOMM. iOS has no SPP API for non-MFi accessories — the iOS side is a stub that throws `PlatformNotSupportedError`, never native code. |
-| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`SunmiPrinter.discover(...)` plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. It also used to expose a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) for pairing with `@super-printer/escpos`/`tspl` bytes — removed along with those two packages once nothing in this repo consumed them any more (see "Current build status" above). Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 6 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
+| `@super-printer/sunmi` | yes | yes | **Android only** | Full wrapper of Sunmi's Android "PrinterX" SDK (`com.sunmi:printerx`) — Sunmi manufactures Android-only POS hardware, so there's no iOS side to stub beyond the standard `PlatformNotSupportedError` pattern. One surface, `SunmiPrinter`: its static side (`getDefaultPrinter()` for the built-in printer, `discover(...)` for all of them, `shutdown()`, plus device-wide settings) finds printers and hands back instances; its instance side is the bound printer, exposing the full Sunmi-exclusive surface (line/canvas/label printing, file printing, status, cash drawer, LCD customer display) — there is no separate connect/write/disconnect connection class; `SunmiPrinter` is discovery-based, not socket-shaped, and there was one (`SunmiConnection`) until it was removed as a redundant second API surface over the same hardware. It also used to expose a raw ESC/POS/TSPL/ZPL command passthrough (`sendEscCommand`/`sendTsplCommand`/`sendZplCommand`) for pairing with `@super-printer/escpos`/`tspl` bytes — removed along with those two packages once nothing in this repo consumed them any more (see "Current build status" above). Uses "HybridObject composition" — one root `SunmiPrinterHandle` per bound printer whose 6 sub-API properties (`lineApi`, `canvasApi`, ...) are themselves HybridObjects, only the root is autolinked. |
+
+**Two Sunmi discovery invariants, both learned by decompiling `com.sunmi:printerx:1.0.20` — don't "simplify"
+either one away:**
+
+- **`module.startDiscovery` must be called at most once per process, and is fanned out to JS subscribers by
+  `packages/sunmi/src/internal/discovery-hub.ts`.** `PrinterSdk` stores its listener in a *single* field
+  (`private PrinterSdk$PrinterListen printerListen`) and `getPrinter(ctx, listen)` silently overwrites it
+  (`getfield` → `if_acmpeq` → `putfield`). `SunmiPrinterModuleImpl.startDiscovery` hands the SDK a fresh
+  anonymous `PrinterListen` every call, so a *second* `startDiscovery` permanently and invisibly kills the
+  first caller's callbacks — no error anywhere. The hub (which replaced a refcount that only deferred
+  teardown, and therefore did **not** fix this) is what lets `discover()`, `getDefaultPrinter()`, and both
+  hooks coexist.
+- **Every push of a printer must produce a FRESH `SunmiPrinter`; never cache wrappers by `printerId` to keep
+  React identity stable across pushes.** It looks like a free win (the SDK re-pushes a brand-new native
+  `Printer` for the same `printerId` on every re-bind, which churns `[printer]` effects) and it is a live-handle
+  bug: `PrinterSdk$Printer.lineApi()` — and every sibling — constructs its impl with the service binder that is
+  current *at that moment* (`new InLineImpl(sdk.innerImpl)`) and caches it on that `Printer` forever, so once
+  the print service reconnects, an older `Printer` still holds the old, dead binder. A re-push *is* the signal
+  that the old handle died; handing back a cached wrapper would keep the app printing into a dead binder while
+  the live handle the SDK just gave us gets discarded. The hub's `lastDefault`/`lastPrinters` cells therefore
+  always hold the newest wrappers, and `getDefaultPrinter()`'s fast path reads them.
+- **`getDefaultPrinter()` holds a permanent keepalive on that hub, and a *timeout must never tear it down*.**
+  `stopDiscovery()` maps to `PrinterSdk.destroy()`, which kills every handle the app is still holding — so
+  releasing the session would invalidate the printer `getDefaultPrinter()` just handed the caller, and
+  destroying an in-flight bind on timeout would make the retry strictly *less* likely to succeed. Only
+  `SunmiPrinter.shutdown()` releases it.
+
+Two related SDK facts that the docs and JSDoc state explicitly, because the obvious assumption is wrong.
+(1) `onDefPrinter` is a **readiness** signal, not a change-of-default signal: the default printer's *identity*
+never changes (its id is `"Sunmi_" + ro.sunmi.serial`, a boot-immutable system property, and `SettingItem` is
+only `{ALL, TYPE, DENSITY, PAPER, FONT}` — there is no "choose default printer" screen). But identity is not
+liveness — a re-push still means the old *handle* died (see the wrapper-cache invariant above), so the advice
+is "call `getDefaultPrinter()` at print time, it's free after the first call", not "stash it in a module
+global". (2) The built-in printer's entry in the `onPrinters` *list* carries a different id and route
+(`"SI_" + serial`), so `printers[0]` is a **different printer**, not a substitute for the default — which is
+why `getDefaultPrinter()` rejects instead of falling back to it.
 
 Dependency rules, and why:
 
@@ -107,11 +143,13 @@ Dependency rules, and why:
   applied repo-wide, intended to hold as `ble`/`bluetooth-classic` land too, not just documenting a
   coincidence of there currently being only one native package.
 - **React hooks live directly inside the packages that need them, under a `/hooks` subpath — there is no
-  central hooks package.** `@super-printer/sunmi/hooks` (`useSunmiPrinterDiscovery`, `useSunmiStatus`) ships
-  its own hooks rather than a shared package re-exporting them, because it already peer-deps
-  `react`/`react-native` for Nitro Modules autolinking, so this costs zero new dependency edges — and keeping
-  hooks behind a separate subpath means importing a package's main entry point never pulls React into a
-  consumer's module graph.
+  central hooks package.** `@super-printer/sunmi/hooks` (`useSunmiPrinter`, `useSunmiPrinterDiscovery`,
+  `useSunmiStatus`) ships its own hooks rather than a shared package re-exporting them, because it already
+  peer-deps `react`/`react-native` for Nitro Modules autolinking, so this costs zero new dependency edges — and
+  keeping hooks behind a separate subpath means importing a package's main entry point never pulls React into a
+  consumer's module graph. All three hooks are built on `discover()`, never on `getDefaultPrinter()`:
+  rendering a component must not pin the permanent keepalive described above, and a timeout has no business
+  expiring inside a render tree.
 
 ### The Nitro cross-package constraint (verify before adding a second native package)
 

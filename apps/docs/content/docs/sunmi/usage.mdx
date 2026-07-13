@@ -6,26 +6,25 @@ description: The fastest path to printing a receipt with SunmiPrinter.
 Say you want to print a receipt when the cashier taps a button. That's the most common thing you'll do with
 `@super-printer/sunmi`, and it takes about fifteen lines.
 
-Get a printer with the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, then print from the button's
-`onPress`. Print from a user action, not while the app is still finding printers — that step can run more than
-once, so printing there would reprint the receipt each time.
+Get a printer with the [`useSunmiPrinter`](/docs/sunmi/hooks) hook, then print from the button's `onPress`.
+Print from a user action, not while the app is still looking for the printer.
 
 ```tsx
 import { Button } from 'react-native';
-import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
-  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  const { printer } = useSunmiPrinter();
 
   return (
     <Button
       title="Print"
-      disabled={!defaultPrinter}
+      disabled={!printer}
       onPress={() =>
-        defaultPrinter!.transaction(async () => {
-          await defaultPrinter!.initLine({ align: 'center' });
-          await defaultPrinter!.printText('Hello!');
-          await defaultPrinter!.feedAndCut();
+        printer!.transaction(async () => {
+          await printer!.initLine({ align: 'center' });
+          await printer!.printText('Hello!');
+          await printer!.feedAndCut();
         })
       }
     />
@@ -35,11 +34,12 @@ function PrintButton() {
 
 What's happening here:
 
-- The hook finds the printer and keeps `defaultPrinter` up to date. It's `null` until a printer is found,
-  which is why the button stays `disabled` until then. See [Hooks](/docs/sunmi/hooks).
+- The hook gets you the device's built-in printer. It's `null` until the printer is ready, which is why the
+  button stays `disabled` until then. See [Hooks](/docs/sunmi/hooks).
 - `transaction(...)` groups all the lines into one print job so they come out together. More on
   [Line printing](/docs/sunmi/line-printing).
-- Not using React? Get the printer from [`SunmiPrinter.discover`](/docs/sunmi/discovery) instead.
+- Not using React? `const printer = await SunmiPrinter.getDefaultPrinter()` does the same thing in one line.
+  See [Discovery](/docs/sunmi/discovery).
 
 From here:
 

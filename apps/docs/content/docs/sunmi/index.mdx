@@ -13,9 +13,10 @@ you.
 
 ## What you can do
 
-First, get a printer. Inside a React component, the easiest way is the
-[`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook. Outside one, use
-[`SunmiPrinter.discover(...)`](/docs/sunmi/discovery). Once you have a printer, you can:
+First, get a printer. Inside a React component, use the [`useSunmiPrinter`](/docs/sunmi/hooks) hook; anywhere
+else, `await` [`SunmiPrinter.getDefaultPrinter()`](/docs/sunmi/discovery). Both hand you the device's built-in
+printer. (If you need the *full list* of printers, there's
+[`SunmiPrinter.discover(...)`](/docs/sunmi/discovery) too.) Once you have a printer, you can:
 
 - **Print a receipt, line by line** — text, barcodes, QR codes, and images, top to bottom. See
   [Line printing](/docs/sunmi/line-printing).
@@ -29,10 +30,11 @@ First, get a printer. Inside a React component, the easiest way is the
   [LCD](/docs/sunmi/lcd).
 
 <Callout title="Print when the user taps — not while discovering" type="warn">
-  The printer you get from `SunmiPrinter.discover(...)` (or from the hook) can refresh more than once — Sunmi
-  updates it whenever a printer is plugged in, removed, or reconfigured. If you print from inside that step,
-  the same receipt prints again every time it refreshes. Instead, save the printer and print from a button
-  tap. Every example in these pages follows that pattern.
+  This one is about `SunmiPrinter.discover(...)` and `useSunmiPrinterDiscovery`: their callbacks can fire more
+  than once, because Sunmi refreshes them whenever a printer is plugged in, removed, or reconfigured. Printing
+  from inside one reprints the same receipt on every refresh. Save the printer and print from a button tap
+  instead — every example in these pages does. (A one-shot `await SunmiPrinter.getDefaultPrinter()` has no such
+  problem; it resolves once.)
 </Callout>
 
 <Callout title="Android only" type="warn">

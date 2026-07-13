@@ -38,6 +38,14 @@ try {
 }
 ```
 
+Two other calls raise it, and both mean "no printer, yet":
+
+- **`SunmiPrinter.getDefaultPrinter()`** when the print service doesn't report a printer within `timeoutMs`.
+  Retrying is free — the search keeps running, so a retry resolves as soon as the printer turns up. See
+  [Discovery](/docs/sunmi/discovery).
+- **`SunmiPrinter.shutdown()`** rejects any `getDefaultPrinter()` still waiting, since you just asked for the
+  connection to be dropped.
+
 ## You're running on iOS → `SunmiPlatformNotSupportedError`
 
 Sunmi hardware is Android-only, so every call throws this on iOS (or anything that isn't Android).

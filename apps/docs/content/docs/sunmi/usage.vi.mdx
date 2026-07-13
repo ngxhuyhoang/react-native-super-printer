@@ -6,26 +6,25 @@ description: Con đường nhanh nhất để in một tờ hoá đơn với Sun
 Giả sử bạn muốn in một tờ hoá đơn khi thu ngân bấm nút. Đó là việc bạn sẽ làm nhiều nhất với
 `@super-printer/sunmi`, và chỉ tốn khoảng mười lăm dòng code.
 
-Lấy máy in bằng hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), rồi in trong `onPress` của nút. Hãy in
-khi người dùng bấm nút, đừng in trong lúc app còn đang tìm máy in — bước đó có thể chạy nhiều hơn một lần, nên
-in ở đó sẽ khiến hoá đơn bị in lại mỗi lần.
+Lấy máy in bằng hook [`useSunmiPrinter`](/vi/docs/sunmi/hooks), rồi in trong `onPress` của nút. Hãy in khi
+người dùng bấm nút, đừng in trong lúc app còn đang tìm máy in.
 
 ```tsx
 import { Button } from 'react-native';
-import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
-  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  const { printer } = useSunmiPrinter();
 
   return (
     <Button
       title="In"
-      disabled={!defaultPrinter}
+      disabled={!printer}
       onPress={() =>
-        defaultPrinter!.transaction(async () => {
-          await defaultPrinter!.initLine({ align: 'center' });
-          await defaultPrinter!.printText('Xin chào!');
-          await defaultPrinter!.feedAndCut();
+        printer!.transaction(async () => {
+          await printer!.initLine({ align: 'center' });
+          await printer!.printText('Xin chào!');
+          await printer!.feedAndCut();
         })
       }
     />
@@ -35,11 +34,12 @@ function PrintButton() {
 
 Ở đây đang xảy ra những gì:
 
-- Hook tự tìm máy in và giữ `defaultPrinter` luôn mới. Nó là `null` cho tới khi tìm thấy máy in, nên nút bị
+- Hook đưa cho bạn máy in tích hợp sẵn của thiết bị. Nó là `null` cho tới khi máy in sẵn sàng, nên nút bị
   `disabled` cho đến lúc đó. Xem [Hooks](/vi/docs/sunmi/hooks).
 - `transaction(...)` gom tất cả các dòng vào chung một lệnh in để chúng ra cùng một lượt. Xem thêm ở
   [In theo dòng](/vi/docs/sunmi/line-printing).
-- Không dùng React? Hãy lấy máy in từ [`SunmiPrinter.discover`](/vi/docs/sunmi/discovery) thay cho hook.
+- Không dùng React? `const printer = await SunmiPrinter.getDefaultPrinter()` làm đúng việc đó trong một dòng.
+  Xem [Tìm máy in](/vi/docs/sunmi/discovery).
 
 Từ đây:
 

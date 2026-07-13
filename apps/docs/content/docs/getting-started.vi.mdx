@@ -34,26 +34,25 @@ Cài package cùng với `react-native-nitro-modules` (mọi package `@super-pri
 
 ## Lệnh in đầu tiên
 
-Lấy máy in bằng hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), rồi in khi người dùng bấm nút. Đừng in
-ngay trong lúc dò tìm máy in — quá trình dò tìm có thể chạy nhiều hơn một lần, và hoá đơn sẽ bị in lại mỗi lần
-như vậy.
+Lấy máy in tích hợp sẵn của thiết bị bằng hook [`useSunmiPrinter`](/vi/docs/sunmi/hooks), rồi in khi người dùng
+bấm nút.
 
 ```tsx
 import { Button } from 'react-native';
-import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
-  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  const { printer } = useSunmiPrinter();
 
   return (
     <Button
       title="In"
-      disabled={!defaultPrinter}
+      disabled={!printer}
       onPress={() =>
-        defaultPrinter!.transaction(async () => {
-          await defaultPrinter!.initLine({ align: 'center' });
-          await defaultPrinter!.printText('Xin chào!');
-          await defaultPrinter!.feedAndCut();
+        printer!.transaction(async () => {
+          await printer!.initLine({ align: 'center' });
+          await printer!.printText('Xin chào!');
+          await printer!.feedAndCut();
         })
       }
     />
@@ -62,7 +61,14 @@ function PrintButton() {
 ```
 
 Toàn bộ quy trình chỉ có vậy: bấm nút là in ra dòng "Xin chào!" căn giữa rồi cắt giấy. Phần `disabled` giữ cho
-nút bị khoá cho tới khi tìm thấy máy in.
+nút bị khoá cho tới khi máy in sẵn sàng.
+
+Ở ngoài component React, cũng việc đó chỉ tốn một dòng:
+
+```ts
+const printer = await SunmiPrinter.getDefaultPrinter();
+await printer.printText('Xin chào!\n');
+```
 
 ## Bước tiếp theo
 

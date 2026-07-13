@@ -7,8 +7,53 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, ScrollView, StatusBar, StyleSheet, Text, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
-import type { SunmiPrinter } from '@super-printer/sunmi';
+import { useSunmiPrinter, useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import { SunmiPrinter } from '@super-printer/sunmi';
+
+/**
+ * The one-liner path: `SunmiPrinter.getDefaultPrinter()` awaits the print service instead of racing
+ * it, so the button works even on the very first tap after a cold start. `useSunmiPrinter()` is only
+ * here for the label — printing deliberately re-fetches the printer from the event handler, which is
+ * free after the first call (it's cached).
+ *
+ * Keeping this mounted alongside `SunmiDiscoveryHooksDemo` is the point: the Sunmi SDK keeps a single
+ * listener field and silently overwrites it, so two independent discovery consumers used to clobber
+ * each other. They now share one native listener — if that ever regresses, the other demo's log line
+ * freezes the moment this button is pressed.
+ */
+function SunmiDefaultPrinterDemo({ onLog }: { onLog: (line: string) => void }) {
+  const { printer, error } = useSunmiPrinter();
+
+  useEffect(() => {
+    const errorSuffix = error ? ` — error (expected on iOS): ${error.message}` : '';
+    onLog(`[useSunmiPrinter] printer: ${printer?.id ?? 'none'}${errorSuffix}`);
+  }, [printer, error, onLog]);
+
+  const printViaGetDefaultPrinter = async () => {
+    try {
+      // Rejects on iOS, and after `timeoutMs` if the print service never answers — hence the catch.
+      const defaultPrinter = await SunmiPrinter.getDefaultPrinter();
+      await defaultPrinter.transaction(async () => {
+        await defaultPrinter.initLine({ align: 'center' });
+        await defaultPrinter.printText('Hello from SunmiPrinter.getDefaultPrinter()');
+        await defaultPrinter.feedAndCut();
+      });
+      onLog('getDefaultPrinter() receipt printed.');
+    } catch (cause) {
+      onLog(`getDefaultPrinter() error: ${(cause as Error).name}: ${(cause as Error).message}`);
+    }
+  };
+
+  return (
+    <>
+      <Text style={styles.hookLabel}>@super-printer/sunmi useSunmiPrinter — {printer?.id ?? 'no printer yet'}</Text>
+      <Button
+        title="Print via SunmiPrinter.getDefaultPrinter()"
+        onPress={() => void printViaGetDefaultPrinter()}
+      />
+    </>
+  );
+}
 
 /**
  * Always-on reactive state — no button needed to "start" discovery. Sending print bytes is gated
@@ -65,6 +110,7 @@ function App() {
         <Text style={styles.title}>Super Printer Example</Text>
         <Text style={styles.subtitle}>Smoke-tests @super-printer/sunmi.</Text>
         <Text style={styles.subtitle}>React Hooks (@super-printer/sunmi/hooks):</Text>
+        <SunmiDefaultPrinterDemo onLog={appendLog} />
         <SunmiDiscoveryHooksDemo onLog={appendLog} />
         <ScrollView style={styles.log}>
           {log.map((entry, i) => (

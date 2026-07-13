@@ -32,14 +32,29 @@ Private, unpublished, not part of the `@super-printer/*` library dependency grap
 
 **i18n (English default + Vietnamese)**: every route lives under `app/[lang]/...`
 (`fumadocs-core/i18n`'s `defineI18n` in `lib/i18n.ts`, `languages: ['en', 'vi']`). Translated MDX pages are
-`<name>.mdx` (English, no suffix) + `<name>.vi.mdx` (Vietnamese) in the *same* folder — `meta.json` is **not**
-locale-suffixed, sidebar group titles stay in the default language. UI chrome (search, pagination, "edit on
+`<name>.mdx` (English, no suffix) + `<name>.vi.mdx` (Vietnamese) in the *same* folder. `meta.json` **is**
+locale-suffixed the same way (`content/docs/sunmi/meta.json` + `meta.vi.json`), so adding or renaming a page
+means editing **both** — miss the `.vi` one and the page silently vanishes from the Vietnamese sidebar. UI chrome (search, pagination, "edit on
 GitHub", ...) is translated via `lib/translations/vi.ts`, wired in `lib/layout.shared.tsx` as
 `i18n.translations().extend(uiTranslations()).add({ vi })` — do **not** pass the raw `i18n`/`translations`
 objects as props into a layout component (`BaseLayoutProps.i18n`, etc.): they carry a `translations`
 *function*, and passing a function into a Client Component prop crashes the build with "Functions cannot be
 passed directly to Client Components." Only `i18nProvider(translations, lang)`'s *resolved* output is safe to
 pass across that boundary.
+
+**Known dev-only console error — do not chase it.** Switching language in the UI (`/en` → `/vi`, a *client-side*
+navigation) logs `Encountered a script tag while rendering React component` once. Root cause is upstream and
+not ours: `[lang]` is a segment of the *root* layout, so changing it remounts `RootProvider` on the client;
+`next-themes` renders its anti-FOUC theme script as `React.createElement("script", …)`, and React 19 logs this
+whenever such a tag is *created* client-side (`createInstance` in `react-dom-client.development.js`). Verified
+harmless: the script is correctly in the SSR HTML on a real page load, exactly one copy exists in the DOM
+afterwards, and the theme toggle + i18n both still work across the switch. It is **development-only** (the
+`console.error` lives in react-dom's `.development.js`; production react-dom has no such warning). There is no
+fix available: `next-themes` is a transitive dep of `@fumadocs/base-ui`, `0.4.6` (Mar 2025) is the newest
+release and is unfixed, and the latest `@fumadocs/base-ui` still requires `^0.4.6`. Tracked upstream at
+[next-themes#387](https://github.com/pacocoursey/next-themes/issues/387) /
+[#385](https://github.com/pacocoursey/next-themes/issues/385) (same error hits shadcn-ui and heroui). Don't
+suppress it and don't patch the dep for this — revisit only if `next-themes` ships a fix or fumadocs drops it.
 
 `proxy.ts` combines the i18n middleware (`createI18nMiddleware`) with the pre-existing markdown
 content-negotiation rewrite (`.md` suffix / `Accept: text/markdown` → the `/llms.mdx/docs/[lang]/...` content

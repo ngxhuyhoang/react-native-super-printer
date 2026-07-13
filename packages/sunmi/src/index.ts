@@ -1,5 +1,5 @@
 export { SunmiPrinter } from './sunmi-printer';
-export type { SunmiDiscoveryHandlers } from './sunmi-printer';
+export type { SunmiDiscoveryHandlers, SunmiGetDefaultPrinterOptions } from './sunmi-printer';
 
 export {
   SunmiCapabilityError,

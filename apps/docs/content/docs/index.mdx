@@ -13,20 +13,20 @@ The whole idea fits in one screen — get the printer, then print when the user 
 
 ```tsx
 import { Button } from 'react-native';
-import { useSunmiPrinterDiscovery } from '@super-printer/sunmi/hooks';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
 
 function PrintButton() {
-  const { defaultPrinter } = useSunmiPrinterDiscovery();
+  const { printer } = useSunmiPrinter();
 
   return (
     <Button
       title="Print receipt"
-      disabled={!defaultPrinter}
+      disabled={!printer}
       onPress={() =>
-        defaultPrinter!.transaction(async () => {
-          await defaultPrinter!.initLine({ align: 'center' });
-          await defaultPrinter!.printText('Hello!');
-          await defaultPrinter!.feedAndCut();
+        printer!.transaction(async () => {
+          await printer!.initLine({ align: 'center' });
+          await printer!.printText('Hello!');
+          await printer!.feedAndCut();
         })
       }
     />

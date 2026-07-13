@@ -51,13 +51,22 @@ see nitro issue #1294). Private, unpublished (`"name": "example"`, matches Chang
   class it provided, no longer exist), no `SunmiConnection`-based one either — that class was removed from
   `@super-printer/sunmi` entirely (see root `CLAUDE.md`); `SunmiPrinter` is now this package's only API — and
   no `@super-printer/system-print` smoke test either, now that the package itself has been removed from the
-  monorepo entirely (see root `CLAUDE.md`'s "Current build status"). `SunmiDiscoveryHooksDemo` (below) is
-  currently the only smoke test in this file. Per standing user preference, this is verified by real
-  Gradle/Xcode compilation and `yarn typecheck` only — do not boot an emulator/simulator or launch the app to
-  actually tap it unless explicitly asked. Extend this pattern as further packages land.
-- `SunmiDiscoveryHooksDemo` is both the `@super-printer/sunmi/hooks` demo and the `@super-printer/sunmi` smoke
-  test — the only hooks source left in this app now that `@super-printer/hooks` (and its `usePrinter`) no
-  longer exists. It calls `useSunmiPrinterDiscovery()` with **no button** to start discovery — discovery starts
+  monorepo entirely (see root `CLAUDE.md`'s "Current build status"). `SunmiDefaultPrinterDemo` and
+  `SunmiDiscoveryHooksDemo` (both below) are the two smoke tests in this file. Per standing user preference,
+  this is verified by real Gradle/Xcode compilation and `yarn typecheck` only — do not boot an
+  emulator/simulator or launch the app to actually tap it unless explicitly asked. Extend this pattern as
+  further packages land.
+- `SunmiDefaultPrinterDemo` covers the one-liner path: `useSunmiPrinter()` for the label, and a button whose
+  `onPress` `await`s `SunmiPrinter.getDefaultPrinter()` before printing (in a `try/catch` — that call *rejects*
+  on iOS and on timeout, unlike the hook, which surfaces the same condition as `error` state). **Keeping it
+  mounted alongside `SunmiDiscoveryHooksDemo` is the entire point, not incidental**: the Sunmi SDK keeps a
+  single listener field and silently overwrites it, so two independent discovery consumers used to clobber each
+  other (see root `CLAUDE.md`'s Sunmi discovery invariants). They now share one native listener via
+  `packages/sunmi/src/internal/discovery-hub.ts` — if that ever regresses, this app is where it shows up: the
+  discovery demo's log line freezes the moment the `getDefaultPrinter()` button is pressed. Don't "tidy" one of
+  the two demos away.
+- `SunmiDiscoveryHooksDemo` is the multi-printer/hot-plug demo and the app's only `discover()` coverage. It
+  calls `useSunmiPrinterDiscovery()` with **no button** to start discovery — discovery starts
   on mount and is always-on reactive state. Printing, though, IS gated behind a button ("Print test
   receipt...", disabled until `defaultPrinter` is non-null): calling `printer.transaction(...)` (via
   `SunmiPrinter`'s own line-mode API — `initLine`/`printText`/`feedAndCut`, the only print surface this

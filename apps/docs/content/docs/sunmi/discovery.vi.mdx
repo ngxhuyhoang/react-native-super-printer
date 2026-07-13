@@ -3,14 +3,55 @@ title: Tìm máy in & thiết lập
 description: Tìm các máy in Sunmi trên thiết bị, và thay đổi các thiết lập máy in ở cấp thiết bị.
 ---
 
-**Tìm máy in** là cách bạn phát hiện các máy in có trên thiết bị. **Thiết lập** giúp thay đổi các tuỳ chọn ở
-cấp thiết bị, ví dụ độ đậm bản in. Cả hai đều bắt đầu ngay từ `SunmiPrinter` — dùng `SunmiPrinter.discover(...)`
-để tìm máy in, và `SunmiPrinter.setDensity(...)` cùng các hàm tương tự để đổi thiết lập.
+Trước khi in được gì, bạn cần có một máy in, và có hai cách để lấy. Đa số app chỉ cần
+`SunmiPrinter.getDefaultPrinter()` — một dòng, và nó đưa cho bạn máy in tích hợp sẵn của thiết bị. Chỉ dùng đến
+`SunmiPrinter.discover(...)` khi bạn cần cả danh sách máy in, hoặc muốn phản ứng khi máy in được thêm/gỡ.
+**Thiết lập** là chuyện khác: `SunmiPrinter.setDensity(...)` và các hàm tương tự thay đổi những tuỳ chọn ở cấp
+thiết bị, ví dụ độ đậm bản in.
 
-## Tìm máy in
+## Cách nhanh
 
-Gọi `SunmiPrinter.discover(...)` với hai callback. `onDefaultPrinter` đưa cho bạn máy in chính của thiết bị;
-`onPrinters` đưa cho bạn cả danh sách — máy in tích hợp sẵn cộng với mọi máy in LAN, Bluetooth, hoặc USB mà
+```ts
+import { SunmiPrinter } from '@super-printer/sunmi';
+
+const printer = await SunmiPrinter.getDefaultPrinter();
+await printer.printText('Xin chào!\n');
+```
+
+Chỉ vậy thôi. Nó tự bắt đầu tìm máy in nếu chưa có ai tìm, và resolve ngay khi print service của thiết bị báo có
+máy in — nên không còn khoảng thời gian mà lệnh in thất bại vì máy in "chưa sẵn sàng".
+
+Cứ gọi lại mỗi khi bạn cần máy in — kể cả gọi trước mỗi lần in. Sau lần đầu tiên, nó trả về ngay từ cache, nên
+gọi lại chẳng tốn gì.
+
+Hãy làm vậy thay vì cất máy in vào một biến sống lâu. Print service của thiết bị có thể khởi động lại (nó là một
+app hệ thống), và khi nó quay lại, SDK sẽ đưa ra một máy in *mới* — cái bạn cất đi đã chết, và mọi lệnh gọi trên
+nó sẽ reject với `SunmiConnectionError`. `getDefaultPrinter()` luôn đưa cho bạn cái đang sống.
+
+Trong React, [`useSunmiPrinter`](/vi/docs/sunmi/hooks) chính là hàm này ở dạng hook, và nó tự thay máy in mới
+vào cho bạn.
+
+### Khi nào nó reject
+
+- **`SunmiPlatformNotSupportedError`** trên iOS. Phần cứng Sunmi chỉ có trên Android.
+- **`SunmiConnectionError`** nếu print service không báo máy in nào trong vòng `timeoutMs`
+  (`getDefaultPrinter({ timeoutMs: 10_000 })`; mặc định là 5000). Thử lại không tốn gì — việc tìm máy in vẫn
+  đang chạy bên dưới, nên lần thử lại sẽ resolve ngay khi máy in xuất hiện.
+
+Nó không bao giờ throw đồng bộ, nên chỉ cần một `.catch()` (hoặc `try`/`catch`) là đủ cho mọi trường hợp.
+
+<Callout title="Nó sẽ không âm thầm chọn một máy in khác" type="info">
+  Nếu thiết bị không báo máy in mặc định nào, `getDefaultPrinter()` sẽ reject chứ không lấy tạm máy in đầu tiên
+  trong danh sách. Đây không phải sự cẩn thận thừa: máy in tích hợp xuất hiện trong danh sách với một id và
+  đường đi *khác* với máy in mặc định (`SI_<serial>` thay vì `Sunmi_<serial>`), nên phần tử đầu danh sách thực
+  sự là một máy in khác, không phải hàng thay thế. Nếu muốn chọn từ danh sách, hãy dùng `discover` bên dưới và
+  chọn một cách có chủ đích.
+</Callout>
+
+## Tìm mọi máy in
+
+Gọi `SunmiPrinter.discover(...)` với hai callback. `onDefaultPrinter` đưa cho bạn máy in tích hợp sẵn của thiết
+bị; `onPrinters` đưa cho bạn cả danh sách — máy in tích hợp đó cộng với mọi máy in LAN, Bluetooth, hoặc USB mà
 người dùng đã thêm trong **Cài đặt > SunmiPrinter** của thiết bị. `discover` trả về một hàm mà bạn gọi để dừng
 theo dõi.
 
@@ -31,20 +72,35 @@ const stop = SunmiPrinter.discover({
 stop();
 ```
 
-Cả hai callback đều có thể chạy nhiều hơn một lần, vào bất kỳ lúc nào — danh sách máy in thay đổi theo thời
-gian thực khi người dùng thêm hoặc gỡ máy in trong cài đặt hệ thống, bất kể app bạn đang làm gì. Đó chính là lý
-do bạn nên in từ một nút bấm, chứ không phải từ bên trong các callback này.
+**`onPrinters` chạy lại mỗi khi danh sách thay đổi** — người dùng có thể thêm hoặc gỡ máy in trong cài đặt hệ
+thống bất cứ lúc nào, bất kể app bạn đang làm gì. Đó chính là lý do bạn nên in từ một nút bấm, chứ không phải từ
+bên trong các callback này.
+
+**`onDefaultPrinter` là tín hiệu "đã sẵn sàng", không phải tín hiệu "máy in mặc định đã đổi".** Nó báo cho bạn
+biết máy in tích hợp đã dùng được. Nó có thể chạy nhiều hơn một lần (SDK thông báo lại cùng một máy in mỗi khi
+nó kiểm tra lại), nhưng luôn là đúng máy in tích hợp đó: thiết bị lấy id của nó từ số serial, vốn không đổi, và
+cũng không có thiết lập nào cho phép chọn một máy in mặc định khác.
 
 `printer.id` định danh một máy in trên đúng thiết bị này (trên thiết bị khác giá trị sẽ khác). Muốn có cái tên
 để hiển thị cho người dùng, hãy đọc [`printer.getInfo('name')`](/vi/docs/sunmi/status-and-errors) — không có
 thuộc tính `printer.name`.
 
-<Callout title="Đây là cách duy nhất để có máy in" type="info">
-  Bạn không bao giờ tự tạo ra một `SunmiPrinter`. Cách duy nhất để có nó là qua `onDefaultPrinter` /
-  `onPrinters` ở đây — hoặc qua hook [`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks), vốn bọc sẵn phần này
-  cho bạn. Có máy in rồi, hãy xem [In theo dòng](/vi/docs/sunmi/line-printing) và các trang khác để biết nó làm
-  được gì.
+<Callout title="Bạn không bao giờ tự tạo ra máy in" type="info">
+  Một `SunmiPrinter` chỉ có thể đến từ `getDefaultPrinter()`, từ `onDefaultPrinter` / `onPrinters` ở đây, hoặc
+  từ các [hook](/vi/docs/sunmi/hooks). Có máy in rồi, hãy xem [In theo dòng](/vi/docs/sunmi/line-printing) và
+  các trang khác để biết nó làm được gì.
 </Callout>
+
+## Đóng kết nối
+
+`SunmiPrinter.shutdown()` đóng kết nối tới print service. Sau đó mọi máy in bạn đang giữ đều chết, và mọi lệnh
+`getDefaultPrinter()` còn đang chờ sẽ reject ngay lập tức. Một lệnh `getDefaultPrinter()` hoặc `discover()` sau
+đó sẽ kết nối lại từ đầu.
+
+Bạn hiếm khi cần đến nó. Nó có mặt cho đúng một tình huống: print service có thể bị treo, và vì nó không bao giờ
+báo cho bạn biết khi kết nối chết — bạn chỉ phát hiện ra qua một lệnh gọi thất bại — nên `shutdown()` là cách
+duy nhất để buộc kết nối lại. Nó cũng dừng luôn việc kiểm tra định kỳ ở nền mà `getDefaultPrinter()` vốn giữ
+chạy suốt vòng đời app.
 
 ## Thiết lập thiết bị
 

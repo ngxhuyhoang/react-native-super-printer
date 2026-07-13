@@ -13,9 +13,10 @@ máy in của chính Sunmi.
 
 ## Bạn làm được những gì
 
-Trước hết, hãy lấy máy in. Nếu đang ở trong một component React, cách dễ nhất là dùng hook
-[`useSunmiPrinterDiscovery`](/vi/docs/sunmi/hooks). Nếu ở ngoài component, dùng
-[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery). Có máy in rồi, bạn có thể:
+Trước hết, hãy lấy máy in. Trong một component React, dùng hook [`useSunmiPrinter`](/vi/docs/sunmi/hooks); ở
+bất cứ đâu khác, `await` [`SunmiPrinter.getDefaultPrinter()`](/vi/docs/sunmi/discovery). Cả hai đều đưa cho bạn
+máy in tích hợp sẵn của thiết bị. (Nếu bạn cần *cả danh sách* máy in, còn có
+[`SunmiPrinter.discover(...)`](/vi/docs/sunmi/discovery).) Có máy in rồi, bạn có thể:
 
 - **In hoá đơn theo từng dòng** — chữ, mã vạch, mã QR và ảnh, lần lượt từ trên xuống. Xem
   [In theo dòng](/vi/docs/sunmi/line-printing).
@@ -28,10 +29,11 @@ Trước hết, hãy lấy máy in. Nếu đang ở trong một component React,
   [LCD](/vi/docs/sunmi/lcd).
 
 <Callout title="Hãy in khi người dùng bấm nút — đừng in lúc đang dò tìm" type="warn">
-  Máy in mà bạn nhận được từ `SunmiPrinter.discover(...)` (hoặc từ hook) có thể được làm mới nhiều hơn một lần —
-  Sunmi cập nhật lại mỗi khi có máy in được cắm vào, gỡ ra, hoặc cấu hình lại. Nếu bạn in ngay trong bước đó,
-  cùng một hoá đơn sẽ được in lại mỗi lần làm mới. Thay vào đó, hãy lưu máy in lại rồi in từ một cú bấm nút.
-  Mọi ví dụ trong các trang này đều theo cách đó.
+  Điều này nói về `SunmiPrinter.discover(...)` và `useSunmiPrinterDiscovery`: callback của chúng có thể chạy
+  nhiều hơn một lần, vì Sunmi làm mới lại mỗi khi có máy in được cắm vào, gỡ ra, hoặc cấu hình lại. In ngay bên
+  trong một callback như vậy sẽ khiến cùng một hoá đơn bị in lại mỗi lần làm mới. Thay vào đó, hãy lưu máy in
+  lại rồi in từ một cú bấm nút — mọi ví dụ trong các trang này đều làm vậy. (Một lệnh
+  `await SunmiPrinter.getDefaultPrinter()` thì không gặp vấn đề này; nó chỉ resolve một lần.)
 </Callout>
 
 <Callout title="Chỉ chạy trên Android" type="warn">

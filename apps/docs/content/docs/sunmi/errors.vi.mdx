@@ -38,6 +38,14 @@ try {
 }
 ```
 
+Có hai lệnh gọi khác cũng ném ra lỗi này, và cả hai đều mang nghĩa "chưa có máy in":
+
+- **`SunmiPrinter.getDefaultPrinter()`** khi print service không báo máy in nào trong vòng `timeoutMs`. Thử lại
+  không tốn gì — việc tìm kiếm vẫn đang chạy, nên lần thử lại sẽ resolve ngay khi máy in xuất hiện. Xem
+  [Tìm máy in](/vi/docs/sunmi/discovery).
+- **`SunmiPrinter.shutdown()`** sẽ reject mọi lệnh `getDefaultPrinter()` còn đang chờ, vì chính bạn vừa yêu cầu
+  đóng kết nối.
+
 ## Bạn đang chạy trên iOS → `SunmiPlatformNotSupportedError`
 
 Phần cứng Sunmi chỉ dành cho Android, nên mọi lệnh gọi đều ném lỗi này trên iOS (hoặc bất cứ nền tảng nào không

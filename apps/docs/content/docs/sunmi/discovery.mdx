@@ -3,15 +3,57 @@ title: Discovery & settings
 description: Find the Sunmi printers on a device, and change device-wide printer settings.
 ---
 
-**Discovery** is how you find the printers on a device. **Settings** change device-wide options like how dark
-the print is. Both start from `SunmiPrinter` directly — `SunmiPrinter.discover(...)` to find printers,
-`SunmiPrinter.setDensity(...)` and friends to change settings.
+Before you can print anything you need a printer, and there are two ways to get one. Most apps want
+`SunmiPrinter.getDefaultPrinter()` — one line, and it hands you the device's built-in printer. Reach for
+`SunmiPrinter.discover(...)` when you need the full list of printers, or want to react to printers being
+added and removed. **Settings** are separate: `SunmiPrinter.setDensity(...)` and friends change device-wide
+options like how dark the print is.
 
-## Finding printers
+## The quick way
 
-Call `SunmiPrinter.discover(...)` with two callbacks. `onDefaultPrinter` hands you the device's main printer;
-`onPrinters` hands you the full list — the built-in printer plus any LAN, Bluetooth, or USB printer the user
-added under the device's **Settings > SunmiPrinter**. `discover` returns a function you call to stop watching.
+```ts
+import { SunmiPrinter } from '@super-printer/sunmi';
+
+const printer = await SunmiPrinter.getDefaultPrinter();
+await printer.printText('Hello!\n');
+```
+
+That's it. It starts looking for the printer if nothing else has already, and resolves as soon as the device's
+print service reports one — so there's no window where printing fails because the printer "isn't ready yet".
+
+Call it again whenever you need the printer — including on every print. After the first call it returns
+immediately, from cache, so there's no cost to asking again.
+
+Prefer that to stashing the printer in a long-lived variable. The device's print service can restart (it's a
+system app), and when it comes back the SDK hands out a *fresh* printer — the one you stashed is dead, and its
+calls reject with `SunmiConnectionError`. `getDefaultPrinter()` always gives you the live one.
+
+In React, [`useSunmiPrinter`](/docs/sunmi/hooks) is the same thing as a hook, and it swaps in the fresh printer
+for you.
+
+### When it rejects
+
+- **`SunmiPlatformNotSupportedError`** on iOS. Sunmi hardware is Android-only.
+- **`SunmiConnectionError`** if the print service doesn't report a printer within `timeoutMs`
+  (`getDefaultPrinter({ timeoutMs: 10_000 })`; the default is 5000). Retrying is free — the search is still
+  running underneath, so a retry resolves the moment the printer turns up.
+
+It never throws synchronously, so a single `.catch()` (or `try`/`catch`) covers everything.
+
+<Callout title="It won't silently pick a different printer" type="info">
+  If the device reports no default printer, `getDefaultPrinter()` rejects rather than falling back to the first
+  printer in the list. That isn't caution for its own sake: the built-in printer appears in the list under a
+  *different* id and route than the default (`SI_<serial>` rather than `Sunmi_<serial>`), so the first entry
+  would be a genuinely different printer, not a stand-in. If you want to choose from the list, use `discover`
+  below and choose on purpose.
+</Callout>
+
+## Finding every printer
+
+Call `SunmiPrinter.discover(...)` with two callbacks. `onDefaultPrinter` hands you the device's built-in
+printer; `onPrinters` hands you the full list — that built-in printer plus any LAN, Bluetooth, or USB printer
+the user added under the device's **Settings > SunmiPrinter**. `discover` returns a function you call to stop
+watching.
 
 ```ts
 import { SunmiPrinter } from '@super-printer/sunmi';
@@ -30,19 +72,35 @@ const stop = SunmiPrinter.discover({
 stop();
 ```
 
-Both callbacks can fire more than once, at any time — the printer list changes live as the user adds or
-removes printers in system settings, no matter what your app is doing. That's exactly why you print from a
-button, not from inside these callbacks.
+**`onPrinters` fires again whenever the list changes** — the user can add or remove printers in system settings
+at any time, no matter what your app is doing. That's exactly why you print from a button, not from inside
+these callbacks.
+
+**`onDefaultPrinter` is a readiness signal, not a "the default changed" signal.** It tells you the built-in
+printer is ready to use. It can fire more than once (the SDK re-announces the same printer whenever it
+re-checks), but it's always that same built-in printer: the device derives its id from its serial number, which
+doesn't change, and there's no setting anywhere to pick a different default.
 
 `printer.id` identifies a printer on this one device (it's not the same value on another device). For a name
 you can show the user, read [`printer.getInfo('name')`](/docs/sunmi/status-and-errors) — there's no
 `printer.name`.
 
-<Callout title="This is the only way to get a printer" type="info">
-  You never create a `SunmiPrinter` yourself. The only way to get one is from `onDefaultPrinter` / `onPrinters`
-  here — or from the [`useSunmiPrinterDiscovery`](/docs/sunmi/hooks) hook, which wraps this for you. Once you
-  have a printer, see [Line printing](/docs/sunmi/line-printing) and the other pages for what it can do.
+<Callout title="You never create a printer yourself" type="info">
+  A `SunmiPrinter` only ever comes from `getDefaultPrinter()`, from `onDefaultPrinter` / `onPrinters` here, or
+  from the [hooks](/docs/sunmi/hooks). Once you have one, see [Line printing](/docs/sunmi/line-printing) and
+  the other pages for what it can do.
 </Callout>
+
+## Shutting down
+
+`SunmiPrinter.shutdown()` releases the connection to the print service. Every printer you're holding is dead
+afterwards, and any `getDefaultPrinter()` still waiting rejects straight away. A later `getDefaultPrinter()` or
+`discover()` reconnects from scratch.
+
+You will rarely want this. It's here for one situation: the print service can wedge, and because it never tells
+you when its connection dies — you only find out from a call that fails — `shutdown()` is the only way to force
+a reconnect. It also stops the background polling that `getDefaultPrinter()` otherwise keeps running for the
+life of the app.
 
 ## Device settings
 

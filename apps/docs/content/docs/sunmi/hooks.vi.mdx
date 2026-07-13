@@ -1,19 +1,55 @@
 ---
 title: Hooks
-description: useSunmiPrinterDiscovery và useSunmiStatus — React hook để tìm máy in và theo dõi trạng thái.
+description: useSunmiPrinter, useSunmiPrinterDiscovery và useSunmiStatus — React hook để lấy máy in và theo dõi trạng thái.
 ---
 
-Nếu bạn làm với React — mà trong app React Native thì đúng là vậy — hai hook này là cách dễ nhất để làm việc
+Nếu bạn làm với React — mà trong app React Native thì đúng là vậy — các hook này là cách dễ nhất để làm việc
 với máy in. Import chúng từ `@super-printer/sunmi/hooks`.
 
 ```package-install
 @super-printer/sunmi
 ```
 
+## useSunmiPrinter
+
+Máy in tích hợp sẵn của thiết bị, ở dạng state. Đây là hook mà đa số app cần.
+
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { printer } = useSunmiPrinter();
+
+  return (
+    <Button
+      title="In"
+      disabled={!printer}
+      onPress={() => printer!.printText('Xin chào!\n')}
+    />
+  );
+}
+```
+
+- **`printer`** — máy in tích hợp, hoặc `null` cho tới khi print service của thiết bị báo có máy in.
+- **`error`** — chỉ được set nếu việc tìm máy in còn không bắt đầu được, ví dụ `SunmiPlatformNotSupportedError`
+  trên iOS.
+
+Không có cờ `isLoading`, vì nó sẽ đúng bằng `!printer && !error` — và trên một thiết bị mà print service không
+bao giờ trả lời, nó sẽ mắc kẹt ở `true` mãi mãi, chẳng cho bạn biết thêm điều gì.
+
+<Callout title="Hook để render, getDefaultPrinter() để hành động" type="info">
+  Hook này dừng tìm máy in khi component unmount.
+  [`SunmiPrinter.getDefaultPrinter()`](/vi/docs/sunmi/discovery) giữ kết nối suốt vòng đời app và *chờ* máy in
+  thay vì trả về `null` — đó mới là thứ bạn cần bên trong một event handler. Cứ dùng cả hai thoải mái: chúng
+  dùng chung một tiến trình tìm kiếm bên dưới, nên không tốn thêm gì.
+</Callout>
+
 ## useSunmiPrinterDiscovery
 
-Tìm các máy in trên thiết bị và giữ chúng luôn cập nhật. Nó bắt đầu khi component của bạn hiện lên màn hình và
-dừng khi component rời đi, nên bạn không phải tự quản lý việc đó.
+Tìm *mọi* máy in trên thiết bị và giữ danh sách luôn cập nhật. Dùng nó khi máy in tích hợp là không đủ — ví dụ
+cho người dùng chọn từ một danh sách. Nó bắt đầu khi component của bạn hiện lên màn hình và dừng khi component
+rời đi, nên bạn không phải tự quản lý việc đó.
 
 ```tsx
 import { Text } from 'react-native';
@@ -31,10 +67,10 @@ function SunmiPrinterList() {
 }
 ```
 
-- **`defaultPrinter`** — máy in chính của thiết bị, hoặc `null` cho tới khi tìm thấy một cái. Đây là máy in bạn
-  dùng để in.
-- **`printers`** — tất cả máy in tìm được. Cả nó lẫn `defaultPrinter` đều có thể cập nhật nhiều hơn một lần, khi
-  máy in được thêm, gỡ, hoặc cấu hình lại.
+- **`defaultPrinter`** — máy in tích hợp của thiết bị, hoặc `null` cho tới khi nó sẵn sàng. Cùng giá trị mà
+  `useSunmiPrinter` trả về.
+- **`printers`** — tất cả máy in tìm được. Danh sách này cập nhật khi người dùng thêm, gỡ, hoặc cấu hình lại máy
+  in trong cài đặt hệ thống.
 - **`error`** — được set nếu việc dò tìm còn không bắt đầu được, ví dụ `SunmiPlatformNotSupportedError` trên iOS.
 
 ## useSunmiStatus

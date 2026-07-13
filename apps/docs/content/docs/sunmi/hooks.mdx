@@ -1,18 +1,53 @@
 ---
 title: Hooks
-description: useSunmiPrinterDiscovery and useSunmiStatus — React hooks for finding printers and watching status.
+description: useSunmiPrinter, useSunmiPrinterDiscovery and useSunmiStatus — React hooks for getting a printer and watching its status.
 ---
 
-If you're building with React — and in a React Native app, you are — these two hooks are the easiest way to
-work with a printer. Import them from `@super-printer/sunmi/hooks`.
+If you're building with React — and in a React Native app, you are — these hooks are the easiest way to work
+with a printer. Import them from `@super-printer/sunmi/hooks`.
 
 ```package-install
 @super-printer/sunmi
 ```
 
+## useSunmiPrinter
+
+The device's built-in printer, as state. This is the one most apps want.
+
+```tsx
+import { Button } from 'react-native';
+import { useSunmiPrinter } from '@super-printer/sunmi/hooks';
+
+function PrintButton() {
+  const { printer } = useSunmiPrinter();
+
+  return (
+    <Button
+      title="Print"
+      disabled={!printer}
+      onPress={() => printer!.printText('Hello!\n')}
+    />
+  );
+}
+```
+
+- **`printer`** — the built-in printer, or `null` until the device's print service reports one.
+- **`error`** — set only if the search can't even start, for example `SunmiPlatformNotSupportedError` on iOS.
+
+There's no `isLoading` flag, because it would be exactly `!printer && !error` — and on a device whose print
+service never answers, it would sit at `true` forever, which tells you nothing you couldn't already see.
+
+<Callout title="Hook for rendering, getDefaultPrinter() for acting" type="info">
+  This hook stops searching when your component unmounts.
+  [`SunmiPrinter.getDefaultPrinter()`](/docs/sunmi/discovery) keeps the connection open for the life of the app
+  and waits for the printer instead of handing you `null`, which is what you want inside an event handler. Use
+  both freely — they share one underlying search, so it costs nothing.
+</Callout>
+
 ## useSunmiPrinterDiscovery
 
-Finds the printers on the device and keeps them up to date. It starts when your component appears on screen and
+Finds *every* printer on the device and keeps the list up to date. Use this when the built-in printer isn't
+enough — for example, letting the user pick from a list. It starts when your component appears on screen and
 stops when it leaves, so you don't manage any of that yourself.
 
 ```tsx
@@ -31,9 +66,10 @@ function SunmiPrinterList() {
 }
 ```
 
-- **`defaultPrinter`** — the device's main printer, or `null` until one is found. This is what you print with.
-- **`printers`** — every printer found. Both this and `defaultPrinter` can update more than once, as printers
-  are added, removed, or reconfigured.
+- **`defaultPrinter`** — the device's built-in printer, or `null` until it's ready. Same value `useSunmiPrinter`
+  gives you.
+- **`printers`** — every printer found. This updates as the user adds, removes, or reconfigures printers in
+  system settings.
 - **`error`** — set if discovery can't even start, for example `SunmiPlatformNotSupportedError` on iOS.
 
 ## useSunmiStatus
